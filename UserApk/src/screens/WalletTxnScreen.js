@@ -50,7 +50,7 @@ const statusOf = s => STATUS[String(s || 'completed').toLowerCase()] || { label:
 
 const receiptText = (t, when) =>
   [
-    'Aodo Wallet - transaction receipt',
+    'Apnazo Wallet - transaction receipt',
     `${t.credit ? 'Added' : 'Deducted'}: ${t.credit ? '+' : '-'}Rs ${formatMoney(t.amt)}`,
     `For: ${t.t}`,
     `Status: ${statusOf(t.status).label}`,
@@ -144,7 +144,7 @@ export default function WalletTxnScreen() {
       await share.open({
         url: uri.startsWith('file://') ? uri : `file://${uri}`,
         type: 'image/png',
-        message: `Aodo Wallet receipt - ${t.id}`,
+        message: `Apnazo Wallet receipt - ${t.id}`,
         failOnCancel: false,
       });
     } catch (e) {
@@ -180,7 +180,7 @@ export default function WalletTxnScreen() {
 
             <Row label="Transaction ID" value={t.id} selectable mono />
             <Row label="Type" value={txnKind(t)} />
-            <Row label={t.credit ? 'Credited to' : 'Debited from'} value="Aodo Wallet" />
+            <Row label={t.credit ? 'Credited to' : 'Debited from'} value="Apnazo Wallet" />
             {t.orderId ? <Row label="Order ID" value={String(t.orderNumber || t.orderId)} selectable mono /> : null}
             {t.paymentId ? <Row label="Payment ID" value={t.paymentId} selectable mono /> : null}
             {t.gatewayOrderId ? <Row label="Gateway reference" value={t.gatewayOrderId} selectable mono /> : null}
@@ -189,7 +189,7 @@ export default function WalletTxnScreen() {
 
             <View style={s.brand}>
               <WalletIcon size={14} color={colors.muted} />
-              <Text style={s.brandText}>Aodo Wallet</Text>
+              <Text style={s.brandText}>Apnazo Wallet</Text>
             </View>
           </View>
         </Animated.View>

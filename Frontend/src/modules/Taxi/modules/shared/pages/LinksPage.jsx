@@ -7,7 +7,7 @@ const LinksPage = () => {
   const links = [
     {
       id: 'user',
-      title: 'Aodo - User app',
+      title: 'Apnazo - User app',
       subtitle: 'Book rides, send parcels, and more.',
       description: 'Get where you need to go with ease. Request a ride or send packages across the city in minutes.',
       url: 'https://play.google.com/store/apps/details?id=com.superapp.user',
@@ -17,8 +17,8 @@ const LinksPage = () => {
     },
     {
       id: 'driver',
-      title: 'Aodo Driver',
-      subtitle: 'Drive and earn with Aodo.',
+      title: 'Apnazo Driver',
+      subtitle: 'Drive and earn with Apnazo.',
       description: 'Join our fleet of professional drivers. Flexible hours, great earnings, and a supportive community.',
       url: 'https://play.google.com/store/apps/details?id=com.superapp.driver',
       type: 'Partner App',
@@ -27,7 +27,7 @@ const LinksPage = () => {
     }
   ];
   React.useEffect(() => {
-    document.title = "Download Apps | Aodo";
+    document.title = "Download Apps | Apnazo";
   }, []);
 
   return (
@@ -35,20 +35,20 @@ const LinksPage = () => {
       <nav className="links-nav">
         <div className="nav-container">
           <a href="/" className="nav-logo">
-            <span className="logo-Aodo">Aodo</span>
+            <span className="logo-Aodo">Apnazo</span>
           </a>
           <a href="/" className="back-home">Back to Home</a>
         </div>
       </nav>
 
       <div className="links-banner">
-        <img src={bannerImg} alt="Aodo Banner" className="banner-image" />
+        <img src={bannerImg} alt="Apnazo Banner" className="banner-image" />
         <div className="banner-gradient"></div>
       </div>
 
       <div className="links-content-wrapper">
         <header className="links-header">
-          <h1 className="links-title">Download <span className="highlight">Aodo</span></h1>
+          <h1 className="links-title">Download <span className="highlight">Apnazo</span></h1>
           <p className="links-tagline">Choose the app that's right for you and start your journey today.</p>
         </header>
 
@@ -90,7 +90,7 @@ const LinksPage = () => {
         </div>
 
         <footer className="links-footer">
-          <p>© 2026 Aodo. All rights reserved.</p>
+          <p>© 2026 Apnazo. All rights reserved.</p>
           <div className="footer-links">
             <a href="https://superapp.com" target="_blank" rel="noopener noreferrer">Visit Website</a>
             <span className="dot"></span>

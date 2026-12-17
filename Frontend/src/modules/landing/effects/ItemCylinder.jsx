@@ -96,7 +96,7 @@ export default function ItemCylinder() {
   const item = ITEMS[front]
 
   return (
-    <section ref={sectionRef} className="ao-cyl" aria-label="Dishes and groceries on Aodo">
+    <section ref={sectionRef} className="ao-cyl" aria-label="Dishes and groceries on Apnazo">
       <div className="ao-cyl__sticky">
         <div className="ao-wrap ao-cyl__head">
           <h2>On the menu and on the shelf</h2>

@@ -6,14 +6,14 @@ import { renderTemplate, templateProblem, missingFields, sendViaProvider, create
 import { createCredentials, smsFingerprint } from '../../settings/credentials.js';
 import { config } from '../../../platform/config/env.js';
 
-const TEMPLATE = 'Welcome to the ##var## powered by Appzeto.Your OTP for registration is ##var##.BGADEC';
+const TEMPLATE = 'Welcome to the ##var## powered by Apnazo.Your OTP for registration is ##var##.BGADEC';
 const CFG = { url: '', apiKey: 'KEY-123', senderId: 'BGADEC', gwid: '2', templateId: '1007282516644508833', templateText: TEMPLATE, dltParam: '' };
 const quiet = { warn() {}, error() {}, info() {} };
 const reply = (body, status = 200) => async () => ({ ok: status < 400, status, text: async () => (typeof body === 'string' ? body : JSON.stringify(body)) });
 
 describe('the SMS template', () => {
     test('the last ##var## is the code, an earlier one is the app name', () => {
-        assert.equal(renderTemplate(TEMPLATE, { code: '4821', appName: 'Appzeto' }), 'Welcome to the Appzeto powered by Appzeto.Your OTP for registration is 4821.BGADEC');
+        assert.equal(renderTemplate(TEMPLATE, { code: '4821', appName: 'Apnazo' }), 'Welcome to the Apnazo powered by Apnazo.Your OTP for registration is 4821.BGADEC');
         assert.equal(renderTemplate('Your OTP is ##var##', { code: '4821' }), 'Your OTP is 4821');
         assert.equal(renderTemplate('Code ##otp## for ##app##', { code: '4821', appName: 'Shop' }), 'Code 4821 for Shop');
     });
@@ -80,7 +80,7 @@ describe('the OTP service with SMS on and off', () => {
         await svc.request('login', phone);
         const code = calls.at(-1).searchParams.get('msg').match(/is (\d{4})\./)[1];
         assert.deepEqual(await svc.verify('login', phone, code), { phone });
-        assert.match(msg, /^Welcome to the Aodo powered by Appzeto\./);
+        assert.match(msg, /^Welcome to the Apnazo powered by Apnazo\./);
     });
 
     test('SMS OFF (the mock): nothing is sent and the dev fixed code works', async () => {

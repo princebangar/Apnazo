@@ -6,7 +6,7 @@ const ContactPage = () => {
   const navigate = useNavigate();
 
   React.useEffect(() => {
-    document.title = "Contact Us | Aodo";
+    document.title = "Contact Us | Apnazo";
   }, []);
 
   return (

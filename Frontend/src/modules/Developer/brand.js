@@ -3,7 +3,7 @@ import { getCachedSettings, loadBusinessSettings, normalizeCompanyName } from "@
 import defaultLogo from "@food/assets/super-app-logo.png"
 import { useSettings } from "../Taxi/shared/context/SettingsContext"
 
-const shape = (s) => ({ name: s?.companyName ? normalizeCompanyName(s.companyName) : "Aodo", logo: s?.logo?.url || defaultLogo })
+const shape = (s) => ({ name: s?.companyName ? normalizeCompanyName(s.companyName) : "Apnazo", logo: s?.logo?.url || defaultLogo })
 
 /** The platform's name and logo, as the admin panel shows them. */
 export function useBrand() {

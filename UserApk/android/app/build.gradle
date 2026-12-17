@@ -116,7 +116,7 @@ android {
             signingConfig signingConfigs.debug
         }
         release {
-            // Aodo upload key from ~/.gradle/gradle.properties; falls back to debug when absent.
+            // Apnazo upload key from ~/.gradle/gradle.properties; falls back to debug when absent.
             signingConfig project.hasProperty('AODO_USER_UPLOAD_STORE_FILE') ? signingConfigs.release : signingConfigs.debug
             minifyEnabled enableProguardInReleaseBuilds
             shrinkResources enableProguardInReleaseBuilds

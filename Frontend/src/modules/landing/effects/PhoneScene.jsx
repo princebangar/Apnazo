@@ -1,5 +1,5 @@
 /**
- * Effect #6, 3D product flip, adapted from a laptop to the Aodo phone.
+ * Effect #6, 3D product flip, adapted from a laptop to the Apnazo phone.
  * The phone spins one full turn as you scroll through `trackRef`. Its screen changes from Food to
  * Quick while the back (with the logo) faces the camera, so the swap is never seen.
  * Loaded lazily together with Three.js.
@@ -98,7 +98,7 @@ export default function PhoneScene({ trackRef, lite = false, className, onScreen
     screen.position.z = PHONE_D / 2 + 0.004
     phone.add(screen)
 
-    // back: the Aodo logo and a camera block
+    // back: the Apnazo logo and a camera block
     const textures = []
     const logoMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, toneMapped: false })
     const logo = new THREE.Mesh(roundedPlane(1.25, 1.25, 0.28), logoMat)

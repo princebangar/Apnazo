@@ -65,7 +65,7 @@ export const printZomatoInvoice = (order, companyName, termsHtml = "") => {
     <html lang="en">
     <head>
       <meta charset="UTF-8">
-      <title>Aodo Food Order: Summary and Receipt</title>
+      <title>Apnazo Food Order: Summary and Receipt</title>
       <style>
         body {
           font-family: Arial, sans-serif;
@@ -155,7 +155,7 @@ export const printZomatoInvoice = (order, companyName, termsHtml = "") => {
     </head>
     <body>
       <div class="header">
-        Aodo Food Order: Summary and Receipt
+        Apnazo Food Order: Summary and Receipt
       </div>
 
       <div class="summary-grid">

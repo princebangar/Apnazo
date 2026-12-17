@@ -21,7 +21,7 @@ import {
   CheckCircle2,
   ChevronRight,
   Gift,
-  LogOut,
+  Power,
   Plus,
   ShoppingBag,
   Bike,
@@ -59,7 +59,7 @@ import { useCart } from '../navigation/CartContext';
 import { useWallet } from '../navigation/WalletContext';
 import { WalletHero, TxnGroups } from '../components/WalletParts';
 import { formatMoney } from '../utils/money';
-import { GuestHero, Section, SettingsRow, AppearanceCard, ProfileTop, StatsCard, PrefsCard, StatusScrim } from '../components/ProfileParts';
+import { GuestHero, Section, SettingsRow, ProfileTop, StatsCard, PrefsCard, StatusScrim } from '../components/ProfileParts';
 import { useWalletEnabled } from '../navigation/AppConfigContext';
 import { OrdersList } from './OrderScreens';
 import { ServiceBookingsTab } from './ServiceBookingsScreen';
@@ -515,10 +515,11 @@ export function ProfileScreen() {
   const onScroll = useMemo(() => Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true }), [scrollY]);
   const logout = async () => {
     const ok = await confirm({
-      icon: 'logout',
+      icon: 'power',
       title: 'Log out?',
-      body: "You'll need to log in again to place orders.",
-      confirmLabel: 'Log out',
+      body: 'Are you sure you want to log out?',
+      cancelLabel: 'No',
+      confirmLabel: 'Yes',
       destructive: true,
     });
     if (ok) signOut();
@@ -550,7 +551,13 @@ export function ProfileScreen() {
     paddingHorizontal: 16,
     paddingBottom: tabBarBottom(insets.bottom) + TAB_BAR_H + 24,
   };
-  const appearance = <AppearanceCard isDark={isDark} setThemeMode={setThemeMode} accent={accent} accents={accents} setAccent={setAccent} />;
+  // the guest gets the same Preferences card (the theme row opens the Appearance popup)
+  const appearance = (
+    <View style={s.sectionGap}>
+      <Text style={s.groupTitle}>Preferences</Text>
+      <PrefsCard isDark={isDark} setThemeMode={setThemeMode} accent={accent} accents={accents} setAccent={setAccent} />
+    </View>
+  );
   const helpRow = (
     <Section title="Support">
       <SettingsRow first tint={colors.purple} Icon={HelpCircle} label="Help & Support" hint="Questions, issues and contact" onPress={() => nav.navigate('Help')} />
@@ -571,7 +578,7 @@ export function ProfileScreen() {
       </View>
     );
   }
-  const name = user.name || 'Aodo user';
+  const name = user.name || 'Apnazo user';
   const heroStats = [
     { label: 'Orders', value: String(orderCount), Icon: ShoppingBag, tint: colors.primary },
     { label: 'Addresses', value: String(addressCount), Icon: MapPin, tint: colors.blue, onPress: () => nav.navigate('Addresses') },
@@ -613,18 +620,9 @@ export function ProfileScreen() {
           <Section title="Support & more">
             <SettingsRow first tint={colors.blue} Icon={HelpCircle} label="Help & Support" hint="FAQs, issues and contact" onPress={() => nav.navigate('Help')} />
             <SettingsRow tint={colors.gold} Icon={Gift} label="Refer & Earn" hint="Invite friends with your code" onPress={() => nav.navigate('Refer')} />
+            {/* the last row of the list, as in the Foodie app: a power icon, then the "Log out?" No / Yes popup */}
+            <SettingsRow Icon={Power} label="Log out" hint="Sign out of this phone" onPress={logout} />
           </Section>
-        </Reveal>
-
-        <Reveal index={4}>
-          <View style={s.sectionGap}>
-            <View style={s.groupCard}>
-              <Press onPress={logout} accessibilityRole="button" accessibilityLabel="Log out" style={s.logoutRow}>
-                <LogOut size={18} color={colors.danger} />
-                <Text style={s.logoutText}>Log out</Text>
-              </Press>
-            </View>
-          </View>
         </Reveal>
 
         {/* asks first, then deletes the account for real */}
@@ -833,8 +831,6 @@ const makeStyles = colors => StyleSheet.create({
   sectionGap: { marginTop: 24 },
   groupTitle: { fontSize: 12, fontWeight: '700', letterSpacing: 1, textTransform: 'uppercase', color: colors.textSecondary, marginBottom: 8, marginLeft: 4 },
   groupCard: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.borderLight, overflow: 'hidden', ...shadow },
-  logoutRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, minHeight: 56 },
-  logoutText: { fontSize: 15, fontWeight: '700', color: colors.danger },
   deleteBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, minHeight: 52, marginTop: 12, borderRadius: radius.pill, borderWidth: 1.5, borderColor: colors.danger, backgroundColor: colors.dangerLight },
   deleteBtnBusy: { opacity: 0.6 },
   deleteText: { fontSize: 15, fontWeight: '700', color: colors.danger },

@@ -20,10 +20,10 @@ import {
   StyleSheet,
   ScrollView,
 } from 'react-native';
-import { AlertCircle, CheckCircle2, Info, Inbox, X, XCircle, TriangleAlert, LogOut, Trash2 } from 'lucide-react-native';
+import { AlertCircle, CheckCircle2, Info, Inbox, X, XCircle, TriangleAlert, LogOut, Trash2, Power, Leaf, Check } from 'lucide-react-native';
 import { haptic } from '../utils/haptics';
 
-const DIALOG_ICONS = { logout: LogOut, delete: Trash2 };
+const DIALOG_ICONS = { logout: LogOut, power: Power, delete: Trash2, alert: AlertCircle, veg: Leaf };
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { radius, shadow, useTheme, useThemedStyles } from '../theme';
 
@@ -141,6 +141,13 @@ export function DialogProvider({ children }) {
   const d = useThemedStyles(makeD);
   const [dialog, setDialog] = useState(null);
   const resolver = useRef(null);
+  // the card pops in: a little small and clear -> full size (scale 0.9 -> 1, fade), as the Foodie app's popups do
+  const pop = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!dialog) return;
+    pop.setValue(0);
+    Animated.timing(pop, { toValue: 1, duration: 200, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
+  }, [dialog, pop]);
   const confirm = useCallback(
     opts =>
       new Promise(resolve => {
@@ -161,10 +168,17 @@ export function DialogProvider({ children }) {
       <Modal visible={!!dialog} transparent animationType="fade" onRequestClose={() => close(false)}>
         <View style={d.wrap}>
           {dialog ? (
-            <View style={d.box} accessibilityViewIsModal>
+            <Animated.View
+              style={[d.box, { opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) }] }]}
+              accessibilityViewIsModal
+            >
               {DIALOG_ICONS[dialog.icon] ? (
-                <View style={[d.iconWrap, { backgroundColor: dialog.destructive ? colors.dangerLight : colors.primaryLight }]}>
-                  {React.createElement(DIALOG_ICONS[dialog.icon], { size: 26, color: dialog.destructive ? colors.danger : colors.primary })}
+                // a soft badge with a fainter ring around it
+                <View style={d.iconRing}>
+                  <View style={[StyleSheet.absoluteFill, d.iconRingFill, { backgroundColor: dialog.destructive ? colors.dangerLight : colors.primaryLight }]} />
+                  <View style={[d.iconWrap, { backgroundColor: dialog.destructive ? colors.dangerLight : colors.primaryLight }]}>
+                    {React.createElement(DIALOG_ICONS[dialog.icon], { size: 28, color: dialog.destructive ? colors.danger : colors.primary })}
+                  </View>
                 </View>
               ) : null}
               <Text style={[d.title, !!dialog.icon && d.centered]}>{dialog.title}</Text>
@@ -178,7 +192,7 @@ export function DialogProvider({ children }) {
                   style={[d.btn, dialog.destructive && { backgroundColor: colors.danger }]}
                 />
               </View>
-            </View>
+            </Animated.View>
           ) : null}
         </View>
         <ToastOverlay />
@@ -187,6 +201,64 @@ export function DialogProvider({ children }) {
   );
 }
 export const useDialog = () => useContext(DialogCtx);
+
+/**
+ * A centred popup with one choice to make (Appearance: Light / Dark, ...): a title, a line under it, then one card per option with a
+ * radio. Tapping an option picks it and closes. `options`: [{ id, label, sub, Icon, iconColor }]. Pops in like the confirm dialog.
+ */
+export function ChoiceDialog({ visible, title, subtitle, options, value, onSelect, onClose }) {
+  const { colors } = useTheme();
+  const d = useThemedStyles(makeD);
+  const pop = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!visible) return;
+    pop.setValue(0);
+    Animated.timing(pop, { toValue: 1, duration: 200, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
+  }, [visible, pop]);
+  return (
+    <Modal visible={!!visible} transparent statusBarTranslucent animationType="fade" onRequestClose={onClose}>
+      <View style={d.wrap}>
+        <TouchableOpacity activeOpacity={1} onPress={onClose} style={StyleSheet.absoluteFill} accessibilityRole="button" accessibilityLabel="Close" />
+        <Animated.View
+          style={[d.choiceBox, { opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) }] }]}
+          accessibilityViewIsModal
+        >
+          <Text style={d.choiceTitle}>{title}</Text>
+          {subtitle ? <Text style={d.choiceSub}>{subtitle}</Text> : null}
+          <View style={d.choiceList} accessibilityRole="radiogroup">
+            {options.map(o => {
+              const on = o.id === value;
+              return (
+                <TouchableOpacity
+                  key={o.id}
+                  activeOpacity={0.85}
+                  onPress={() => {
+                    haptic('light');
+                    onSelect(o.id);
+                    onClose();
+                  }}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: on }}
+                  accessibilityLabel={o.label}
+                  style={[d.choice, on ? { borderColor: colors.primary, backgroundColor: colors.primaryLight } : { borderColor: colors.border, backgroundColor: colors.surface }]}
+                >
+                  <View style={[d.radio, on ? { borderColor: colors.primary, backgroundColor: colors.primary } : { borderColor: colors.muted }]}>
+                    {on ? <Check size={12} color={colors.onPrimary} strokeWidth={3} /> : null}
+                  </View>
+                  {o.Icon ? <o.Icon size={20} color={o.iconColor || colors.textSecondary} /> : null}
+                  <View style={{ flex: 1 }}>
+                    <Text style={d.optLabel}>{o.label}</Text>
+                    {o.sub ? <Text style={d.optSub}>{o.sub}</Text> : null}
+                  </View>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </Animated.View>
+      </View>
+    </Modal>
+  );
+}
 
 // ---- toast ------------------------------------------------------------------------------------------------------------
 
@@ -401,15 +473,25 @@ const makeB = colors => StyleSheet.create({
 });
 const makeD = colors => StyleSheet.create({
   wrap: { flex: 1, backgroundColor: colors.overlay, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  box: { width: '100%', maxWidth: 360, backgroundColor: colors.surface, borderRadius: radius.lg, padding: 20 },
-  title: { fontSize: 18, fontWeight: '600', color: colors.text },
-  body: { fontSize: 14, color: colors.textSecondary, marginTop: 8, lineHeight: 20 },
-  row: { flexDirection: 'row', gap: 10, marginTop: 20 },
-  btn: { flex: 1 },
-  iconWrap: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', alignSelf: 'center', marginBottom: 14 },
+  box: { width: '100%', maxWidth: 384, backgroundColor: colors.surface, borderRadius: 20, padding: 24, borderWidth: 1, borderColor: colors.borderLight, ...shadow },
+  title: { fontSize: 20, lineHeight: 28, fontWeight: '700', color: colors.text },
+  body: { fontSize: 14, color: colors.textSecondary, marginTop: 8, lineHeight: 22 },
+  row: { flexDirection: 'row', gap: 12, marginTop: 24 },
+  btn: { flex: 1, minHeight: 48, borderRadius: 12 },
+  iconRing: { width: 76, height: 76, borderRadius: 38, alignItems: 'center', justifyContent: 'center', alignSelf: 'center', marginBottom: 14 },
+  iconRingFill: { borderRadius: 38, opacity: 0.5 },
+  iconWrap: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center' },
   centered: { textAlign: 'center' },
   // dialogs that carry an icon share one body height (three lines), so Log out and Delete account are the same size
-  bodyFixed: { textAlign: 'center', minHeight: 60 },
+  bodyFixed: { textAlign: 'center', minHeight: 44 },
+  choiceBox: { width: '100%', maxWidth: 384, backgroundColor: colors.surface, borderRadius: 16, paddingTop: 20, paddingHorizontal: 20, paddingBottom: 20, ...shadow },
+  choiceTitle: { fontSize: 18, lineHeight: 28, fontWeight: '700', color: colors.text },
+  choiceSub: { fontSize: 14, lineHeight: 20, color: colors.textSecondary },
+  choiceList: { gap: 8, marginTop: 12 },
+  choice: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, padding: 12, borderRadius: 12, borderWidth: 2 },
+  radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  optLabel: { fontSize: 14, lineHeight: 20, fontWeight: '600', color: colors.text },
+  optSub: { fontSize: 12, lineHeight: 16, color: colors.textSecondary },
 });
 const makeT = colors => StyleSheet.create({
   wrap: { position: 'absolute', left: 16, right: 16, bottom: 100, alignItems: 'center' },

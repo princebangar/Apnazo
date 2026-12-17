@@ -28,7 +28,8 @@ export default function ServiceBookingScreen() {
   const nav = useNavigation();
   const insets = useSafeAreaInsets();
   const { params } = useRoute();
-  const { selected } = useAddresses();
+  const { selected, addresses } = useAddresses();
+  const hasSaved = addresses.length > 0; // none selected but some saved: the customer is away from them, so they choose one
   const where = useDeliveryPoint(true);
   const sv = useAsync(`services:one:${params?.id}:book`, () => getService(params.id, where.point || undefined), { enabled: !!params?.id });
   const qty = Math.max(1, Number(params?.qty) || 1);
@@ -79,10 +80,10 @@ export default function ServiceBookingScreen() {
         </View>
 
         <Text style={s.h}>Where</Text>
-        <Press feel onPress={() => nav.navigate(selected ? 'Addresses' : 'AddAddress')} accessibilityRole="button" accessibilityLabel={selected ? 'Change address' : 'Add an address'} style={s.row}>
+        <Press feel onPress={() => nav.navigate(selected || hasSaved ? 'Addresses' : 'AddAddress', selected || hasSaved ? { select: true } : undefined)} accessibilityRole="button" accessibilityLabel={selected ? 'Change address' : hasSaved ? 'Choose an address' : 'Add an address'} style={s.row}>
           <MapPin size={20} color={brand.ink} />
           <View style={{ flex: 1, marginLeft: 12 }}>
-            <Text style={s.rowTitle}>{selected ? (selected.label || 'Your address') : 'Add your address'}</Text>
+            <Text style={s.rowTitle}>{selected ? (selected.label || 'Your address') : hasSaved ? 'Choose your address' : 'Add your address'}</Text>
             <Text style={s.muted} numberOfLines={2}>{selected ? addressText : 'The professional needs to know where to come.'}</Text>
           </View>
           <ChevronRight size={18} color={colors.muted} />

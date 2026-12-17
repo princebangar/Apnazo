@@ -3,7 +3,7 @@ import { Link } from "react-router-dom"
 import { getCachedSettings, loadBusinessSettings, normalizeCompanyName } from "@food/utils/businessSettings"
 import fallbackLogo from "@food/assets/super-app-logo.png"
 
-const shape = (s) => ({ name: s?.companyName ? normalizeCompanyName(s.companyName) : "Aodo", logo: s?.logo?.url || fallbackLogo })
+const shape = (s) => ({ name: s?.companyName ? normalizeCompanyName(s.companyName) : "Apnazo", logo: s?.logo?.url || fallbackLogo })
 
 /** Logo and company name at the left of an admin header. */
 export default function AdminBrand({ to }) {

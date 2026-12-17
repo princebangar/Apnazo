@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, PermissionsAndroid, Platform } from 'react-native';
 import { useAddresses } from '../navigation/AddressContext';
 import { getCurrentCoords, searchPlaces } from '../utils/geo';
-import { getPickedLocation, loadPickedLocation, onPickedLocation } from '../utils/pickedLocation';
+import { getPickedLocation, loadPickedLocation, onPickedLocation, pickedEarlier, setPickedLocation } from '../utils/pickedLocation';
 import { loadPref, savePref } from '../utils/storage';
 
 // Where the phone was the last time, kept on the device: the next launch shows restaurants for it at once while the GPS looks again.
@@ -75,13 +75,11 @@ const validPoint = p => !!p && Number.isFinite(p.lat) && Number.isFinite(p.lng);
  * `askIfNotAllowed` false: never show the permission question from here (a signed-in customer may have a saved address).
  */
 export async function startEarlyLocation(onPoint, { askIfNotAllowed = true } = {}) {
+  // a place picked on an earlier day is shown at once, but the phone is still asked: where the customer is now wins
   const picked = await loadPref('pref.pickedLocation', null);
-  if (validPoint(picked)) {
-    onPoint({ lat: picked.lat, lng: picked.lng });
-    return;
-  }
   const was = await loadPref(LAST_KEY, null);
-  if (validPoint(was)) onPoint(was);
+  if (validPoint(picked)) onPoint({ lat: picked.lat, lng: picked.lng });
+  else if (validPoint(was)) onPoint(was);
   if (!askIfNotAllowed && Platform.OS === 'android') {
     const allowed = await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION).catch(() => false);
     if (!allowed) return;
@@ -99,13 +97,18 @@ const kindOfError = msg => (/blocked|settings > apps/i.test(msg) ? 'blocked' : /
 
 /**
  * Where to show food for. In order: the selected saved address (its pin, or placed from its text), a place the customer picked on
- * the map, then the phone's own location (asked for once, with permission). Returns
+ * the map, then the phone's own location.
+ *
+ * The phone is asked as soon as the app opens (with the permission question when it is not given yet), unless the customer chose an
+ * address or a map place in this session. Its answer picks the saved address the customer is at, or, at none of them, the current
+ * location (AddressContext), and replaces a map place picked on an earlier day. Refused or off: the default address is used as before. Returns
  *   { point: { lat, lng } | null, source: 'address' | 'picked' | 'device' | null, label,
  *     status: 'ready' | 'detecting' | 'denied' | 'blocked' | 'off' | 'failed' | 'none', message, detect }
  * so a screen can show restaurants, or say clearly why it cannot and offer the way out. A new point means a new list.
  */
 export function useDeliveryPoint(enabled = true) {
-  const { selected } = useAddresses();
+  const { selected, auto, phoneAt } = useAddresses();
+  const userChose = !!selected && auto === false; // an address the customer picked in this session: the phone is not asked
   const [picked, setPicked] = useState(getPickedLocation());
   const [placed, setPlaced] = useState(null); // the selected address placed from its text
   const [device, setDevice] = useState({ status: 'idle', point: null, message: '' });
@@ -160,6 +163,8 @@ export function useDeliveryPoint(enabled = true) {
         savePref(LAST_KEY, point);
       }
       setDevice({ status: 'ready', point, message: '' });
+      phoneAt?.(point);
+      if (pickedEarlier()) setPickedLocation(null);
     } catch (e) {
       const kind = kindOfError(e.message || '');
       // a failed look keeps the remembered place; a refused or switched-off location does not (it would show a place the customer cannot confirm)
@@ -171,25 +176,26 @@ export function useDeliveryPoint(enabled = true) {
       }
       setDevice({ status: kind, point: null, message: e.message || 'Could not get your location.' });
     }
-  }, []);
+  }, [phoneAt]);
 
   const addressPoint = pinned || placed;
+  const pickedNow = !!picked && !pickedEarlier(); // a map place picked in this session is the customer's choice too
   // Back to the app after a while: when the list follows the phone's own place, look again (the customer may have travelled).
   const lookedAt = useRef(0);
   useEffect(() => { if (device.status === 'ready') lookedAt.current = Date.now(); }, [device]);
-  const followsPhone = enabled && !addressPoint && !picked && device.status === 'ready';
+  const followsPhone = enabled && !userChose && !pickedNow && device.status === 'ready';
   useEffect(() => {
     if (!followsPhone) return undefined;
     const sub = AppState.addEventListener('change', s => { if (s === 'active' && Date.now() - lookedAt.current > LOOK_AGAIN_MS) detect(); });
     return () => sub?.remove?.();
   }, [followsPhone, detect]);
-  // ask the phone only when nothing else says where the customer is
+  // ask the phone at once, unless the customer already chose where (an address or a map place, in this session)
   useEffect(() => {
-    if (enabled && !addressPoint && !picked && !(selected && !pinned && placed === null && geocoded.get(selected.id) === undefined) && !asked.current && device.status === 'idle') {
+    if (enabled && !userChose && !pickedNow && !asked.current && device.status === 'idle') {
       asked.current = true;
       detect();
     }
-  }, [enabled, addressPoint, picked, selected, pinned, placed, device.status, detect]);
+  }, [enabled, userChose, pickedNow, device.status, detect]);
 
   return useMemo(() => {
     if (addressPoint) return { point: addressPoint, source: 'address', label: selected?.label || 'Delivery address', status: 'ready', message: '', detect };

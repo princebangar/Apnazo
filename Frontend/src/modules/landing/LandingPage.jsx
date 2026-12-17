@@ -46,7 +46,7 @@ function Hero({ revealed, delay, webgl, onWebglError }) {
   const [picked, setPicked] = useState(false)
   const reduced = reducedMotion()
 
-  // the particles cycle Aodo → Food → Quick until someone picks one
+  // the particles cycle Apnazo → Food → Quick until someone picks one
   useEffect(() => {
     if (!revealed || picked || reduced) return undefined
     const id = setInterval(() => setShape((s) => (s + 1) % HERO_SHAPES.length), 4200)
@@ -76,7 +76,7 @@ function Hero({ revealed, delay, webgl, onWebglError }) {
           </motion.p>
           <motion.div className="ao-hero__actions" variants={rise}>
             <StoreButton />
-            <ArrowButton onClick={(e) => { e.preventDefault(); scrollToId('food') }}>See what’s on Aodo</ArrowButton>
+            <ArrowButton onClick={(e) => { e.preventDefault(); scrollToId('food') }}>See what’s on Apnazo</ArrowButton>
           </motion.div>
         </motion.div>
 
@@ -208,7 +208,7 @@ function Closing() {
       <div className="ao-wrap ao-close__inner" data-reveal>
         <p className="ao-kicker ao-kicker--dark"><span className="ao-dot" />Get the app</p>
         <h2>Dinner tonight, milk tomorrow morning</h2>
-        <p>Aodo is on Android. Install it, set your address and place your first order.</p>
+        <p>Apnazo is on Android. Install it, set your address and place your first order.</p>
         <StoreButton />
       </div>
     </section>
@@ -225,7 +225,7 @@ export default function LandingPage() {
   const [revealed, setRevealed] = useState(!intro)
   const [webgl, setWebgl] = useState(() => hasWebGL())
   const heroDelay = useRef(intro ? OPEN_AT + 0.15 : 0.1).current
-  const scrolled = useSitePage('Aodo · Food and Quick, delivered')
+  const scrolled = useSitePage('Apnazo · Food and Quick, delivered')
   const location = useLocation()
   useReveal()
 

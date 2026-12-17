@@ -2,7 +2,7 @@ import { useEffect } from "react"
 import "./adminTheme.css"
 
 /*
- * Turns on the Aodo admin theme (adminTheme.css) while an admin layout is mounted. The class goes on <body> so
+ * Turns on the Apnazo admin theme (adminTheme.css) while an admin layout is mounted. The class goes on <body> so
  * dialogs and popovers rendered in portals get the theme too, and the customer site keeps its own look.
  * Food, Taxi and Service admin each have their own layout; a count keeps the class on while any of them is open.
  */

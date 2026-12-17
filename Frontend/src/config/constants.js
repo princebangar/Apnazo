@@ -1,5 +1,5 @@
 export const APP_CONFIG = {
-  NAME: 'Aodo',
+  NAME: 'Apnazo',
   VERSION: '1.0.0',
 };
 

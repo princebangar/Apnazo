@@ -215,7 +215,7 @@ export const verticalAdminPath = (path) =>
   rebaseAdminPath(path, currentAdminBase(typeof window === "undefined" ? "" : window.location.pathname))
 
 export const getVerticalTitle = (base = "", customName = "") => {
-  const name = (customName || "Aodo").trim()
+  const name = (customName || "Apnazo").trim()
   if (base === "/admin/quick-commerce") {
     return name.toLowerCase().endsWith("quick") ? name : `${name} Quick`
   }
@@ -231,9 +231,9 @@ export const getVerticalTitle = (base = "", customName = "") => {
  * exactly how quick-commerce banner uploads ended up in food.
  */
 const VERTICAL_BRANDING = {
-  "/admin/food": { title: "Aodo Food", labels: {} },
+  "/admin/food": { title: "Apnazo Food", labels: {} },
   "/admin/quick-commerce": {
-    title: "Aodo Quick",
+    title: "Apnazo Quick",
     labels: {
       "FOOD MANAGEMENT": "PRODUCT MANAGEMENT",
       "RESTAURANT MANAGEMENT": "SELLER MANAGEMENT",

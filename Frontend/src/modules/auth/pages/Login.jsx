@@ -12,7 +12,7 @@ import { loadRuntimeEnv, webPushConfig } from "@/config/runtimeEnv"
 // file path is unchanged because the asset itself still lives there; note that
 // renaming the file would not change the artwork inside it.
 const FALLBACK_LOGO = "/super-app-logo.png"
-const COMPANY_NAME = "Aodo"
+const COMPANY_NAME = "Apnazo"
 
 export default function UnifiedOTPFastLogin({ viewType = "auth" }) {
   const RESEND_COOLDOWN_SECONDS = 60
@@ -92,7 +92,7 @@ export default function UnifiedOTPFastLogin({ viewType = "auth" }) {
   // }, [viewType, navigate, location])
 
   useEffect(() => {
-    document.title = "Login | Aodo"
+    document.title = "Login | Apnazo"
   }, [])
 
   const normalizedPhone = () => {

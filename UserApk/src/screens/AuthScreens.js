@@ -553,7 +553,7 @@ function LoginBody() {
             </LinearGradient>
           </Press>
           <View style={s.rowCenter}>
-            <Text style={s.hint}>New to Aodo? </Text>
+            <Text style={s.hint}>New to Apnazo? </Text>
             <Press onPress={() => nav.navigate('Signup')}>
               <Text style={s.link}>Create account</Text>
             </Press>
