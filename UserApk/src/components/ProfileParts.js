@@ -6,6 +6,7 @@ import { Phone, Mail, Pencil, ChevronRight, Palette, Sun, Moon, Check, Gift, Use
 import { radius, shadow, useTheme, useThemedStyles } from '../theme';
 import Press from './Pressable';
 import NetImage from './NetImage';
+import { ChoiceDialog } from './Kit';
 
 /**
  * Pieces of the Profile screen. Every colour, radius and shadow comes from the theme, so light, dark and the accent colour all apply.
@@ -318,36 +319,34 @@ export function StatsCard({ stats }) {
   );
 }
 
-/** Theme and accent colour in one compact card (two rows). */
+/** Theme and accent colour in one compact card (two rows). The theme row opens the Appearance popup (Light / Dark). */
 export function PrefsCard({ isDark, setThemeMode, accent, accents, setAccent }) {
   const { colors } = useTheme();
   const s = useThemedStyles(makeStyles);
+  const [open, setOpen] = React.useState(false);
   const modes = [
-    { id: 'light', label: 'Light', Icon: Sun, on: !isDark },
-    { id: 'dark', label: 'Dark', Icon: Moon, on: isDark },
+    { id: 'light', label: 'Light', sub: 'Default light theme', Icon: Sun, iconColor: colors.gold },
+    { id: 'dark', label: 'Dark', sub: 'Easy on the eyes at night', Icon: Moon, iconColor: colors.textSecondary },
   ];
   return (
     <View style={s.group}>
-      <View style={s.prefRow}>
+      <Press onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel={`Appearance, ${isDark ? 'Dark' : 'Light'}`} style={s.prefRow}>
         <View style={[s.bubbleSm, { backgroundColor: colors.chipBg }]}>
           {isDark ? <Moon size={18} color={colors.textSecondary} /> : <Sun size={18} color={colors.textSecondary} />}
         </View>
-        <Text style={[s.rowLabel, { flex: 1, marginLeft: 12 }]}>Theme</Text>
-        <View style={s.miniSeg}>
-          {modes.map(({ id, label, on }) => (
-            <Press
-              key={id}
-              onPress={() => setThemeMode(id)}
-              accessibilityRole="radio"
-              accessibilityLabel={`${label} theme`}
-              accessibilityState={{ selected: on }}
-              style={[s.miniSegBtn, on && { backgroundColor: colors.primary }]}
-            >
-              <Text style={[s.miniSegText, { color: on ? colors.onPrimary : colors.textSecondary }]}>{label}</Text>
-            </Press>
-          ))}
-        </View>
-      </View>
+        <Text style={[s.rowLabel, { flex: 1, marginLeft: 12 }]}>Appearance</Text>
+        <Text style={s.prefValue}>{isDark ? 'Dark' : 'Light'}</Text>
+        <ChevronRight size={18} color={colors.muted} />
+      </Press>
+      <ChoiceDialog
+        visible={open}
+        title="Appearance"
+        subtitle="Choose your preferred theme"
+        options={modes}
+        value={isDark ? 'dark' : 'light'}
+        onSelect={setThemeMode}
+        onClose={() => setOpen(false)}
+      />
       <View style={[s.prefRow, { borderTopWidth: 1, borderTopColor: colors.borderLight }]}>
         <View style={[s.bubbleSm, { backgroundColor: colors.chipBg }]}>
           <Palette size={18} color={colors.textSecondary} />
@@ -394,9 +393,7 @@ const makeStyles = colors => StyleSheet.create({
   statVal: { fontSize: 16, fontWeight: '700', color: colors.text, marginTop: 8 },
   statLab: { fontSize: 11, color: colors.textSecondary, marginTop: 2 },
   prefRow: { flexDirection: 'row', alignItems: 'center', minHeight: 64, paddingHorizontal: 16, paddingVertical: 10 },
-  miniSeg: { flexDirection: 'row', padding: 3, borderRadius: radius.pill, backgroundColor: colors.bg },
-  miniSegBtn: { minWidth: 58, minHeight: 34, paddingHorizontal: 12, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
-  miniSegText: { fontSize: 12, fontWeight: '700' },
+  prefValue: { fontSize: 14, fontWeight: '600', color: colors.text, marginRight: 6 },
   swatches: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   swatchSm: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   actionPill: { minHeight: 32, paddingHorizontal: 12, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', marginRight: 6 },

@@ -56,9 +56,9 @@ export function Statement() {
     })
   })
   return (
-    <section className="ao-statement ao-ink" aria-label="About Aodo">
+    <section className="ao-statement ao-ink" aria-label="About Apnazo">
       <div className="ao-wrap">
-        <p className="ao-kicker ao-kicker--dark"><span className="ao-dot" />What is Aodo</p>
+        <p className="ao-kicker ao-kicker--dark"><span className="ao-dot" />What is Apnazo</p>
         <p ref={ref} className="ao-statement__text">
           {words.map((w, i) => {
             const bare = w.replace(/[^a-z]/gi, '').toLowerCase()
@@ -192,10 +192,10 @@ const ITEMS_ON_SLIP = [
 function Receipt({ on }) {
   const k = (key) => `ao-slip__k ${on === key ? 'is-on' : ''}`
   return (
-    <div className="ao-slip" role="img" aria-label="An Aodo order receipt: saved address, coupon, payment, rating, reorder and help">
+    <div className="ao-slip" role="img" aria-label="An Apnazo order receipt: saved address, coupon, payment, rating, reorder and help">
       <div className="ao-slip__paper">
         <header className="ao-slip__head">
-          <span className="ao-slip__brand">Aodo</span>
+          <span className="ao-slip__brand">Apnazo</span>
           <span className="ao-slip__meta ao-num">#AD 2481</span>
         </header>
         <p className="ao-slip__shop">Shahi Handi<span>Delivered to your door</span></p>
@@ -262,7 +262,7 @@ export function SmallThings() {
   }, [])
 
   return (
-    <section className="ao-section ao-paper ao-things" aria-label="Why people use Aodo">
+    <section className="ao-section ao-paper ao-things" aria-label="Why people use Apnazo">
       <div className="ao-wrap ao-things__grid">
         <div className="ao-things__list">
           <div className="ao-sec-head" data-reveal>
@@ -322,10 +322,10 @@ const PARTNER_ROWS = [
 
 export function PartnerIndex() {
   return (
-    <section className="ao-section ao-paper ao-partners" aria-label="Partner with Aodo">
+    <section className="ao-section ao-paper ao-partners" aria-label="Partner with Apnazo">
       <div className="ao-wrap">
         <div className="ao-sec-head" data-reveal>
-          <p className="ao-kicker"><span className="ao-dot" />Partner with Aodo</p>
+          <p className="ao-kicker"><span className="ao-dot" />Partner with Apnazo</p>
           <h2>Grow with the people who order near you</h2>
         </div>
         <ul className="ao-pindex">

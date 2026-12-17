@@ -79,7 +79,7 @@ export function Logo({ size = 32 }) {
   return (
     <span className="ao-logo">
       <img src="/landing/aodo-logo.webp" width={size} height={size} alt="" />
-      <span>Aodo</span>
+      <span>Apnazo</span>
     </span>
   )
 }
@@ -164,7 +164,7 @@ export function Faq({ items, tone = 'paper' }) {
 /* ---------- header ---------- */
 
 const PARTNER_LINKS = [
-  { to: '/restaurant-partner', icon: Store, title: 'Restaurants and stores', body: 'List your menu or shelves on Aodo' },
+  { to: '/restaurant-partner', icon: Store, title: 'Restaurants and stores', body: 'List your menu or shelves on Apnazo' },
   { to: '/delivery-partner', icon: Bike, title: 'Delivery partners', body: 'Deliver on your own schedule' },
 ]
 
@@ -199,7 +199,7 @@ export function SiteNav({ scrolled, tone = 'dark' }) {
   return (
     <header className={`ao-nav ao-nav--${tone} ${solid ? 'is-solid' : ''}`}>
       <div className="ao-wrap ao-nav__row">
-        <Link to="/" aria-label="Aodo home" onClick={(e) => { if (!onHome) return; e.preventDefault(); const l = getLenis(); if (l) l.scrollTo(0); else window.scrollTo({ top: 0, behavior: 'smooth' }) }}>
+        <Link to="/" aria-label="Apnazo home" onClick={(e) => { if (!onHome) return; e.preventDefault(); const l = getLenis(); if (l) l.scrollTo(0); else window.scrollTo({ top: 0, behavior: 'smooth' }) }}>
           <Logo />
         </Link>
 
@@ -312,9 +312,9 @@ export function SiteFooter() {
             </div>
           </nav>
         </div>
-        <div className="ao-foot__mark" aria-hidden="true">Aodo</div>
+        <div className="ao-foot__mark" aria-hidden="true">Apnazo</div>
         <div className="ao-foot__bottom">
-          <span>© {new Date().getFullYear()} Aodo</span>
+          <span>© {new Date().getFullYear()} Apnazo</span>
           <span>Food and Quick, delivered</span>
         </div>
       </div>

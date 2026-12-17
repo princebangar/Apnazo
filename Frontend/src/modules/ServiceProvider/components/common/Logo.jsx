@@ -10,7 +10,7 @@ const Logo = forwardRef(({ className = "h-14 sm:h-20 w-auto", ...props }, ref) =
     <img
       ref={ref}
       src="/super-app-logo.png"
-      alt="Aodo"
+      alt="Apnazo"
       className={`${className} object-contain transition-transform duration-300`}
       {...props}
     />

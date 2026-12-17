@@ -48,7 +48,7 @@ export default function Preloader({ onComplete }) {
   }, [])
 
   return (
-    <motion.div className="ao-pre" aria-label="Loading Aodo" role="status">
+    <motion.div className="ao-pre" aria-label="Loading Apnazo" role="status">
       {halves.map(({ key, cls, open, lag }) => (
         <motion.div
           key={key}
@@ -69,7 +69,7 @@ export default function Preloader({ onComplete }) {
       />
       <motion.div className="ao-pre__content" exit={{ opacity: 0, transition: { duration: 0.22 } }}>
         <div className="ao-pre__top">
-          <span className="ao-logo"><img src="/landing/aodo-logo.webp" width="32" height="32" alt="" /><span>Aodo</span></span>
+          <span className="ao-logo"><img src="/landing/aodo-logo.webp" width="32" height="32" alt="" /><span>Apnazo</span></span>
           <span className="ao-pre__meta">Food · Quick</span>
         </div>
         <p className="ao-pre__count ao-num">

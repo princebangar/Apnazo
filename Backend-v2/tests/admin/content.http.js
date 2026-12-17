@@ -201,7 +201,7 @@ describe('admin: CMS and landing, settings and secrets, notifications, support, 
         });
 
         test('SMS: the toggle goes on ONLY with every field filled and a real test SMS that succeeded with exactly those settings', async () => {
-            const TPL = 'Welcome to the ##var## powered by Appzeto.Your OTP for registration is ##var##.BGADEC';
+            const TPL = 'Welcome to the ##var## powered by Apnazo.Your OTP for registration is ##var##.BGADEC';
             const FULL = { apiKey: 'smskey-LIVE-0042', senderId: 'BGADEC', templateId: '1007282516644508833', templateText: TPL, gwid: '2' };
             const get = async () => (await root('GET', '/platform/settings/profile')).body.data.integrations.sms;
             const test = (body) => root('POST', '/platform/settings/profile/test/sms', body);
@@ -253,7 +253,7 @@ describe('admin: CMS and landing, settings and secrets, notifications, support, 
                 assert.equal(good.status, 200, good.text);
                 assert.equal(good.body.data.verified, true);
                 assert.equal(sentTo.searchParams.get('msisdn'), '919876543210');
-                assert.equal(sentTo.searchParams.get('msg'), 'Welcome to the Aodo powered by Appzeto.Your OTP for registration is 123456.BGADEC');
+                assert.equal(sentTo.searchParams.get('msg'), 'Welcome to the Apnazo powered by Apnazo.Your OTP for registration is 123456.BGADEC');
                 assert.ok(!good.text.includes('smskey-LIVE-0042'));
                 assert.ok((await AuditLog.countDocuments({ action: 'settings.sms_test' })) >= 1);
 

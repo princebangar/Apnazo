@@ -13,7 +13,7 @@ import {
   StatusBar,
 } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
-import Animated, { useSharedValue, useAnimatedScrollHandler, useAnimatedStyle, runOnJS, interpolate, Extrapolation, withTiming, Easing, FadeIn, FadeOut } from 'react-native-reanimated';
+import Animated, { useSharedValue, useAnimatedScrollHandler, useAnimatedStyle, runOnJS, interpolate, Extrapolation, withTiming, withSpring, Easing, ZoomIn, ZoomOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useIsFocused } from '@react-navigation/native';
 import {
@@ -30,7 +30,7 @@ import {
   Store,
   Inbox,
   X,
-  ChevronUp,
+  ArrowUp,
   ArrowRight,
   Bell,
   Sun,
@@ -52,6 +52,7 @@ import RestaurantFilters, { applyRestaurantFilters } from '../components/Restaur
 import GroceryFilters, { NO_FILTERS as NO_GROCERY_FILTERS, applyGroceryFilters, filtersOn as groceryFiltersOn } from '../components/GroceryFilters';
 import { useGreeting } from '../utils/greeting';
 import { useDeliveryPoint } from '../hooks/useDeliveryPoint';
+import { reverseGeocode } from '../utils/geo';
 import { useFoodSearch } from '../hooks/useFoodSearch';
 import { setPickedLocation } from '../utils/pickedLocation';
 import VoiceSearchSheet from '../components/VoiceSearchSheet';
@@ -67,7 +68,7 @@ import NetImage from '../components/NetImage';
 import FloatingCartBar from '../components/FloatingCartBar';
 import AppRefreshControl from '../components/AppRefreshControl';
 import { usePullRefresh } from '../hooks/usePullRefresh';
-import { Skeleton, EmptyState, ErrorState, BottomSheet, Btn } from '../components/Kit';
+import { Skeleton, EmptyState, ErrorState, BottomSheet, Btn, useDialog } from '../components/Kit';
 import CustomizeSheet from '../components/CustomizeSheet';
 import { HeroGradient, HeroBackdrop, RotatingHint, HeroFloaters } from '../components/Premium';
 import { SERVICE_ICON } from '../components/ServiceIcons';
@@ -164,6 +165,64 @@ function DeferIf({ on, height, delay, children }) {
   return on ? <Later height={height} delay={delay}>{children}</Later> : <>{children}</>;
 }
 
+/**
+ * When the Back-to-top pill shows (as in the Foodie app): only while scrolling back UP through a long list (a steady 120 dp up, deeper
+ * than 600 dp); a scroll down hides it at once, and so does reaching the top. `track(y)` is a worklet: call it from the tab's
+ * onScroll on the UI thread, so the scroll never waits for React. `hide()` is for the tap.
+ */
+const TOP_MIN_Y = 600;
+const TOP_SHOW_UP = 120;
+const TOP_HIDE_DOWN = 24;
+function useBackToTop() {
+  const [visible, setVisible] = useState(false);
+  const lastY = useSharedValue(0);
+  const up = useSharedValue(0);
+  const down = useSharedValue(0);
+  const shown = useSharedValue(0);
+  const auto = useSharedValue(0); // the tap's own scroll to the top is running: it must not bring the pill back
+  const track = useCallback(
+    y => {
+      'worklet';
+      const dy = y - lastY.value;
+      lastY.value = y;
+      if (y < TOP_MIN_Y) {
+        auto.value = 0;
+        up.value = 0;
+        down.value = 0;
+        if (shown.value) {
+          shown.value = 0;
+          runOnJS(setVisible)(false);
+        }
+        return;
+      }
+      if (auto.value) return;
+      if (dy < 0) {
+        up.value += -dy;
+        down.value = 0;
+        if (!shown.value && up.value > TOP_SHOW_UP) {
+          shown.value = 1;
+          runOnJS(setVisible)(true);
+        }
+      } else if (dy > 0) {
+        down.value += dy;
+        up.value = 0;
+        if (shown.value && down.value > TOP_HIDE_DOWN) {
+          shown.value = 0;
+          runOnJS(setVisible)(false);
+        }
+      }
+    },
+    [lastY, up, down, shown, auto],
+  );
+  const hide = useCallback(() => {
+    auto.value = 1;
+    shown.value = 0;
+    up.value = 0;
+    setVisible(false);
+  }, [shown, up, auto]);
+  return { visible, track, hide };
+}
+
 /** Isolated Back-to-top pill so cart-count changes only re-render this small overlay, never the entire tab list. */
 const BackToTopPill = React.memo(function BackToTopPill({ visible, service, tabTop, onPress }) {
   const s = useThemedStyles(makeStyles);
@@ -173,9 +232,15 @@ const BackToTopPill = React.memo(function BackToTopPill({ visible, service, tabT
   const hasCartBar = (service === 'food' || service === 'grocery') && items.length > 0;
   const cartOffset = hasCartBar ? 78 : 0;
   return (
-    <Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(150)} style={[s.topWrap, { bottom: tabTop + 12 + cartOffset }]} pointerEvents="box-none">
-      <Press onPress={onPress} accessibilityRole="button" accessibilityLabel="Back to top" style={s.topPill}>
-        <ChevronUp size={18} color="#FFFFFF" />
+    <Animated.View
+      entering={ZoomIn.springify().stiffness(260).damping(20).mass(0.5)}
+      exiting={ZoomOut.duration(140)}
+      style={[s.topWrap, { bottom: tabTop + 12 + cartOffset }]}
+      pointerEvents="box-none"
+    >
+      {/* a small dark see-through pill (Foodie-style); hitSlop keeps the tap area at 44 dp */}
+      <Press feel onPress={onPress} hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }} accessibilityRole="button" accessibilityLabel="Back to top" style={s.topPill}>
+        <ArrowUp size={14} strokeWidth={3} color="#FFFFFF" />
         <Text style={s.topText}>Back to top</Text>
       </Press>
     </Animated.View>
@@ -401,32 +466,56 @@ const HomeHeroHeader = React.memo(function HomeHeroHeader({
  * 1. FOOD TAB CONTENT (memoized, independent scroll & UI state).
  */
 /**
- * The Veg switch. It keeps its own on/off, so it flips the moment it is tapped; the lists under it follow (FoodTab re-draws them as a
- * low-priority update). Tapping must never wait for the lists.
+ * The Veg Mode switch (as in the Foodie app): "VEG MODE" over a pill switch whose knob springs across. It keeps its own on/off, so it
+ * flips the moment it is tapped; the lists under it follow (FoodTab re-draws them as a low-priority update). Switching it off asks
+ * first ("Switch off Veg Mode?"), since non-veg places come back.
  */
+const VEG_KNOB_OFF = 2;
+const VEG_KNOB_ON = 24;
 const VegToggle = React.memo(function VegToggle({ diet, onChange }) {
   const s = useThemedStyles(makeStyles);
   const { colors } = useTheme();
+  const { confirm } = useDialog();
   const [on, setOn] = useState(diet === 'veg');
   const onRef = useRef(on);
+  const knob = useSharedValue(on ? VEG_KNOB_ON : VEG_KNOB_OFF);
+  const asking = useRef(false);
   useEffect(() => {
     onRef.current = diet === 'veg';
     setOn(diet === 'veg');
   }, [diet]);
-  const flip = useCallback(() => {
-    const next = !onRef.current;
+  useEffect(() => {
+    knob.value = withSpring(on ? VEG_KNOB_ON : VEG_KNOB_OFF, { stiffness: 500, damping: 30 });
+  }, [on, knob]);
+  const knobStyle = useAnimatedStyle(() => ({ transform: [{ translateX: knob.value }] }));
+  const set = useCallback(next => {
     onRef.current = next;
     setOn(next);
     onChange(next ? 'veg' : 'all');
   }, [onChange]);
+  const flip = useCallback(async () => {
+    if (!onRef.current) {
+      set(true);
+      return;
+    }
+    if (asking.current) return;
+    asking.current = true;
+    const ok = await confirm({
+      icon: 'alert',
+      title: 'Switch off Veg Mode?',
+      body: "You'll see all restaurants, including those serving non-veg dishes.",
+      cancelLabel: 'Keep it on',
+      confirmLabel: 'Switch off',
+      destructive: true,
+    });
+    asking.current = false;
+    if (ok) set(false);
+  }, [confirm, set]);
   return (
-    <Press onPress={flip} style={[s.vegToggleWrap, on && s.vegToggleWrapActive]} accessibilityRole="switch" accessibilityState={{ checked: on }} accessibilityLabel="Veg only">
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-        <View style={[s.vegDot, { backgroundColor: on ? '#10B981' : colors.muted }]} />
-        <Text style={[s.vegLabel, on && { color: '#047857', fontWeight: '600' }]}>VEG</Text>
-      </View>
-      <View style={[s.miniSwitch, on && { backgroundColor: '#10B981' }]}>
-        <View style={[s.miniSwitchKnob, on && { alignSelf: 'flex-end' }]} />
+    <Press onPress={flip} style={s.vegCol} accessibilityRole="switch" accessibilityState={{ checked: on }} accessibilityLabel="Veg mode">
+      <Text style={[s.vegLabel, on && { color: colors.success }]}>VEG MODE</Text>
+      <View style={[s.vegTrack, { backgroundColor: on ? colors.success : colors.border }]}>
+        <Animated.View style={[s.vegKnob, knobStyle]} />
       </View>
     </Press>
   );
@@ -482,7 +571,7 @@ const FoodTab = React.memo(function FoodTab({
   const [brandId, setBrandId] = useState('');
   const [chip, setChip] = useState(null);
   const [limit, setLimit] = useState(PAGE);
-  const [showTop, setShowTop] = useState(false);
+  const { visible: showTop, track: trackTop, hide: hideTop } = useBackToTop();
   const listRef = useRef(null);
 
   // the same keys and requests the splash starts early (api/homeFeeds.js), so a new customer's lists are often here before Home is drawn
@@ -631,6 +720,7 @@ const FoodTab = React.memo(function FoodTab({
       if (activeTabKeySV.value === 'Food') {
         const y = e.contentOffset.y;
         activeScrollY.value = y;
+        trackTop(y);
         const vis = y < heroH ? 1 : 0;
         if (heroVisSV.value !== vis) {
           heroVisSV.value = vis;
@@ -644,10 +734,6 @@ const FoodTab = React.memo(function FoodTab({
     e => {
       const { contentOffset, layoutMeasurement, contentSize } = e.nativeEvent;
       tabScrollOffsets.current.Food = contentOffset.y;
-      setShowTop(prev => {
-        const next = contentOffset.y > 700;
-        return prev === next ? prev : next;
-      });
       if (contentOffset.y + layoutMeasurement.height > contentSize.height - 900) {
         setLimit(n => n + PAGE);
         if (hasMoreStores) loadMoreStores();
@@ -660,8 +746,8 @@ const FoodTab = React.memo(function FoodTab({
     listRef.current?.scrollTo({ y: 0, animated: true });
     tabScrollOffsets.current.Food = 0;
     onHeroVisChange(true);
-    setShowTop(false);
-  }, [tabScrollOffsets, onHeroVisChange]);
+    hideTop();
+  }, [tabScrollOffsets, onHeroVisChange, hideTop]);
 
   const stickyInset = useSafeAreaInsets().top; // the sticky block keeps this much room above it, so it parks under the status bar
   const locating = !where.point && where.status === 'detecting';
@@ -1007,7 +1093,7 @@ const DailyneedsTab = React.memo(function DailyneedsTab({
   const [qcFlt, setQcFlt] = useState(NO_GROCERY_FILTERS);
   const [qcBrand, setQcBrand] = useState('');
   const [limit, setLimit] = useState(PAGE);
-  const [showTop, setShowTop] = useState(false);
+  const { visible: showTop, track: trackTop, hide: hideTop } = useBackToTop();
   const listRef = useRef(null);
 
   // the shelf and the sellers are those that serve the delivery point; a new point is a new list
@@ -1113,6 +1199,7 @@ const DailyneedsTab = React.memo(function DailyneedsTab({
       if (activeTabKeySV.value === 'Dailyneeds') {
         const y = e.contentOffset.y;
         activeScrollY.value = y;
+        trackTop(y);
         const vis = y < heroH ? 1 : 0;
         if (heroVisSV.value !== vis) {
           heroVisSV.value = vis;
@@ -1126,10 +1213,6 @@ const DailyneedsTab = React.memo(function DailyneedsTab({
     e => {
       const { contentOffset, layoutMeasurement, contentSize } = e.nativeEvent;
       tabScrollOffsets.current.Dailyneeds = contentOffset.y;
-      setShowTop(prev => {
-        const next = contentOffset.y > 700;
-        return prev === next ? prev : next;
-      });
       if (contentOffset.y + layoutMeasurement.height > contentSize.height - 900) {
         setLimit(n => n + PAGE);
       }
@@ -1141,8 +1224,8 @@ const DailyneedsTab = React.memo(function DailyneedsTab({
     listRef.current?.scrollTo({ y: 0, animated: true });
     tabScrollOffsets.current.Dailyneeds = 0;
     onHeroVisChange(true);
-    setShowTop(false);
-  }, [tabScrollOffsets, onHeroVisChange]);
+    hideTop();
+  }, [tabScrollOffsets, onHeroVisChange, hideTop]);
 
   const stickyInset = useSafeAreaInsets().top;
   const loadingDaily = (qc.loading && !qc.data) || (!!qc.data && qcSellers.loading && !qcSellers.data);
@@ -1538,7 +1621,7 @@ const ServicesTab = React.memo(function ServicesTab({
   const { requireAuth } = useAuth();
   const listRef = useRef(null);
   const [q, setQ] = useState('');
-  const [showTop, setShowTop] = useState(false);
+  const { visible: showTop, track: trackTop, hide: hideTop } = useBackToTop();
 
   const serviceBanners = useAsync('banners:services', () => listBanners({ vertical: 'services' }), { enabled: true });
   const servicesCatalog = useAsync(
@@ -1558,6 +1641,7 @@ const ServicesTab = React.memo(function ServicesTab({
       if (activeTabKeySV.value === 'Services') {
         const y = e.contentOffset.y;
         activeScrollY.value = y;
+        trackTop(y);
         const vis = y < heroH ? 1 : 0;
         if (heroVisSV.value !== vis) {
           heroVisSV.value = vis;
@@ -1571,7 +1655,6 @@ const ServicesTab = React.memo(function ServicesTab({
     e => {
       const y = e.nativeEvent.contentOffset.y;
       tabScrollOffsets.current.Services = y;
-      setShowTop(y > 620);
     },
     [tabScrollOffsets],
   );
@@ -1580,8 +1663,8 @@ const ServicesTab = React.memo(function ServicesTab({
     listRef.current?.scrollTo({ y: 0, animated: true });
     tabScrollOffsets.current.Services = 0;
     onHeroVisChange(true);
-    setShowTop(false);
-  }, [tabScrollOffsets, onHeroVisChange]);
+    hideTop();
+  }, [tabScrollOffsets, onHeroVisChange, hideTop]);
 
   const openAllCategories = useCallback(() => nav.navigate('ServiceCategories'), [nav]);
   const openAllServices = useCallback(() => nav.navigate('Services'), [nav]);
@@ -1789,6 +1872,23 @@ export default function HomeScreen() {
 
   const where = useDeliveryPoint(true);
   const pkey = where.point ? `${where.point.lat.toFixed(3)},${where.point.lng.toFixed(3)}` : 'none';
+  // the header names the place the phone is at ("Vijay Nagar" / "Indore, Madhya Pradesh"), not just "Current location"
+  const [herePlace, setHerePlace] = useState(null);
+  const onDevice = where.source === 'device';
+  useEffect(() => {
+    if (!onDevice || !where.point) return undefined;
+    let alive = true;
+    reverseGeocode(where.point.lat, where.point.lng).then(a => {
+      if (!alive || !a) return;
+      const title = a.area || a.road || a.city || '';
+      const sub = [a.area ? a.city : '', a.state].filter(Boolean).join(', ') || (a.text || '').split(',').slice(1, 3).join(',').trim();
+      setHerePlace(title ? { title, sub } : null);
+    });
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [onDevice, pkey]);
 
   // The admin can switch a whole service off (Master > Platform settings > Customer app): its tab leaves the switcher.
   // If every one is off we keep them all rather than show an empty bar.
@@ -1901,14 +2001,18 @@ export default function HomeScreen() {
   const addressTitle = selected
     ? selected.label || 'Current location'
     : usingPlace
-    ? where.label
+    ? (onDevice && herePlace?.title) || where.label
+    : where.status === 'detecting'
+    ? 'Locating you…'
     : user
     ? 'Add address'
     : 'Set location';
   const addressSub = selected
     ? [selected.line1, selected.city].filter(Boolean).join(', ') || 'Tap to change'
     : usingPlace
-    ? 'Tap to change'
+    ? (onDevice && herePlace?.sub) || 'Tap to change'
+    : where.status === 'detecting'
+    ? 'Getting your current location'
     : 'Tap to set...';
   const pickupText = selected
     ? [selected.line1, selected.city].filter(Boolean).join(', ') || selected.label || 'Current location'
@@ -2325,51 +2429,11 @@ const makeStyles = colors => StyleSheet.create({
   searchHintBox: { flex: 1, marginLeft: 8, justifyContent: 'center' },
   searchHintOverlay: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, justifyContent: 'center' },
   searchHintText: { fontSize: 14, fontWeight: '500' },
-  vegToggleWrap: {
-    flexDirection: 'column',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.surface,
-    height: 50,
-    minWidth: 56,
-    borderRadius: 16,
-    paddingHorizontal: 10,
-    borderWidth: 1,
-    borderColor: colors.border,
-    shadowColor: '#111827',
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 3,
-  },
-  vegToggleWrapActive: {
-    borderColor: '#10B981',
-    backgroundColor: colors.greenLight,
-  },
-  vegDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-  },
-  vegLabel: {
-    fontSize: 10,
-    fontWeight: '600',
-    color: colors.textSecondary,
-  },
-  miniSwitch: {
-    width: 26,
-    height: 14,
-    borderRadius: 7,
-    backgroundColor: '#D1D5DB',
-    padding: 1.5,
-    marginTop: 2,
-  },
-  miniSwitchKnob: {
-    width: 11,
-    height: 11,
-    borderRadius: 5.5,
-    backgroundColor: '#FFFFFF',
-  },
+  // Veg Mode: a label over a pill switch, no box (a 52 x 50 tap area around it)
+  vegCol: { alignItems: 'center', justifyContent: 'center', gap: 6, minWidth: 52, height: 50 },
+  vegLabel: { fontSize: 9, lineHeight: 10, fontWeight: '900', letterSpacing: 0.9, color: colors.textSecondary },
+  vegTrack: { width: 44, height: 20, borderRadius: 10, ...shadow },
+  vegKnob: { position: 'absolute', top: 2, left: 0, width: 16, height: 16, borderRadius: 8, backgroundColor: colors.onPrimary, ...shadow },
 
   /* CIRCULAR CATEGORIES STRIP */
   circleCatsContainer: {
@@ -2486,8 +2550,8 @@ const makeStyles = colors => StyleSheet.create({
 
   /* BACK TO TOP */
   topWrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center', zIndex: 900 },
-  topPill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: colors.floatingPill, borderWidth: 1, borderColor: colors.onDarkSoft, boxShadow: colors.floatingShadow },
-  topText: { color: '#FFFFFF', fontSize: 14, fontWeight: '600' },
+  topPill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 32, paddingHorizontal: 16, borderRadius: 16, backgroundColor: colors.floatingPill, borderWidth: 1, borderColor: colors.onDarkSoft, boxShadow: colors.floatingShadow },
+  topText: { color: '#FFFFFF', fontSize: 12, lineHeight: 16, fontWeight: '600' },
 
   /* SECTION HEADERS */
   sectionHeadRow: {

@@ -21,6 +21,7 @@ import {
   CalendarCheck,
   Wrench,
 } from 'lucide-react-native';
+import Svg, { Path } from 'react-native-svg';
 import { DeferredTheme, useTheme, useThemedStyles } from '../theme';
 import { useIsFocused } from '@react-navigation/native';
 import { useGuide } from './GuideContext';
@@ -101,6 +102,20 @@ const tabIcons = {
   Catalog: Wrench, // the Services tab of the Services bar (named Catalog so it does not clash with the Services list screen)
 };
 
+/** The open Home tab: a solid house with the door cut out (lucide's House filled in loses its door). Same 24-unit box as lucide. */
+function HomeSolid({ size = 22, color }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path
+        fill={color}
+        d="M12.66 2.26a1 1 0 0 0-1.32 0l-8.5 7.4A1 1 0 0 0 2.5 10.4V20a2 2 0 0 0 2 2h4.25a.75.75 0 0 0 .75-.75V16a2.5 2.5 0 0 1 5 0v5.25c0 .41.34.75.75.75h4.25a2 2 0 0 0 2-2v-9.6a1 1 0 0 0-.34-.74z"
+      />
+    </Svg>
+  );
+}
+// the open tab draws its icon solid (Foodie-style); icons whose inner lines would vanish when filled stay as bold outlines
+const SOLID_TABS = { Wishlist: true, Profile: true, Category: true };
+
 const triggerHaptic = () => haptic('tab'); // 35 ms was still too faint on the test phone: now a firm 50 ms tick (utils/haptics.js)
 
 // memo: the bar re-renders when the service changes, and the tabs that stay (Home, Profile) must not redraw their SVG icons for it.
@@ -174,7 +189,11 @@ const TabItem = React.memo(function TabItem({ route, focused, open, v, x, index 
       {/* the active look: the service colour (red on Food, green on Dailyneeds) over the soft tinted pill */}
       <Animated.View pointerEvents="none" style={[s.tabLayer, StyleSheet.absoluteFill, whiteLayer]}>
         <Animated.View style={iconAnim} renderToHardwareTextureAndroid>
-          <Icon size={22} color={v.ink} strokeWidth={2.4} fill={route.name === 'Wishlist' ? v.ink : 'none'} />
+          {route.name === 'Home' ? (
+            <HomeSolid size={23} color={v.ink} />
+          ) : (
+            <Icon size={22} color={v.ink} strokeWidth={2.2} fill={SOLID_TABS[route.name] ? v.ink : 'none'} />
+          )}
         </Animated.View>
         <Text style={[s.label, s.labelOn, { color: v.ink }]} numberOfLines={1}>
           {label}
@@ -264,9 +283,7 @@ function TabBar({ state, navigation }) {
   return (
     <View style={[s.bar, { bottom: tabBarBottom(insets.bottom) }]} onLayout={e => setW(e.nativeEvent.layout.width)}>
       {slot > 0 ? (
-        <Animated.View pointerEvents="none" style={[s.pill, { width: slot - PILL_GAP * 2, backgroundColor: v.tint }, pill]}>
-          <View style={[s.pillDot, { backgroundColor: v.color }]} />
-        </Animated.View>
+        <Animated.View pointerEvents="none" style={[s.pill, { width: slot - PILL_GAP * 2, backgroundColor: v.tint }, pill]} />
       ) : null}
       {shown.map((r, i) => {
         const focused = at === i;
@@ -454,8 +471,6 @@ const makeStyles = colors => StyleSheet.create({
     borderRadius: 20,
     alignItems: 'center',
   },
-  // a short bar at the top of the pill, in the service colour
-  pillDot: { position: 'absolute', top: 0, width: 18, height: 3, borderBottomLeftRadius: 2, borderBottomRightRadius: 2 },
   tab: { flex: 1, height: TAB_BAR_H, alignItems: 'center', justifyContent: 'center', gap: 0 },
   tabLayer: { alignItems: 'center', justifyContent: 'center', gap: 2 },
   label: { fontSize: 11, lineHeight: 14, fontWeight: '600' },

@@ -5,12 +5,14 @@ import renderer, { act } from 'react-test-renderer';
 const mockCoords = jest.fn();
 const mockSearchPlaces = jest.fn();
 let mockSelected = null;
+let mockAuto = true; // the selected address is only the default guess (the customer did not pick it this session)
+const mockPhoneAt = jest.fn();
 jest.mock('../src/utils/geo', () => ({
   getCurrentCoords: (...a) => mockCoords(...a),
   searchPlaces: (...a) => mockSearchPlaces(...a),
   INDIA: { latitude: 22.9, longitude: 78.6 },
 }));
-jest.mock('../src/navigation/AddressContext', () => ({ useAddresses: () => ({ selected: mockSelected }) }));
+jest.mock('../src/navigation/AddressContext', () => ({ useAddresses: () => ({ selected: mockSelected, auto: mockAuto, phoneAt: mockPhoneAt }) }));
 
 import { useDeliveryPoint, forgetSharedLook, startEarlyLocation } from '../src/hooks/useDeliveryPoint';
 import { setPickedLocation } from '../src/utils/pickedLocation';
@@ -38,26 +40,48 @@ afterEach(() => {
 beforeEach(() => {
   jest.clearAllMocks();
   mockSelected = null;
+  mockAuto = true;
   setPickedLocation(null);
   forgetSharedLook();
 });
 
 describe('where food is shown for', () => {
-  test('a saved address with a pin is used as it is, and the phone is never asked', async () => {
+  test('the default address shows at once, and the phone is still asked so the address book can follow where the customer is', async () => {
     mockSelected = { id: 'a1', lat: 22.72, lng: 75.86, label: 'Home' };
+    let answer;
+    mockCoords.mockReturnValue(new Promise(r => { answer = r; }));
     mount();
     await settle();
     expect(out).toMatchObject({ source: 'address', status: 'ready', point: { lat: 22.72, lng: 75.86 }, label: 'Home' });
+    expect(mockCoords).toHaveBeenCalledTimes(1);
+    await act(async () => answer({ lat: 22.7, lng: 75.8 }));
+    expect(mockPhoneAt).toHaveBeenCalledWith({ lat: 22.7, lng: 75.8 });
+  });
+
+  test('an address the customer picked in this session is used, and the phone is not asked', async () => {
+    mockSelected = { id: 'a1', lat: 22.72, lng: 75.86, label: 'Home' };
+    mockAuto = false;
+    mount();
+    await settle();
+    expect(out).toMatchObject({ source: 'address', point: { lat: 22.72, lng: 75.86 } });
     expect(mockCoords).not.toHaveBeenCalled();
+  });
+
+  test('refused permission with a default address: the address is still used', async () => {
+    mockSelected = { id: 'a1', lat: 22.72, lng: 75.86, label: 'Home' };
+    mockCoords.mockRejectedValue(new Error('Location permission is needed to show restaurants near you.'));
+    mount();
+    await settle();
+    expect(out).toMatchObject({ source: 'address', status: 'ready', point: { lat: 22.72, lng: 75.86 } });
   });
 
   test('an address saved without a pin is placed from its text', async () => {
     mockSelected = { id: 'a2', line1: 'Plot 12', city: 'Indore', pincode: '452010', label: 'Work' };
     mockSearchPlaces.mockResolvedValue([{ lat: 22.75, lng: 75.89 }]);
+    mockAuto = false;
     mount();
     await settle();
     expect(out).toMatchObject({ source: 'address', point: { lat: 22.75, lng: 75.89 } });
-    expect(mockCoords).not.toHaveBeenCalled();
   });
 
   test('the splash looks first: Home takes the same answer and the phone is asked only once', async () => {

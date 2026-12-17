@@ -1,6 +1,6 @@
 /**
- * Effect #4, particle disintegration, adapted for Aodo.
- * Lime particles form the Aodo wordmark, a steaming bowl (Food) and the logo's shopping bag (Quick).
+ * Effect #4, particle disintegration, adapted for Apnazo.
+ * Lime particles form the Apnazo wordmark, a steaming bowl (Food) and the logo's shopping bag (Quick).
  * The cursor blasts them apart in proportion to its speed, a click detonates the whole shape, and
  * `shape` morphs between the three with a per-particle stagger. Everything after setup runs in the shader.
  * Loaded lazily: this file is the only place the hero imports Three.js.
@@ -111,7 +111,7 @@ function sampleWordmark(count) {
   ctx.font = "600 200px 'Bricolage Grotesque', 'Figtree', sans-serif"
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  ctx.fillText('Aodo', W / 2, H / 2 + 6)
+  ctx.fillText('Apnazo', W / 2, H / 2 + 6)
   const data = ctx.getImageData(0, 0, W, H).data
   const filled = []
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (data[(y * W + x) * 4 + 3] > 128) filled.push(x, y)

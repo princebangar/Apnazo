@@ -99,7 +99,7 @@ const TIPS = [0, 20, 30, 50];
 // The server's payment keys, shown with the same rows the app always had.
 const SERVER_PAY = {
   cash: { label: 'Cash on delivery', sub: 'Pay when it arrives', Icon: Banknote },
-  wallet: { label: 'Aodo Wallet', Icon: Wallet },
+  wallet: { label: 'Apnazo Wallet', Icon: Wallet },
   razorpay: { label: 'UPI', sub: 'GPay, PhonePe, Paytm, cards', Icon: Smartphone },
 };
 
@@ -224,7 +224,8 @@ export function CheckoutScreen() {
   const insets = useSafeAreaInsets();
   const { items, total, vertical, lastVertical, storeId, shop, coupon, setCoupon, clear, claimFreebie, setClaimFreebie } =
     useCart();
-  const { selected } = useAddresses();
+  const { selected, addresses } = useAddresses();
+  const hasSaved = addresses.length > 0; // none selected but some saved: the customer is away from them, so they choose one
   const { addOrder } = useOrders();
   const { balance, reload: reloadWallet } = useWallet();
   const { user } = useAuth();
@@ -347,7 +348,9 @@ export function CheckoutScreen() {
   };
 
   const reason = !selected
-    ? 'Add a delivery address to place your order.'
+    ? hasSaved
+      ? 'Choose the address to deliver to.'
+      : 'Add a delivery address to place your order.'
     : quote.deliverable === false
     ? quote.reason || 'This restaurant does not deliver to your address.'
     : quote.error && !quote.couponError
@@ -388,12 +391,12 @@ export function CheckoutScreen() {
           right={
             <Press
               onPress={() =>
-                selected
+                selected || hasSaved
                   ? nav.navigate('Addresses', { select: true })
                   : nav.navigate('AddAddress')
               }
             >
-              <Text style={s.link}>{selected ? 'Change' : 'Add'}</Text>
+              <Text style={s.link}>{selected ? 'Change' : hasSaved ? 'Choose' : 'Add'}</Text>
             </Press>
           }
         >
@@ -409,9 +412,9 @@ export function CheckoutScreen() {
               {selected ? <House size={22} color={colors.primary} /> : <MapPin size={22} color={colors.primary} />}
             </View>
             <View style={{ flex: 1, marginLeft: 12 }}>
-              <Text style={s.name}>{selected?.label ?? 'No address yet'}</Text>
+              <Text style={s.name}>{selected?.label ?? (hasSaved ? 'Choose delivery address' : 'No address yet')}</Text>
               <Text style={s.muted}>
-                {selected ? formatAddress(selected) : 'Tap to add an address'}
+                {selected ? formatAddress(selected) : hasSaved ? "You're away from your saved addresses" : 'Tap to add an address'}
               </Text>
             </View>
             <ChevronRight size={18} color={colors.muted} />

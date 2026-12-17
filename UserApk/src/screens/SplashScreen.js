@@ -15,7 +15,7 @@ import { startBootLoad } from '../utils/bootLoad';
 
 /*
  * App splash (Dec 2026, in the style of the Foodie app's splash, with a quick-commerce touch; background = the logo's navy):
- *   1. entrance: the Aodo logo starts exactly where the native splash drew it (220 dp, centred on the same navy), shrinks and
+ *   1. entrance: the Apnazo logo starts exactly where the native splash drew it (220 dp, centred on the same navy), shrinks and
  *      lifts; a warm spotlight and a plate fade in below it;
  *   2. show: a burger is built on the plate layer by layer (bun, patty, cheese, lettuce, tomato, sesame bun), fries pop up on
  *      the left, a grocery bag with a lightning badge and speed lines slides in on the right (Dailyneeds), sparkles burst and
@@ -28,26 +28,32 @@ import { startBootLoad } from '../utils/bootLoad';
 
 const { width, height } = Dimensions.get('window');
 
-// the navy of the Aodo logo's own tile, so the logo sits in it instead of looking like a separate square
+// the navy of the Apnazo logo's own tile, so the logo sits in it instead of looking like a separate square
 // (same as android/app/src/main/res/values/colors.xml splash_bg)
 export const SPLASH_BG = '#011350';
 const WARM = '#FFD58A';
 
-// the logo: native splash draws it 220 dp, centred; here it ends smaller, above the scene
-const NATIVE_LOGO = 220;
-const FINAL_LOGO = Math.round(Math.min(150, width * 0.38));
+// the logo: the native splash draws it 160 dp, centred (drawable/splash_background.xml); here it ends smaller, above the scene.
+// Sizes follow both the width and the height, so a short (landscape) screen still shows the whole scene.
+const NATIVE_LOGO = 160;
+const FINAL_LOGO = Math.round(Math.min(112, width * 0.3, height * 0.16));
 
 // scene: viewBox 240 x 160, burger centred on x = 120, plate top at y = 140
 const VB_W = 240;
 const VB_H = 160;
-const BW = Math.round(Math.min(width * 0.92, 380));
+const BW = Math.round(Math.min(width * 0.86, 340, (height * 0.4 * VB_W) / VB_H));
 const BH = Math.round((BW * VB_H) / VB_W);
 const K = BW / VB_W; // viewBox unit -> dp
-const SCENE_TOP = Math.round(height * 0.5);
+// logo, gap, scene and tagline are one block, centred on the screen; the gap keeps the steam and sparks clear of the logo
+const GAP = 20;
+const TAGLINE_H = 40;
+const BLOCK_TOP = Math.max(24, (height - (FINAL_LOGO + GAP + BH + TAGLINE_H)) / 2);
+const SCENE_TOP = Math.round(BLOCK_TOP + FINAL_LOGO + GAP);
 const SCENE_LEFT = (width - BW) / 2;
-const LOGO_CENTER_Y = SCENE_TOP - FINAL_LOGO / 2 + 4;
+const LOGO_CENTER_Y = BLOCK_TOP + FINAL_LOGO / 2;
 const LIFT = height / 2 - LOGO_CENTER_Y;
-const DROP = Math.min(height * 0.3, 260); // how far above its place a layer starts falling
+// how far above its place a layer starts falling: no higher than the logo's bottom edge, so no layer falls through the logo
+const DROP = Math.round(54 * K + GAP);
 
 // Timeline (ms)
 const START = 150; // after the native splash hands over
@@ -360,6 +366,14 @@ export default function SplashScreen({ onReveal, onDone }) {
     <Animated.View style={[s.wrap, wrapStyle]} pointerEvents="none">
       <StatusBar barStyle="light-content" backgroundColor={SPLASH_BG} />
       <Animated.View style={[StyleSheet.absoluteFill, zoomStyle]}>
+        {/* the logo: where the native splash drew it, then shrinks while it lifts. Drawn first, so the scene is never behind it */}
+        <Animated.Image
+          source={require('../assets/logo.png')}
+          style={[s.logo, logoStyle]}
+          resizeMode="contain"
+          fadeDuration={0}
+        />
+
         {/* warm spotlight + plate */}
         <Animated.View style={[box, plateStyle]}>
           <Svg width={BW} height={BH} viewBox={`0 0 ${VB_W} ${VB_H}`}>
@@ -419,14 +433,6 @@ export default function SplashScreen({ onReveal, onDone }) {
         {SPARKS.map(([a, d, color], i) => (
           <Spark key={i} show={show} angle={a} dist={d} color={color} size={(i % 3 === 0 ? 7 : 5) * K} x={burstX} y={burstY} />
         ))}
-
-        {/* the logo: where the native splash drew it, then shrinks while it lifts */}
-        <Animated.Image
-          source={require('../assets/logo.png')}
-          style={[s.logo, logoStyle]}
-          resizeMode="contain"
-          fadeDuration={0}
-        />
 
         <Animated.View style={[s.center, { top: SCENE_TOP + BH + 14 }, taglineStyle]}>
           <View style={s.taglineRow}>

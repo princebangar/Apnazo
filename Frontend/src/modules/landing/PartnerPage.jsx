@@ -71,7 +71,7 @@ function RiderVisual() {
 
 export default function PartnerPage({ kind }) {
   const page = PARTNER_PAGES[kind]
-  const scrolled = useSitePage(`${page.title} · Aodo`)
+  const scrolled = useSitePage(`${page.title} · Apnazo`)
   useReveal([kind])
   const rise = { hidden: { opacity: 0, y: 14 }, show: (i) => ({ opacity: 1, y: 0, transition: { duration: 0.7, ease: EASE, delay: 0.1 + i * 0.07 } }) }
   const AudienceIcon = kind === 'delivery' ? Bike : Store

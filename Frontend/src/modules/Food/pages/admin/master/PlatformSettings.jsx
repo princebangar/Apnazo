@@ -158,7 +158,7 @@ function BrandTab({ profile, onSaved }) {
       <Card title="Brand" description="One name and logo for Food, Quick Commerce and Taxi.">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="App name" hint="Shown in every app, email and SMS" wide>
-            <input className={inputCls} value={brand.name} placeholder="Aodo" onChange={(e) => setB("name")(e.target.value)} />
+            <input className={inputCls} value={brand.name} placeholder="Apnazo" onChange={(e) => setB("name")(e.target.value)} />
           </Field>
           <ImageField label="Logo" hint={IMAGE_SIZES.logo} value={brand.logoUrl} onChange={setB("logoUrl")} folder="platform/brand" />
           <ImageField label="Favicon" hint={`The small icon in the browser tab. ${IMAGE_SIZES.favicon}`} value={brand.faviconUrl} onChange={setB("faviconUrl")} folder="platform/brand" />
@@ -209,7 +209,7 @@ function BrandTab({ profile, onSaved }) {
       >
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Registered company name" wide>
-            <input className={inputCls} value={business.legalName} placeholder="Aodo India Pvt Ltd" onChange={setBiz("legalName")} />
+            <input className={inputCls} value={business.legalName} placeholder="Apnazo India Pvt Ltd" onChange={setBiz("legalName")} />
           </Field>
           <Field label="GSTIN">
             <input className={inputCls} value={business.gstin} onChange={setBiz("gstin")} />
@@ -536,8 +536,8 @@ function CustomerAppTab({ profile, onSaved }) {
             <input type="checkbox" checked={v.footerEnabled !== false} onChange={(e) => set("footerEnabled")(e.target.checked)} />
             Show the footer
           </label>
-          <Field label="Brand name" hint="Up to 24 characters. Empty = aodo">
-            <input className={inputCls} value={v.footerBrand || ""} maxLength={24} placeholder="aodo" onChange={(e) => set("footerBrand")(e.target.value)} />
+          <Field label="Brand name" hint="Up to 24 characters. Empty = apnazo">
+            <input className={inputCls} value={v.footerBrand || ""} maxLength={24} placeholder="apnazo" onChange={(e) => set("footerBrand")(e.target.value)} />
           </Field>
           <span />
           <Field label="Food tagline" hint="Up to 80 characters. Empty = Great food, delivered to your door.">
@@ -552,7 +552,7 @@ function CustomerAppTab({ profile, onSaved }) {
           <div className="sm:col-span-2">
             <p className="mb-1 text-xs font-medium text-neutral-600">Preview (Dailyneeds)</p>
             <div className="rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-8 text-center">
-              <div className="text-5xl font-semibold tracking-tight text-neutral-900/15">{v.footerBrand || "aodo"}</div>
+              <div className="text-5xl font-semibold tracking-tight text-neutral-900/15">{v.footerBrand || "apnazo"}</div>
               <div className="mx-auto mt-2 h-0.5 w-8 rounded bg-emerald-600" />
               <div className="mt-3 text-sm text-neutral-500">{v.footerDailyneedsTagline || "Fresh essentials, delivered to your doorstep."}</div>
             </div>

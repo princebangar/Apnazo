@@ -38,7 +38,7 @@ const LogoLoader = ({ fullScreen = false, overlay = false, inline = false, size 
       >
         <img
           src="/super-app-logo.png"
-          alt="Aodo"
+          alt="Apnazo"
           className="w-full h-full object-contain"
         />
         {/* Subtle ripple effect */}
