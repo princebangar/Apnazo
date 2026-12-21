@@ -68,6 +68,12 @@ export async function registerTaxiPush() {
   } catch { /* push is optional */ }
 }
 
+/** May this phone show notifications already (nothing would be asked)? */
+export async function pushAllowed() {
+  if (Platform.OS !== 'android' || Platform.Version < 33) return true;
+  try { return await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS); } catch { return false; }
+}
+
 /**
  * The phone's push token for the sign-in call (so a rider waiting for approval hears the decision). '' when unavailable.
  * With nobody signed in here the phone first gets a NEW token: a copy it gave earlier and that no sign-out could take back (an

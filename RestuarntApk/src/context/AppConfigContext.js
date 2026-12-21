@@ -11,10 +11,10 @@ const Ctx = createContext({ ...EMPTY, refreshFeatures: async () => {} });
 // Master > Feature flags: which whole modules the platform offers (all on until switched off; an older server sends none)
 const toFeatures = f => ({ food: f?.food !== false, taxi: f?.taxi !== false, qc: f?.qc !== false, services: f?.services !== false });
 
-// How long the splash may wait for the admin's settings and pictures. After this the app opens anyway
-// (offline, slow network): it then shows the last saved look, and any picture that is still missing falls back to the illustration.
-const CONFIG_WAIT_MS = 4000;
-const IMAGES_WAIT_MS = 5000;
+// How long the first start may wait for the admin's settings and pictures. After this the app opens anyway (offline, slow network), and any
+// picture that is still missing falls back to the illustration. Every later start opens at once with the saved look and takes a change in when it arrives.
+const CONFIG_WAIT_MS = 2500;
+const IMAGES_WAIT_MS = 1500;
 const within = (promise, ms) => Promise.race([promise, new Promise(resolve => setTimeout(resolve, ms))]);
 
 /** Download the three pictures into the image cache, so each screen shows its picture at once instead of loading it later. */
@@ -41,7 +41,12 @@ export function AppConfigProvider({ children }) {
       let current = EMPTY;
       try {
         const raw = await AsyncStorage.getItem(KEY);
-        if (raw) { const saved = JSON.parse(raw); current = { ...EMPTY, ...saved, features: toFeatures(saved.features) }; }
+        if (raw) {
+          const saved = JSON.parse(raw);
+          current = { ...EMPTY, ...saved, features: toFeatures(saved.features) };
+          if (live) { setConfig(current); setReady(true); }
+          preloadImages(current).catch(() => {});
+        }
       } catch { /* a bad cache just means the default look */ }
       try {
         const fresh = await within(fetchAppConfig(), CONFIG_WAIT_MS);

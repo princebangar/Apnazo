@@ -90,7 +90,7 @@ function Root() {
   const config = useAppConfig();
   const [done, setDone] = useState(false);
   const [covered, setCovered] = useState(false);
-  // The app (the heavy first render) mounts once the blob has filled the screen, so the animation never stutters.
+  // The app (the heavy first render) mounts once the splash scene is complete, so the entrance never stutters.
   return (
     <>
       {covered ? <Content /> : null}

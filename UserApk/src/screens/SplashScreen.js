@@ -14,23 +14,24 @@ import { onHomeReady } from '../utils/startup';
 import { startBootLoad } from '../utils/bootLoad';
 
 /*
- * App splash (Dec 2026, in the style of the Foodie app's splash, with a quick-commerce touch; background = the logo's navy):
- *   1. entrance: the Apnazo logo starts exactly where the native splash drew it (220 dp, centred on the same navy), shrinks and
+ * App splash (Dec 2026, in the style of the Foodie app's splash, with a quick-commerce touch; background = the red of the Food home and tab bar):
+ *   1. entrance: the Apnazo logo starts exactly where the native splash drew it (160 dp, centred on the same red), shrinks and
  *      lifts; a warm spotlight and a plate fade in below it;
  *   2. show: a burger is built on the plate layer by layer (bun, patty, cheese, lettuce, tomato, sesame bun), fries pop up on
  *      the left, a grocery bag with a lightning badge and speed lines slides in on the right (Dailyneeds), sparkles burst and
  *      "FOOD · GROCERIES · FAST" fades in;
  *   3. the app mounts behind the finished scene (mounting during the build stalls the UI thread and the burger stutters), and
- *      the splash zooms a little and fades out once Home has its data (or at the latest EXIT_AT).
+ *      once Home has its data (or at the latest EXIT_AT) and frames come evenly, the splash is gone in one quick move. It must not
+ *      linger as a cross-fade over Home.
  * Every animation runs on the UI thread (Reanimated). The parent contract is unchanged: onReveal mounts the app, onDone
  * unmounts the splash.
  */
 
 const { width, height } = Dimensions.get('window');
 
-// navy behind the white Apnazo logo tile
+// the red of the Food home banner (theme verticals.food.hero), behind the white Apnazo logo tile
 // (same as android/app/src/main/res/values/colors.xml splash_bg)
-export const SPLASH_BG = '#011350';
+export const SPLASH_BG = '#C81E3A';
 const WARM = '#FFD58A';
 
 // the logo: the native splash draws it 160 dp, centred (drawable/splash_background.xml); here it ends smaller, above the scene.
@@ -56,14 +57,14 @@ const LIFT = height / 2 - LOGO_CENTER_Y;
 const DROP = Math.round(54 * K + GAP);
 
 // Timeline (ms)
-const START = 150; // after the native splash hands over
-const ENTRANCE_MS = 420;
-const SHOW_MS = 820;
+const START = 120; // after the native splash hands over
+const ENTRANCE_MS = 380;
+const SHOW_MS = 700;
 const BUILT_AT = START + ENTRANCE_MS + SHOW_MS;
 const MOUNT_AT = BUILT_AT + 40; // the navigator mounts once the scene is complete
-const MIN_EXIT_AT = BUILT_AT + 160; // the soonest the splash may leave, even if Home is ready earlier
-const EXIT_AT = BUILT_AT + 3200; // the latest: if Home is not ready by now it leaves anyway
-const EXIT_MS = 280;
+const MIN_EXIT_AT = BUILT_AT + 120; // the soonest the splash may leave, even if Home is ready earlier
+const EXIT_AT = BUILT_AT + 1800; // the latest: if Home is not ready by now it leaves anyway
+const EXIT_MS = 170;
 
 const PRE = 0.004; // Android skips drawing a view at opacity 0: parts start barely visible so their first draw happens early
 
@@ -177,9 +178,10 @@ function Fries() {
       ].map(([x, y, r]) => (
         <Rect key={`${x}-${y}`} x={x} y={y} width="5" height="26" rx="1.5" fill="#FCD34D" rotation={r} origin={`${x + 2.5}, 30`} />
       ))}
-      <Path d="M3 22 H37 L33 51 H7 Z" fill="#DC2626" />
-      <Path d="M3 22 Q20 32 37 22" fill="#B91C1C" />
-      <Path d="M15 36 Q20 41 25 36" stroke="#FFFFFF" strokeWidth="2.4" strokeLinecap="round" fill="none" />
+      {/* a white box: the red one disappeared on the red background */}
+      <Path d="M3 22 H37 L33 51 H7 Z" fill="#FFFFFF" />
+      <Path d="M3 22 Q20 32 37 22" fill="#FFE4E6" />
+      <Path d="M15 36 Q20 41 25 36" stroke="#C81E3A" strokeWidth="2.4" strokeLinecap="round" fill="none" />
     </Svg>
   );
 }
@@ -316,8 +318,22 @@ export default function SplashScreen({ onReveal, onDone }) {
     const leave = () => {
       if (leaving) return;
       leaving = true;
-      exit.value = withTiming(1, { duration: EXIT_MS, easing: Easing.in(Easing.quad) });
-      timers.push(setTimeout(() => cb.current.onDone && cb.current.onDone(), EXIT_MS + 60));
+      // wait until frames come evenly (Home has just mounted), at most 300 ms: a fade started during the stall was drawn in a few slow steps
+      const since = Date.now();
+      let last = since;
+      let good = 0;
+      const tick = () => {
+        const now = Date.now();
+        good = now - last < 26 ? good + 1 : 0;
+        last = now;
+        if (good < 3 && now - since < 300) {
+          requestAnimationFrame(tick);
+          return;
+        }
+        exit.value = withTiming(1, { duration: EXIT_MS, easing: Easing.out(Easing.quad) });
+        timers.push(setTimeout(() => cb.current.onDone && cb.current.onDone(), EXIT_MS + 30));
+      };
+      requestAnimationFrame(tick);
     };
     timers.push(setTimeout(leave, EXIT_AT));
     const off = onHomeReady(() => timers.push(setTimeout(leave, Math.max(0, MIN_EXIT_AT - (Date.now() - started)))));
