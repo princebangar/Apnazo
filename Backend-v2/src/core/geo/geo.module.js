@@ -5,12 +5,14 @@ import { sendResponse } from '../../platform/http/response.js';
 import { ApiError } from '../../platform/errors/ApiError.js';
 import { createReverseGeocode } from './reverseGeocode.js';
 import { createPlaceSearch } from './placeSearch.js';
+import { createPlaceSuggest } from './placeSuggest.js';
+import { defaultArea } from './defaultArea.js';
 
 /**
  * GET /api/v1/geo/reverse?lat=..&lng=..   (public, rate limited)
  * The street address at a point, from Google with the server key. { found: false } when it cannot say; the app then falls back.
  */
-export const createGeoModule = ({ reverse = createReverseGeocode(), places = createPlaceSearch() } = {}) =>
+export const createGeoModule = ({ reverse = createReverseGeocode(), places = createPlaceSearch(), suggestions = createPlaceSuggest({ defaultNear: defaultArea }) } = {}) =>
     defineModule({
         name: 'geo',
         mounts: ({ limiters }) => {
@@ -28,6 +30,14 @@ export const createGeoModule = ({ reverse = createReverseGeocode(), places = cre
                 const lng = req.query.lng === undefined ? NaN : Number(req.query.lng);
                 return sendResponse(res, 200, 'Places fetched', await places.search({ q, lat, lng }));
             }));
+            const text = (v) => (typeof v === 'string' ? v : '');
+            const num = (v) => (v === undefined || v === '' ? NaN : Number(v));
+            // GET /geo/suggest?q=..&lat=..&lng=..&session=..  suggestions while typing, nearby first: { ok, results: [{ id, title, text, distanceKm }], near }
+            router.get('/suggest', limiters.apiRateLimiter, asyncHandler(async (req, res) =>
+                sendResponse(res, 200, 'Suggestions fetched', await suggestions.suggest({ q: text(req.query.q), lat: num(req.query.lat), lng: num(req.query.lng), session: text(req.query.session) }))));
+            // GET /geo/place?id=..&session=..  where the picked suggestion is, with its address: { found, lat, lng, text, area, city, state, pincode, components }
+            router.get('/place', limiters.apiRateLimiter, asyncHandler(async (req, res) =>
+                sendResponse(res, 200, 'Place fetched', await suggestions.details({ id: text(req.query.id), session: text(req.query.session) }))));
             return [{ path: '/v1/geo', handlers: [router] }];
         },
     });

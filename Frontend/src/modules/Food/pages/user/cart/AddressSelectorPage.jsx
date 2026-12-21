@@ -12,6 +12,7 @@ import { locationAPI, userAPI } from "@food/api"
 import { Loader } from '@googlemaps/js-api-loader'
 import AnimatedPage from "@food/components/user/AnimatedPage"
 import useAppBackNavigation from "@food/hooks/useAppBackNavigation"
+import { suggestPlaces, placeDetails } from '@/shared/utils/placeSearch'
 
 const debugLog = (...args) => {}
 const debugWarn = (...args) => {}
@@ -68,8 +69,7 @@ export default function AddressSelectorPage() {
   const blueDotCircleRef = useRef(null) // Accuracy circle for Google Maps
   const [currentAddress, setCurrentAddress] = useState("")
   const [addressAutocompleteValue, setAddressAutocompleteValue] = useState("")
-  const [keywordAddressSuggestions, setKeywordAddressSuggestions] = useState([])
-  const [googlePlacesSuggestions, setGooglePlacesSuggestions] = useState([])
+  const [placeSuggestions, setPlaceSuggestions] = useState([])
   const [isKeywordSearching, setIsKeywordSearching] = useState(false)
   const [lockMapToAutocomplete, setLockMapToAutocomplete] = useState(true)
   const [GOOGLE_MAPS_API_KEY, setGOOGLE_MAPS_API_KEY] = useState(null)
@@ -100,7 +100,6 @@ export default function AddressSelectorPage() {
   }, [])
   
   const ENABLE_LOCATION_REVERSE_GEOCODE = import.meta.env.VITE_ENABLE_LOCATION_REVERSE_GEOCODE !== "false"
-  const ENABLE_NOMINATIM_SEARCH = import.meta.env.VITE_ENABLE_NOMINATIM_SEARCH !== "false"
   const getAddressId = (address) => address?.id || address?._id || address?.addressId || null
 
   const handleBack = () => {
@@ -182,118 +181,54 @@ export default function AddressSelectorPage() {
     }))
   }, [location])
 
-  // Google Places Autocomplete search
+  // Suggestions for the typed place: around the map point or the customer, another city only when the text names it
   useEffect(() => {
-    if (suppressAutocompleteFetchRef.current) {
-      setGooglePlacesSuggestions([])
-      return
-    }
-    if (!showAddressForm || !GOOGLE_MAPS_API_KEY || !addressAutocompleteValue || addressAutocompleteValue.length < 3) {
-      setGooglePlacesSuggestions([]);
-      return;
-    }
-
-    const t = setTimeout(async () => {
-      try {
-        if (!window.google || !window.google.maps || !window.google.maps.places) {
-          const loader = new Loader({ apiKey: GOOGLE_MAPS_API_KEY, version: "weekly", libraries: ["places"] });
-          await loader.load();
-        }
-        
-        const service = new window.google.maps.places.AutocompleteService();
-        const request = {
-          input: String(addressAutocompleteValue || "").trim(),
-          componentRestrictions: { country: 'in' }, // Restrict to India
-          types: ["geocode"],
-          origin: location ? { lat: location.latitude, lng: location.longitude } : undefined,
-        };
-
-        service.getPlacePredictions(request, (predictions, status) => {
-          if (status === window.google.maps.places.PlacesServiceStatus.OK && predictions) {
-            const normalized = predictions.map((p, index) => ({
-              id: p.place_id,
-              display: p.description,
-              mainText: p.structured_formatting.main_text,
-              secondaryText: p.structured_formatting.secondary_text,
-              source: 'google',
-              distanceMeters: Number.isFinite(Number(p.distance_meters)) ? Number(p.distance_meters) : null,
-              _index: index,
-            }))
-
-            normalized.sort((a, b) => {
-              const aDist = a.distanceMeters
-              const bDist = b.distanceMeters
-              const aHas = Number.isFinite(aDist)
-              const bHas = Number.isFinite(bDist)
-              if (aHas && bHas) return aDist - bDist
-              if (aHas) return -1
-              if (bHas) return 1
-              return a._index - b._index
-            })
-
-            setGooglePlacesSuggestions(
-              normalized.map(({ _index, ...rest }) => rest)
-            );
-          } else {
-            setGooglePlacesSuggestions([]);
-          }
-        });
-      } catch (e) {
-        debugError("Google Places error:", e);
-        setGooglePlacesSuggestions([]);
-      }
-    }, 400);
-
-    return () => clearTimeout(t);
-  }, [addressAutocompleteValue, showAddressForm, GOOGLE_MAPS_API_KEY, location]);
-
-  // Nominatim search fallback
-  useEffect(() => {
-    if (suppressAutocompleteFetchRef.current) {
-      setKeywordAddressSuggestions([])
-      setIsKeywordSearching(false)
-      return
-    }
-    if (!showAddressForm || googlePlacesSuggestions.length > 0) {
-      setKeywordAddressSuggestions([])
-      return
-    }
     const q = String(addressAutocompleteValue || "").trim()
-    if (!ENABLE_NOMINATIM_SEARCH || q.length < 3) {
-      setKeywordAddressSuggestions([])
+    if (suppressAutocompleteFetchRef.current || !showAddressForm || q.length < 2) {
+      setPlaceSuggestions([])
       setIsKeywordSearching(false)
       return
     }
-
+    let stale = false
     const t = setTimeout(async () => {
-      try {
-        setIsKeywordSearching(true)
-        const refLat = location?.latitude ?? 22.7196
-        const refLng = location?.longitude ?? 75.8577
-        const url = `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=10&q=${encodeURIComponent(q)}`
-        const res = await fetch(url, { headers: { Accept: "application/json" } })
-        const json = await res.json()
-        const mapped = (Array.isArray(json) ? json : []).map(r => ({
-          id: r.place_id || r.osm_id,
-          display: r.display_name || "",
-          lat: Number(r.lat),
-          lng: Number(r.lon),
-          address: r.address || {},
-        }))
-        const withDistance = mapped
-          .filter(x => Number.isFinite(x.lat) && Number.isFinite(x.lng))
-          .map(x => ({ ...x, distanceMeters: calculateDistance(refLat, refLng, x.lat, x.lng) }))
-          .sort((a, b) => (a.distanceMeters ?? Infinity) - (b.distanceMeters ?? Infinity))
-          .slice(0, 4)
-        setKeywordAddressSuggestions(withDistance)
-      } catch (e) {
-        setKeywordAddressSuggestions([])
-      } finally {
-        setIsKeywordSearching(false)
-      }
-    }, 350)
-    return () => clearTimeout(t)
-  }, [addressAutocompleteValue, showAddressForm, location, ENABLE_NOMINATIM_SEARCH])
+      setIsKeywordSearching(true)
+      const near = Number.isFinite(mapPosition?.[0]) ? { lat: mapPosition[0], lng: mapPosition[1] } : location
+      const rows = await suggestPlaces(q, near)
+      if (stale) return
+      setPlaceSuggestions(rows)
+      setIsKeywordSearching(false)
+    }, 250)
+    return () => {
+      stale = true
+      clearTimeout(t)
+    }
+    // the map moving is not a reason to search again
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [addressAutocompleteValue, showAddressForm])
+
+  const pickPlace = async (item) => {
+    suppressAutocompleteFetchRef.current = true
+    setAddressAutocompleteValue(item.text)
+    setPlaceSuggestions([])
+    const d = await placeDetails(item)
+    if (!d) {
+      toast.error("Could not open this place. Please try again.")
+      return
+    }
+    setMapPosition([d.lat, d.lng])
+    if (googleMapRef.current) {
+      googleMapRef.current.panTo({ lat: d.lat, lng: d.lng })
+      googleMapRef.current.setZoom(17)
+    }
+    setAddressFormData((prev) => ({
+      ...prev,
+      street: [d.road, d.area].filter(Boolean).join(", ") || item.title || prev.street,
+      city: d.city || prev.city,
+      state: d.state || prev.state,
+      zipCode: d.pincode || prev.zipCode,
+    }))
+    setCurrentAddress(d.text || item.text)
+  }
 
   // Map Initialization logic
   useEffect(() => {
@@ -678,8 +613,7 @@ export default function AddressSelectorPage() {
       phone: address?.phone || prev.phone || "",
     }))
     suppressAutocompleteFetchRef.current = true
-    setGooglePlacesSuggestions([])
-    setKeywordAddressSuggestions([])
+    setPlaceSuggestions([])
     try {
       if (Number.isFinite(lat) && Number.isFinite(lng)) {
         const locationData = {
@@ -925,106 +859,22 @@ export default function AddressSelectorPage() {
                   </div>
                 )}
 
-                {googlePlacesSuggestions.length > 0 && (
+                {placeSuggestions.length > 0 && (
                   <div
                     className="absolute top-full left-0 right-0 mt-2 bg-white dark:bg-[#1a1a1a] rounded-xl shadow-2xl border border-gray-100 dark:border-gray-800 overflow-y-auto overflow-x-hidden z-30 animate-in fade-in slide-in-from-top-2 duration-200 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
                     style={{ maxHeight: "min(42vh, 280px)" }}
                   >
-                    <p className="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-gray-400 bg-gray-50 dark:bg-gray-800/50">Google Suggestions</p>
-                    {googlePlacesSuggestions.map((s) => (
+                    {placeSuggestions.map((s) => (
                       <button
                         key={s.id}
-                        onClick={async () => {
-                          const geocoder = new window.google.maps.Geocoder();
-                          geocoder.geocode({ placeId: s.id }, (results, status) => {
-                            if (status === "OK" && results[0]) {
-                              const res = results[0];
-                              const lat = res.geometry.location.lat();
-                              const lng = res.geometry.location.lng();
-                              setMapPosition([lat, lng]);
-                              if (googleMapRef.current) {
-                                googleMapRef.current.panTo({ lat, lng });
-                                googleMapRef.current.setZoom(17);
-                              }
-                              setAddressAutocompleteValue(s.display);
-                              
-                              let street = "", city = "", state = "", postcode = "";
-                              res.address_components.forEach(comp => {
-                                const types = comp.types;
-                                if (types.includes("route") || types.includes("sublocality") || types.includes("neighborhood")) {
-                                  street = street ? `${street}, ${comp.long_name}` : comp.long_name;
-                                } else if (types.includes("locality")) {
-                                  city = comp.long_name;
-                                } else if (types.includes("administrative_area_level_1")) {
-                                  state = comp.long_name;
-                                } else if (types.includes("postal_code")) {
-                                  postcode = comp.long_name;
-                                }
-                              });
-
-                              setAddressFormData((prev) => ({
-                                ...prev,
-                                street: street || s.mainText || prev.street,
-                                city: city || prev.city,
-                                state: state || prev.state,
-                                zipCode: postcode || prev.zipCode,
-                              }));
-                              setCurrentAddress(res.formatted_address);
-                              suppressAutocompleteFetchRef.current = true;
-                              setGooglePlacesSuggestions([]);
-                              setKeywordAddressSuggestions([]);
-                            }
-                          });
-                        }}
+                        type="button"
+                        onClick={() => pickPlace(s)}
                         className="w-full px-4 py-3 flex items-start gap-3 hover:bg-primary-orange/5 dark:hover:bg-accent-orange/50/10 transition-colors text-left border-b border-gray-50 dark:border-gray-800 last:border-none"
                       >
                         <MapPin className="h-4 w-4 text-gray-400 mt-1 flex-shrink-0" />
                         <div className="min-w-0">
-                          <p className="text-sm font-semibold text-gray-900 dark:text-white truncate">{s.mainText}</p>
-                          <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{s.secondaryText}</p>
-                        </div>
-                      </button>
-                    ))}
-                  </div>
-                )}
-
-                {keywordAddressSuggestions.length > 0 && (
-                  <div
-                    className="absolute top-full left-0 right-0 mt-2 bg-white dark:bg-[#1a1a1a] rounded-xl shadow-2xl border border-gray-100 dark:border-gray-800 overflow-y-auto overflow-x-hidden z-30 animate-in fade-in slide-in-from-top-2 duration-200 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
-                    style={{ maxHeight: "min(42vh, 280px)" }}
-                  >
-                    <p className="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-gray-400 bg-gray-50 dark:bg-gray-800/50">Suggestions</p>
-                    {keywordAddressSuggestions.map((s) => (
-                      <button
-                        key={s.id}
-                        onClick={() => {
-                          const { lat, lng, display, address: a } = s
-                          setMapPosition([lat, lng])
-                          if (googleMapRef.current) {
-                            googleMapRef.current.panTo({ lat, lng })
-                            googleMapRef.current.setZoom(17)
-                          }
-                          setAddressAutocompleteValue(display)
-                          const city = a.city || a.town || a.village || a.county || ""
-                          const state = a.state || ""
-                          const zipCode = a.postcode || ""
-                          setAddressFormData((prev) => ({
-                            ...prev,
-                            street: display || prev.street,
-                            city: city || prev.city,
-                            state: state || prev.state,
-                            zipCode: zipCode || prev.zipCode,
-                          }))
-                          suppressAutocompleteFetchRef.current = true
-                          setGooglePlacesSuggestions([])
-                          setKeywordAddressSuggestions([])
-                        }}
-                        className="w-full px-4 py-3 flex items-start gap-3 hover:bg-primary-orange/5 dark:hover:bg-accent-orange/50/10 transition-colors text-left border-b border-gray-50 dark:border-gray-800 last:border-none"
-                      >
-                        <MapPin className="h-4 w-4 text-gray-400 mt-1 flex-shrink-0" />
-                        <div className="min-w-0">
-                          <p className="text-sm font-semibold text-gray-900 dark:text-white truncate">{s.display}</p>
-                          <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{s.address?.city || s.address?.state}</p>
+                          <p className="text-sm font-semibold text-gray-900 dark:text-white truncate">{s.title}</p>
+                          <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{s.text}</p>
                         </div>
                       </button>
                     ))}

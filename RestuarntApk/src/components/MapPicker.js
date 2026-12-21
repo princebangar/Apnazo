@@ -5,6 +5,7 @@ import { WebView } from 'react-native-webview';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowLeft, Check, ChevronRight, LocateFixed, MapPin, Search, X } from 'lucide-react-native';
 import { useTheme } from '../theme';
+import { publicApi } from '../api/client';
 import { useAppConfig } from '../context/AppConfigContext';
 import { getCurrentCoords } from '../utils/location';
 import { fs, fw } from '../theme/typography';
@@ -26,6 +27,43 @@ export const reverseGeocode = async (latitude, longitude) => {
     const r = await fetch(`${NOMINATIM}/reverse?format=jsonv2&addressdetails=1&zoom=18&lat=${latitude}&lon=${longitude}`, { headers: HEADERS });
     const j = await r.json();
     return j?.address ? { text: j.display_name || '', ...placeParts(j.address) } : null;
+  } catch (e) {
+    return null;
+  }
+};
+
+const BOX = 0.4; // degrees, about 45 km each way
+const newSession = () => Array.from({ length: 4 }, () => Math.random().toString(36).slice(2, 10)).join('').slice(0, 32);
+
+/**
+ * Suggestions for a typed place: [{ id, title, text, latitude?, longitude? }]. The server keeps them to the store's own city unless the
+ * text names another one; OpenStreetMap, around the same point first, is the fallback. Throws only when nothing could be asked.
+ */
+const suggestPlaces = async (q, near, session) => {
+  let at = near;
+  try {
+    const d = await publicApi(`/geo/suggest?q=${encodeURIComponent(q)}${at ? `&lat=${at.latitude}&lng=${at.longitude}` : ''}&session=${session}`);
+    if (d?.ok) return d.results || [];
+    if (!at && d?.near) at = { latitude: d.near.lat, longitude: d.near.lng };
+  } catch (e) {
+    // the free lookup below still answers
+  }
+  const ask = async extra => {
+    const r = await fetch(`${NOMINATIM}/search?format=jsonv2&addressdetails=1&limit=6&countrycodes=in${extra}&q=${encodeURIComponent(q)}`, { headers: HEADERS });
+    const j = await r.json();
+    return (Array.isArray(j) ? j : []).map(x => ({ id: String(x.place_id), title: (x.display_name || '').split(',')[0], text: x.display_name || '', latitude: Number(x.lat), longitude: Number(x.lon) }));
+  };
+  if (!at) return ask('');
+  const around = await ask(`&bounded=1&viewbox=${at.longitude - BOX},${at.latitude + BOX},${at.longitude + BOX},${at.latitude - BOX}`);
+  return around.length ? around : ask('');
+};
+
+/** Where a picked suggestion is: { latitude, longitude }, or null. */
+const placePosition = async (item, session) => {
+  if (Number.isFinite(item.latitude) && Number.isFinite(item.longitude)) return item;
+  try {
+    const d = await publicApi(`/geo/place?id=${encodeURIComponent(item.id)}&session=${session}`);
+    return d?.found ? { latitude: d.lat, longitude: d.lng } : null;
   } catch (e) {
     return null;
   }
@@ -138,6 +176,8 @@ export default function MapPicker({ visible, initial, title = 'Set Location', on
   useEffect(() => {
     if (!visible) return;
     setCenter(initial || INDIA);
+    known.current = Boolean(initial);
+    picked.current = '';
     setPlace(null);
     setQuery('');
     setResults(null);
@@ -146,6 +186,7 @@ export default function MapPicker({ visible, initial, title = 'Set Location', on
   }, [visible]);
 
   const moveTo = useCallback((latitude, longitude, zoom = 17) => {
+    known.current = true;
     web.current?.injectJavaScript(`map.setView([${latitude},${longitude}],${zoom});true;`);
   }, []);
 
@@ -164,28 +205,49 @@ export default function MapPicker({ visible, initial, title = 'Set Location', on
     return () => clearTimeout(t);
   }, [center, visible]);
 
+  const searchSeq = useRef(0);
+  const session = useRef('');
+  // true once the pin is on a chosen place (saved, GPS or picked): then the search is around it, otherwise around the delivery area
+  const known = useRef(false);
+  const picked = useRef(''); // the picked place fills the box: that is not a new search
   const search = async () => {
     const q = query.trim();
     if (q.length < 2) return;
-    Keyboard.dismiss();
+    const mine = ++searchSeq.current;
+    if (!session.current) session.current = newSession();
     setSearching(true);
     setError('');
     try {
-      const r = await fetch(`${NOMINATIM}/search?format=jsonv2&addressdetails=1&limit=6&countrycodes=in&q=${encodeURIComponent(q)}`, { headers: HEADERS });
-      const j = await r.json();
-      setResults(Array.isArray(j) ? j : []);
+      const found = await suggestPlaces(q, known.current ? center : null, session.current);
+      if (mine === searchSeq.current) setResults(found);
     } catch (e) {
+      if (mine !== searchSeq.current) return;
       setResults(null);
       setError('Could not search right now. Check your internet and try again.');
     } finally {
-      setSearching(false);
+      if (mine === searchSeq.current) setSearching(false);
     }
   };
 
-  const pickResult = item => {
+  // Suggestions as the owner types, after a short pause.
+  useEffect(() => {
+    if (!visible || query.trim().length < 2 || query === picked.current) return undefined;
+    const t = setTimeout(search, 300);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query, visible]);
+
+  const pickResult = async item => {
+    searchSeq.current += 1;
+    setSearching(false);
+    Keyboard.dismiss();
     setResults(null);
-    setQuery(item.display_name.split(',').slice(0, 2).join(','));
-    moveTo(parseFloat(item.lat), parseFloat(item.lon));
+    picked.current = item.text.split(',').slice(0, 2).join(',');
+    setQuery(picked.current);
+    const at = await placePosition(item, session.current);
+    session.current = '';
+    if (at) moveTo(at.latitude, at.longitude);
+    else setError('Could not open this place. Check your internet and try again.');
   };
 
   const useMyLocation = async () => {
@@ -254,9 +316,9 @@ export default function MapPicker({ visible, initial, title = 'Set Location', on
               value={query}
               onChangeText={t => {
                 setQuery(t);
-                if (results) setResults(null);
+                if (t.trim().length < 2) setResults(null);
               }}
-              onSubmitEditing={search}
+              onSubmitEditing={() => { Keyboard.dismiss(); search(); }}
               placeholder="Search area, street or landmark"
               placeholderTextColor={colors.textMuted}
               returnKeyType="search"
@@ -280,12 +342,12 @@ export default function MapPicker({ visible, initial, title = 'Set Location', on
                 <FlatList
                   data={results}
                   keyboardShouldPersistTaps="handled"
-                  keyExtractor={i => String(i.place_id)}
+                  keyExtractor={i => i.id}
                   ItemSeparatorComponent={() => <View style={{ height: 1, backgroundColor: colors.border }} />}
                   renderItem={({ item }) => (
                     <TouchableOpacity onPress={() => pickResult(item)} style={styles.resultRow} activeOpacity={0.7}>
                       <MapPin color={colors.primary} size={18} />
-                      <AppText style={{ flex: 1, color: colors.text, fontSize: fs.body, marginLeft: 10 }} numberOfLines={2}>{item.display_name}</AppText>
+                      <AppText style={{ flex: 1, color: colors.text, fontSize: fs.body, marginLeft: 10 }} numberOfLines={2}>{item.text}</AppText>
                     </TouchableOpacity>
                   )}
                 />

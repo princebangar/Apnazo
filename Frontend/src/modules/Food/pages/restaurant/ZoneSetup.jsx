@@ -6,6 +6,7 @@ import RestaurantNavbar from "@food/components/restaurant/RestaurantNavbar"
 import { restaurantAPI } from "@food/api"
 import { getGoogleMapsApiKey } from "@food/utils/googleMapsApiKey"
 import { Loader } from "@googlemaps/js-api-loader"
+import { PlaceAutocomplete } from '@/shared/utils/placeSearch'
 const debugLog = (...args) => {}
 const debugWarn = (...args) => {}
 const debugError = (...args) => {}
@@ -57,11 +58,7 @@ export default function ZoneSetup() {
   const mapInstanceRef = useRef(null)
   const markerRef = useRef(null)
   const autocompleteInputRef = useRef(null)
-  const autocompleteRef = useRef(null)
-  const autocompleteServiceRef = useRef(null)
-  const placesServiceRef = useRef(null)
   const geocoderRef = useRef(null)
-  const suggestionsDebounceRef = useRef(null)
   
   const [googleMapsApiKey, setGoogleMapsApiKey] = useState("")
   const [mapLoading, setMapLoading] = useState(true)
@@ -70,22 +67,11 @@ export default function ZoneSetup() {
   const [locationSearch, setLocationSearch] = useState("")
   const [selectedLocation, setSelectedLocation] = useState(null)
   const [selectedAddress, setSelectedAddress] = useState("")
-  const [searchSuggestions, setSearchSuggestions] = useState([])
-  const [showSuggestions, setShowSuggestions] = useState(false)
   const [mapError, setMapError] = useState("")
 
   useEffect(() => {
     fetchRestaurantData()
     loadGoogleMaps()
-  }, [])
-
-  useEffect(() => {
-    return () => {
-      if (suggestionsDebounceRef.current) {
-        clearTimeout(suggestionsDebounceRef.current)
-        suggestionsDebounceRef.current = null
-      }
-    }
   }, [])
 
   const isCoordinateAddress = (value) => {
@@ -98,19 +84,6 @@ export default function ZoneSetup() {
     const text = String(value || "").trim()
     if (!text || isCoordinateAddress(text)) return ""
     return text
-  }
-
-  const ensurePlacesLibrary = async () => {
-    if (!window.google?.maps) return false
-    try {
-      if (!window.google.maps.places && typeof window.google.maps.importLibrary === "function") {
-        await window.google.maps.importLibrary("places")
-      }
-      return Boolean(window.google.maps.places)
-    } catch (error) {
-      debugError("Failed to load Google Places library:", error)
-      return false
-    }
   }
 
   const reverseGeocodeCoordinates = async (lat, lng) => {
@@ -138,161 +111,31 @@ export default function ZoneSetup() {
     setLocationSearch(address)
     setSelectedAddress(address)
     setSelectedLocation({ lat, lng, address })
-    setShowSuggestions(false)
-    setSearchSuggestions([])
     if (mapInstanceRef.current && window.google?.maps) {
       updateMarker(lat, lng, address)
     }
   }
 
-  const handleSuggestionSelect = (suggestion) => {
-    if (!suggestion) return
-
-    // Fallback suggestions (e.g. Nominatim) can directly provide coordinates.
-    const fallbackLat = Number(suggestion.lat)
-    const fallbackLng = Number(suggestion.lng)
-    if (Number.isFinite(fallbackLat) && Number.isFinite(fallbackLng)) {
-      if (mapInstanceRef.current) {
-        mapInstanceRef.current.setCenter({ lat: fallbackLat, lng: fallbackLng })
-        mapInstanceRef.current.setZoom(17)
-      }
-      applySelectedLocation(fallbackLat, fallbackLng, suggestion.description || suggestion.main_text || "")
-      return
-    }
-
-    if (!suggestion?.place_id || !placesServiceRef.current) return
-
-    placesServiceRef.current.getDetails(
-      {
-        placeId: suggestion.place_id,
-        fields: ["geometry", "formatted_address", "name"]
-      },
-      (place, status) => {
-        if (
-          status === window.google?.maps?.places?.PlacesServiceStatus?.OK &&
-          place?.geometry?.location &&
-          mapInstanceRef.current
-        ) {
-          const lat = place.geometry.location.lat()
-          const lng = place.geometry.location.lng()
-          const address = place.formatted_address || place.name || ""
-          mapInstanceRef.current.setCenter({ lat, lng })
-          mapInstanceRef.current.setZoom(17)
-          applySelectedLocation(lat, lng, address)
-        }
-      }
-    )
-  }
-
-  const fetchSearchSuggestions = async (query) => {
-    const q = String(query || "").trim()
-    if (!q) {
-      setSearchSuggestions([])
-      return
-    }
-
-    if (autocompleteServiceRef.current) {
-      autocompleteServiceRef.current.getPlacePredictions(
-        {
-          input: q,
-          componentRestrictions: { country: "in" },
-          types: ["geocode"]
-        },
-        (predictions = [], status) => {
-          const ok = status === window.google?.maps?.places?.PlacesServiceStatus?.OK
-          setSearchSuggestions(ok ? predictions.slice(0, 6) : [])
-        }
-      )
-      return
-    }
-
-    // Fallback: lightweight suggestions from Nominatim when Google Places is unavailable.
-    try {
-      const response = await fetch(
-        `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=6&q=${encodeURIComponent(q)}`,
-        { headers: { Accept: "application/json" } }
-      )
-      if (!response.ok) throw new Error(`Nominatim ${response.status}`)
-      const rows = await response.json()
-      const normalized = Array.isArray(rows)
-        ? rows.map((item, idx) => ({
-            place_id: `nominatim-${item.place_id || idx}`,
-            description: item.display_name || "",
-            main_text: String(item.display_name || "").split(",")[0] || "Location",
-            lat: Number(item.lat),
-            lng: Number(item.lon)
-          }))
-        : []
-      setSearchSuggestions(normalized)
-    } catch (error) {
-      debugWarn("Fallback suggestions failed:", error)
-      setSearchSuggestions([])
-    }
-  }
-
   const handleSearchChange = (event) => {
-    const value = event.target.value
-    setLocationSearch(value)
-    setShowSuggestions(true)
-
-    if (suggestionsDebounceRef.current) {
-      clearTimeout(suggestionsDebounceRef.current)
-      suggestionsDebounceRef.current = null
-    }
-
-    suggestionsDebounceRef.current = setTimeout(() => {
-      fetchSearchSuggestions(value).catch(() => {})
-    }, 180)
+    setLocationSearch(event.target.value)
   }
 
-  // Initialize Places Autocomplete when map is loaded
+  // Address suggestions under the search box, around where the map is
   useEffect(() => {
-    let isMounted = true
-
-    const setupPlaces = async () => {
-      if (mapLoading || !autocompleteInputRef.current || autocompleteRef.current) {
-        return
-      }
-
-      const placesReady = await ensurePlacesLibrary()
-      if (!isMounted || !placesReady) return
-
-      if (window.google?.maps?.places?.AutocompleteService) {
-        autocompleteServiceRef.current = new window.google.maps.places.AutocompleteService()
-      }
-      if (window.google?.maps?.places?.PlacesService) {
-        const host = mapInstanceRef.current || document.createElement("div")
-        placesServiceRef.current = new window.google.maps.places.PlacesService(host)
-      }
-
-      if (window.google?.maps?.places?.Autocomplete) {
-        const autocomplete = new window.google.maps.places.Autocomplete(autocompleteInputRef.current, {
-          componentRestrictions: { country: "in" }
-        })
-
-        autocomplete.addListener("place_changed", () => {
-          const place = autocomplete.getPlace()
-          if (place.geometry && place.geometry.location) {
-            const location = place.geometry.location
-            const lat = location.lat()
-            const lng = location.lng()
-            const address = place.formatted_address || place.name || ""
-            if (mapInstanceRef.current) {
-              mapInstanceRef.current.setCenter(location)
-              mapInstanceRef.current.setZoom(17)
-            }
-            applySelectedLocation(lat, lng, address)
-          }
-        })
-
-        autocompleteRef.current = autocomplete
-      }
-    }
-
-    setupPlaces()
-    return () => {
-      isMounted = false
-    }
+    if (mapLoading || !autocompleteInputRef.current) return undefined
+    const autocomplete = new PlaceAutocomplete(autocompleteInputRef.current, {
+      near: () => ((mapInstanceRef.current?.getZoom() ?? 0) >= 10 ? mapInstanceRef.current.getCenter()?.toJSON() : null),
+    })
+    autocomplete.addListener("place_changed", () => {
+      const place = autocomplete.getPlace()
+      const location = place.geometry?.location
+      if (!location) return
+      mapInstanceRef.current?.setCenter({ lat: location.lat(), lng: location.lng() })
+      mapInstanceRef.current?.setZoom(17)
+      applySelectedLocation(location.lat(), location.lng(), place.formatted_address || place.name || "")
+    })
+    return () => autocomplete.destroy()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mapLoading])
 
   // Load existing restaurant location when data is fetched
@@ -607,33 +450,9 @@ export default function ZoneSetup() {
                 type="text"
                 value={locationSearch}
                 onChange={handleSearchChange}
-                onFocus={() => {
-                  if (searchSuggestions.length > 0) setShowSuggestions(true)
-                }}
                 placeholder="Search for your restaurant location..."
                 className="w-full pl-10 pr-3 sm:pr-4 py-2.5 text-sm sm:text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent"
               />
-              {showSuggestions && searchSuggestions.length > 0 && (
-                <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-30 max-h-64 overflow-y-auto">
-                  {searchSuggestions.map((suggestion) => (
-                    <button
-                      key={suggestion.place_id}
-                      type="button"
-                      className="w-full text-left px-3 py-2.5 hover:bg-gray-50 border-b last:border-b-0 border-gray-100"
-                      onClick={() => handleSuggestionSelect(suggestion)}
-                    >
-                      <p className="text-sm text-gray-800 truncate">
-                        {suggestion.structured_formatting?.main_text || suggestion.main_text || suggestion.description}
-                      </p>
-                      {(suggestion.structured_formatting?.secondary_text || suggestion.description) && (
-                        <p className="text-xs text-gray-500 truncate mt-0.5">
-                          {suggestion.structured_formatting?.secondary_text || suggestion.description}
-                        </p>
-                      )}
-                    </button>
-                  ))}
-                </div>
-              )}
             </div>
             <button
               onClick={handleSaveLocation}

@@ -4,6 +4,7 @@ import { MapPin, ArrowLeft, Save, X, Shapes, Search, Hexagon, Circle, Info, Aler
 import { adminAPI } from "@food/api"
 import { getGoogleMapsApiKey } from "@food/utils/googleMapsApiKey"
 import { currentAdminBase } from "@food/components/admin/AdminSidebar"
+import { PlaceAutocomplete } from '@/shared/utils/placeSearch'
 
 /*
  * These screens serve the food, quick-commerce and medical panels. A hardcoded
@@ -67,14 +68,7 @@ export default function AddZone() {
   const [locationSearch, setLocationSearch] = useState("")
   const [existingZones, setExistingZones] = useState([])
   const autocompleteInputRef = useRef(null)
-  const autocompleteRef = useRef(null)
-  const autocompleteServiceRef = useRef(null)
-  const placesServiceRef = useRef(null)
-  const suggestionsDebounceRef = useRef(null)
   const existingZonesPolygonsRef = useRef([])
-  const mapsScriptLoadedRef = useRef(false)
-  const [searchSuggestions, setSearchSuggestions] = useState([])
-  const [showSuggestions, setShowSuggestions] = useState(false)
 
   useEffect(() => {
     fetchExistingZones()
@@ -84,15 +78,6 @@ export default function AddZone() {
     }
   }, [id, isEditMode])
 
-  useEffect(() => {
-    return () => {
-      if (suggestionsDebounceRef.current) {
-        clearTimeout(suggestionsDebounceRef.current)
-        suggestionsDebounceRef.current = null
-      }
-    }
-  }, [])
-
   // Center map on India when country is selected
   useEffect(() => {
     if (formData.country === "India" && mapInstanceRef.current) {
@@ -101,166 +86,22 @@ export default function AddZone() {
       mapInstanceRef.current.setZoom(5)
     }
   }, [formData.country])
-  const ensurePlacesSdkLoaded = useCallback(async () => {
-    if (window.google?.maps?.places?.Autocomplete) {
-      mapsScriptLoadedRef.current = true
-      return true
-    }
-
-    const apiKey = await getGoogleMapsApiKey()
-    if (!apiKey) return false
-
-    window.gm_authFailure = () => {}
-
-    const scripts = Array.from(document.getElementsByTagName("script"))
-    const mapsScript = scripts.find((s) => s.src?.includes("maps.googleapis.com/maps/api/js"))
-
-    if (mapsScript && !mapsScript.src.includes("libraries=places")) {
-      mapsScript.remove()
-    } else if (mapsScript && mapsScript.src.includes("libraries=places")) {
-      for (let i = 0; i < 60; i++) {
-        if (window.google?.maps?.places?.Autocomplete) return true
-        await new Promise((r) => setTimeout(r, 100))
-      }
-    }
-
-    return new Promise((resolve) => {
-      const oldScript = document.getElementById("google-maps-sdk")
-      if (oldScript) oldScript.remove()
-
-      const script = document.createElement("script")
-      script.id = "google-maps-sdk"
-      script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=places,geometry&v=weekly`
-      script.async = true
-      script.defer = true
-      script.onload = () => {
-        setTimeout(() => {
-          const ok = !!window.google?.maps?.places?.Autocomplete
-          mapsScriptLoadedRef.current = ok
-          resolve(ok)
-        }, 250)
-      }
-      script.onerror = () => resolve(false)
-      document.head.appendChild(script)
-    })
-  }, [])
-
-  // Initialize Places Autocomplete when map is loaded
+  // City and area suggestions under the search box
   useEffect(() => {
-    let cancelled = false
-
-    const initAutocomplete = async () => {
-      if (mapLoading || !mapInstanceRef.current || !autocompleteInputRef.current || autocompleteRef.current) return
-
-      const loaded = await ensurePlacesSdkLoaded()
-      if (!loaded || cancelled || !window.google?.maps?.places?.Autocomplete || !autocompleteInputRef.current) return
-
-      const autocomplete = new window.google.maps.places.Autocomplete(autocompleteInputRef.current, {
-        types: ["geocode", "establishment"],
-        componentRestrictions: { country: "in" }
-      })
-
-      if (window.google?.maps?.places?.AutocompleteService) {
-        autocompleteServiceRef.current = new window.google.maps.places.AutocompleteService()
-      }
-      if (window.google?.maps?.places?.PlacesService) {
-        const host = mapInstanceRef.current || document.createElement("div")
-        placesServiceRef.current = new window.google.maps.places.PlacesService(host)
-      }
-
-      autocomplete.addListener("place_changed", () => {
-        const place = autocomplete.getPlace()
-        if (place.geometry && place.geometry.location && mapInstanceRef.current) {
-          const location = place.geometry.location
-          mapInstanceRef.current.setCenter(location)
-          mapInstanceRef.current.setZoom(15)
-          setLocationSearch(place.formatted_address || place.name || "")
-          setShowSuggestions(false)
-          setSearchSuggestions([])
-        }
-      })
-
-      autocompleteRef.current = autocomplete
-
-      const pacContainerFix = () => {
-        const applyFix = () => {
-          const containers = document.querySelectorAll(".pac-container")
-          containers.forEach((container) => {
-            container.style.zIndex = "999999"
-            container.style.pointerEvents = "auto"
-            container.style.visibility = "visible"
-            container.style.display = "block"
-          })
-        }
-        applyFix()
-        setTimeout(applyFix, 120)
-        setTimeout(applyFix, 300)
-      }
-
-      autocompleteInputRef.current.addEventListener("focus", pacContainerFix)
-      autocompleteInputRef.current.addEventListener("input", pacContainerFix)
-    }
-
-    initAutocomplete()
-    return () => {
-      cancelled = true
-    }
-  }, [mapLoading, ensurePlacesSdkLoaded])
-
-  const fetchSearchSuggestions = useCallback((query) => {
-    const q = String(query || "").trim()
-    if (!q || !autocompleteServiceRef.current || !window.google?.maps?.places?.PlacesServiceStatus) {
-      setSearchSuggestions([])
-      return
-    }
-    autocompleteServiceRef.current.getPlacePredictions(
-      {
-        input: q,
-        componentRestrictions: { country: "in" },
-        types: ["geocode"]
-      },
-      (predictions = [], status) => {
-        const ok = status === window.google.maps.places.PlacesServiceStatus.OK
-        setSearchSuggestions(ok ? predictions.slice(0, 6) : [])
-      }
-    )
-  }, [])
-
-  const handleLocationSearchChange = (value) => {
-    setLocationSearch(value)
-    setShowSuggestions(true)
-    if (suggestionsDebounceRef.current) {
-      clearTimeout(suggestionsDebounceRef.current)
-      suggestionsDebounceRef.current = null
-    }
-    suggestionsDebounceRef.current = setTimeout(() => {
-      fetchSearchSuggestions(value)
-    }, 180)
-  }
-
-  const handleSuggestionSelect = (suggestion) => {
-    if (!suggestion?.place_id || !placesServiceRef.current) return
-    placesServiceRef.current.getDetails(
-      {
-        placeId: suggestion.place_id,
-        fields: ["geometry", "formatted_address", "name"]
-      },
-      (place, status) => {
-        if (
-          status === window.google?.maps?.places?.PlacesServiceStatus?.OK &&
-          place?.geometry?.location &&
-          mapInstanceRef.current
-        ) {
-          const location = place.geometry.location
-          mapInstanceRef.current.setCenter(location)
-          mapInstanceRef.current.setZoom(15)
-          setLocationSearch(place.formatted_address || place.name || "")
-          setShowSuggestions(false)
-          setSearchSuggestions([])
-        }
-      }
-    )
-  }
+    if (mapLoading || !autocompleteInputRef.current) return undefined
+    const autocomplete = new PlaceAutocomplete(autocompleteInputRef.current, {
+      near: () => ((mapInstanceRef.current?.getZoom() ?? 0) >= 10 ? mapInstanceRef.current.getCenter()?.toJSON() : null),
+    })
+    autocomplete.addListener("place_changed", () => {
+      const place = autocomplete.getPlace()
+      const location = place.geometry?.location
+      if (!location || !mapInstanceRef.current) return
+      mapInstanceRef.current.setCenter({ lat: location.lat(), lng: location.lng() })
+      mapInstanceRef.current.setZoom(15)
+      setLocationSearch(place.formatted_address || place.name || "")
+    })
+    return () => autocomplete.destroy()
+  }, [mapLoading])
 
   const initialDrawDoneRef = useRef(false);
 
@@ -1101,26 +942,9 @@ export default function AddZone() {
                   type="text"
                   placeholder="Search a city or area to jump the map there…"
                   value={locationSearch}
-                  onChange={(e) => handleLocationSearchChange(e.target.value)}
-                  onFocus={() => setShowSuggestions(true)}
-                  onBlur={() => setTimeout(() => setShowSuggestions(false), 120)}
+                  onChange={(e) => setLocationSearch(e.target.value)}
                   className={`${inputCls} pl-10`}
                 />
-                {showSuggestions && searchSuggestions.length > 0 && (
-                  <div className="absolute left-0 right-0 top-full z-[999999] mt-1 max-h-60 overflow-auto rounded-xl border border-slate-200 bg-white shadow-xl">
-                    {searchSuggestions.map((suggestion) => (
-                      <button
-                        key={suggestion.place_id}
-                        type="button"
-                        onMouseDown={(e) => e.preventDefault()}
-                        onClick={() => handleSuggestionSelect(suggestion)}
-                        className="block w-full px-4 py-2.5 text-left text-sm text-slate-700 hover:bg-slate-50"
-                      >
-                        {suggestion.description}
-                      </button>
-                    ))}
-                  </div>
-                )}
               </div>
 
               {/* Contextual instruction */}

@@ -18,6 +18,7 @@ import inactiveIcon from "@food/assets/Dashboard-icons/image3.png"
 import { PLACEHOLDER_40, PLACEHOLDER_128 } from "@food/utils/imagePlaceholder"
 import ConfirmModal from "@/core/components/confirm/ConfirmModal"
 import { IMAGE_SIZES } from "@food/constants/imageSizes"
+import { PlaceAutocomplete } from '@/shared/utils/placeSearch'
 const debugLog = (...args) => {}
 const debugWarn = (...args) => {}
 const debugError = (...args) => {}
@@ -633,19 +634,7 @@ export default function RestaurantsList() {
     if (!locationSearchInputRef.current) return
     if (placesAutocompleteRef.current) return
     setLocationEditError("")
-    const loaded = await loadGoogleMapsScript()
-    if (!loaded || !window.google?.maps?.places?.Autocomplete) {
-      setLocationEditError("Unable to load Google Places Autocomplete.")
-      return
-    }
-
-    placesAutocompleteRef.current = new window.google.maps.places.Autocomplete(
-      locationSearchInputRef.current,
-      {
-        fields: ["formatted_address", "address_components", "geometry"],
-        componentRestrictions: { country: "in" },
-      }
-    )
+    placesAutocompleteRef.current = new PlaceAutocomplete(locationSearchInputRef.current)
 
     placesAutocompleteRef.current.addListener("place_changed", () => {
       const place = placesAutocompleteRef.current.getPlace()
@@ -1014,6 +1003,7 @@ export default function RestaurantsList() {
     requestAnimationFrame(() => initPlacesAutocomplete())
 
     return () => {
+      placesAutocompleteRef.current?.destroy()
       placesAutocompleteRef.current = null
       // Dropped with the panel: a Map bound to a node React has unmounted keeps
       // the node and its tiles alive, and the next open would build a second one.

@@ -25,6 +25,7 @@ import { clearModuleAuth, clearAuthData } from "@food/utils/auth"
 import { readableError } from "@food/utils/partnerFormErrors"
 import { ImageSourcePicker } from "@food/components/ImageSourcePicker"
 import { handlePhoneInput, formatDisplayPhone, extractRawPhone } from "../../../../utils/phone.util"
+import { PlaceAutocomplete } from '@/shared/utils/placeSearch'
 const debugLog = (...args) => {}
 const debugWarn = (...args) => {}
 const debugError = (...args) => {}
@@ -673,8 +674,7 @@ export default function RestaurantOnboarding() {
   })
 
   const previewUrlCacheRef = useRef(new Map())
-  const locationSearchInputRef = useRef(null)
-  const placesAutocompleteRef = useRef(null)
+  const [locationSearchBox, setLocationSearchBox] = useState(null)
   const mapsScriptLoadedRef = useRef(false)
   const mapsLoadPromiseRef = useRef(null)
   const menuImagesInputRef = useRef(null)
@@ -692,8 +692,7 @@ export default function RestaurantOnboarding() {
 
   // Manual search states for fallback
   const [locationSearchValue, setLocationSearchValue] = useState("")
-  const [locationSuggestions, setLocationSuggestions] = useState([])
-  const [isSearchingLocation, setIsSearchingLocation] = useState(false)
+  const pinRef = useRef(null) // the chosen point, for the address search
   const mapContainerRef = useRef(null)
   const mapInstanceRef = useRef(null)
   const mapMarkerRef = useRef(null)
@@ -1697,53 +1696,15 @@ export default function RestaurantOnboarding() {
             <Label className="text-xs text-gray-700">Search location</Label>
             <div className="relative">
               <Input
-                ref={locationSearchInputRef}
+                ref={setLocationSearchBox}
                 value={locationSearchValue}
                 onChange={(e) => setLocationSearchValue(e.target.value)}
                 className="mt-1 bg-white text-sm text-black! dark:text-white! placeholder:text-gray-500 dark:placeholder:text-gray-400 caret-black dark:caret-white"
                 style={{ color: "#000", WebkitTextFillColor: "#000" }}
                 placeholder="Start typing your restaurant address..."
               />
-              {isSearchingLocation && (
-                <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                   <div className="animate-spin rounded-full h-4 w-4 border-2 border-primary-orange/50 border-t-transparent" />
-                </div>
-              )}
             </div>
 
-            {/* Fallback suggestions dropdown */}
-            {locationSuggestions.length > 0 && (
-              <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-200 rounded-md shadow-xl z-[999999] overflow-hidden max-h-60 overflow-y-auto">
-                {locationSuggestions.map((s) => (
-                  <button
-                    key={s.id}
-                    type="button"
-                    onClick={() => {
-                      const { lat, lng, display, addr } = s
-                      const area = addr.suburb || addr.neighbourhood || addr.city_district || addr.locality || ""
-                      const city = addr.city || addr.town || addr.village || ""
-                      const state = addr.state || ""
-                      const pincode = addr.postcode || ""
-
-                      applyResolvedLocation({
-                        formattedAddress: display,
-                        area,
-                        city,
-                        state,
-                        pincode,
-                        latitude: lat,
-                        longitude: lng,
-                      })
-                      setLocationSuggestions([])
-                    }}
-                    className="w-full px-4 py-2 text-left text-[13px] hover:bg-primary-orange/5 border-b border-gray-100 last:border-none font-medium text-gray-700"
-                  >
-                    <span className="truncate">{s.display}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-            
             <p className="text-[11px] text-gray-500 mt-1">
               Select a suggestion to auto-fill area/city/state/pincode and coordinates.
             </p>
@@ -2250,121 +2211,23 @@ export default function RestaurantOnboarding() {
     )
   }, [resolvePinnedPosition])
 
-  // Initialize Google Places Autocomplete for Step 1 location search.
+  // Address suggestions under the search box: around the pin when there is one, otherwise around the area we deliver in.
+  // The box is kept in state, not a ref, because it is drawn again when the step or the loading state changes.
   useEffect(() => {
-    if (step !== 1) return
+    if (!locationSearchBox) return undefined
+    const autocomplete = new PlaceAutocomplete(locationSearchBox, { near: () => pinRef.current })
+    autocomplete.addListener("place_changed", () => {
+      const place = autocomplete.getPlace()
+      if (!place?.geometry) return
+      applyResolvedLocation(parseGooglePlace(place))
+      locationSearchBox.blur()
+    })
+    return () => autocomplete.destroy()
+  }, [locationSearchBox, applyResolvedLocation])
 
-    let cancelled = false
-    let autocomplete = null
-
-    const init = async () => {
-      // Wait for the input ref to be attached
-      let inputElement = null
-      for (let i = 0; i < 50; i++) {
-        if (locationSearchInputRef.current) {
-          inputElement = locationSearchInputRef.current
-          break
-        }
-        await new Promise((r) => setTimeout(r, 100))
-      }
-
-      if (!inputElement || cancelled) return
-
-
-      const ok = await loadGoogleMaps()
-      if (!ok || cancelled || !inputElement) return
-
-      if (inputElement.hasAttribute("data-google-places-initialized")) return
-
-      try {
-        autocomplete = new window.google.maps.places.Autocomplete(inputElement, {
-          fields: ["formatted_address", "address_components", "geometry"],
-          componentRestrictions: { country: "in" },
-          types: ["geocode", "establishment"]
-        })
-
-        inputElement.setAttribute("data-google-places-initialized", "true")
-        placesAutocompleteRef.current = autocomplete
-
-        autocomplete.addListener("place_changed", () => {
-          const place = autocomplete.getPlace()
-          if (!place?.geometry) return
-
-          applyResolvedLocation(parseGooglePlace(place))
-          inputElement.blur()
-        })
-
-        const pacContainerFix = () => {
-          const applyFix = () => {
-            const containers = document.querySelectorAll(".pac-container")
-            if (containers.length > 0) {
-              containers.forEach((container) => {
-                container.style.zIndex = "999999"
-                container.style.pointerEvents = "auto"
-                container.style.visibility = "visible"
-                container.style.display = "block"
-              })
-            }
-          }
-          applyFix()
-          setTimeout(applyFix, 100)
-          setTimeout(applyFix, 300)
-        }
-
-        inputElement.addEventListener("focus", pacContainerFix)
-        inputElement.addEventListener("input", pacContainerFix)
-      } catch (e) {
-        debugError("Autocomplete error:", e)
-      }
-    }
-
-    init().catch(() => {})
-
-    return () => {
-      cancelled = true
-      if (autocomplete) {
-        try { window.google?.maps?.event?.clearInstanceListeners(autocomplete) } catch {}
-      }
-      if (locationSearchInputRef.current) {
-        locationSearchInputRef.current.removeAttribute("data-google-places-initialized")
-      }
-      placesAutocompleteRef.current = null
-    }
-  }, [step])
-
-  // Hybrid Search Fallback (Nominatim)
   useEffect(() => {
-    if (step !== 1) return
-    const q = String(locationSearchValue || "").trim()
-    if (q.length < 3) {
-      setLocationSuggestions([])
-      setIsSearchingLocation(false)
-      return
-    }
-
-    const t = setTimeout(async () => {
-      try {
-        setIsSearchingLocation(true)
-        const url = `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=4&q=${encodeURIComponent(q)}&countrycodes=in`
-        const res = await fetch(url, { headers: { Accept: "application/json" } })
-        const json = await res.json()
-        const mapped = (Array.isArray(json) ? json : []).map(r => ({
-          id: r.place_id,
-          display: r.display_name || "",
-          lat: Number(r.lat),
-          lng: Number(r.lon),
-          addr: r.address || {},
-        }))
-        setLocationSuggestions(mapped)
-      } catch (e) {
-        debugError("Nominatim search failed:", e)
-      } finally {
-        setIsSearchingLocation(false)
-      }
-    }, 400)
-
-    return () => clearTimeout(t)
-  }, [locationSearchValue, step])
+    pinRef.current = Number(step1.location?.latitude) && Number(step1.location?.longitude) ? { lat: step1.location.latitude, lng: step1.location.longitude } : null
+  }, [step1.location?.latitude, step1.location?.longitude])
 
   // Load zones for onboarding dropdown (public endpoint).
   useEffect(() => {

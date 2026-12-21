@@ -98,6 +98,38 @@ export async function reverseGeocode(lat, lng) {
   }
 }
 
+/**
+ * Suggestions while a place is typed: [{ id, title, text, lat?, lng? }]. The server keeps them to the customer's own city unless the
+ * text names another one. A suggestion without a position gets it from `placePosition` when it is picked.
+ * `session` groups one typing with its pick (Google bills them together).
+ */
+export async function suggestPlaces(q, near, session) {
+  const text = String(q || '').trim();
+  if (text.length < 2) return [];
+  const has = !!near && Number.isFinite(near.lat) && Number.isFinite(near.lng);
+  try {
+    const d = await publicApi(`/geo/suggest${qs({ q: text, lat: has ? near.lat : undefined, lng: has ? near.lng : undefined, session })}`);
+    if (d?.ok) return d.results || [];
+  } catch (_) {
+    // fall through to the older search
+  }
+  return searchPlaces(text, near);
+}
+
+/** Where a picked suggestion is: { lat, lng }, or null when it cannot be told. */
+export async function placePosition(item, session) {
+  if (Number.isFinite(item?.lat) && Number.isFinite(item?.lng)) return { lat: item.lat, lng: item.lng };
+  try {
+    const d = await publicApi(`/geo/place${qs({ id: item.id, session })}`);
+    return d?.found ? { lat: d.lat, lng: d.lng } : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+/** A fresh id for one search. */
+export const placeSession = () => Array.from({ length: 4 }, () => Math.random().toString(36).slice(2, 10)).join('').slice(0, 32);
+
 const NEAR_BOX = 0.4; // degrees, about 45 km each way: "near the customer" for a place search
 const kmBetween = (a, b) => Math.hypot((a.lat - b.lat) * 111, (a.lng - b.lng) * 111 * Math.cos((a.lat * Math.PI) / 180));
 

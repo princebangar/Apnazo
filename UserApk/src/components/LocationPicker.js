@@ -8,7 +8,7 @@ import { radius, shadow, useTheme, useThemedStyles } from '../theme';
 import { useMapStyle } from '../theme/mapStyle';
 import Press from './Pressable';
 import { Btn } from './Kit';
-import { getCurrentCoords, reverseGeocode, searchPlaces, INDIA } from '../utils/geo';
+import { getCurrentCoords, reverseGeocode, suggestPlaces, placePosition, placeSession, INDIA } from '../utils/geo';
 
 /**
  * Full-screen map to choose a place: drag the map under the centre pin, search a place, or jump to the current location.
@@ -32,6 +32,7 @@ export default function LocationPicker({ visible, title = 'Choose location', con
   const [q, setQ] = useState('');
   const [results, setResults] = useState([]);
   const lookSeq = useRef(0);
+  const session = useRef('');
   // false until the map has been put on a real place (the given one, a search result, the phone's position) or the customer moves it by hand.
   // Before that the map sits on all of India, and its centre must never be offered as "the selected location".
   const placed = useRef(Boolean(initial));
@@ -89,13 +90,32 @@ export default function LocationPicker({ visible, title = 'Choose location', con
   // search as the customer types, after a short pause
   useEffect(() => {
     const text = q.trim();
-    if (text.length < 3) {
+    if (text.length < 2) {
       setResults([]);
       return undefined;
     }
-    const t = setTimeout(async () => setResults(await searchPlaces(text, point)), 450);
-    return () => clearTimeout(t);
+    let stale = false; // an answer for older text must not replace the newer one
+    const t = setTimeout(async () => {
+      if (!session.current) session.current = placeSession();
+      const found = await suggestPlaces(text, point, session.current);
+      if (!stale) setResults(found);
+    }, 300);
+    return () => {
+      stale = true;
+      clearTimeout(t);
+    };
   }, [q, point]);
+
+  const pick = async item => {
+    setQ('');
+    setResults([]);
+    setError('');
+    Keyboard.dismiss(); // the keyboard would hide the Confirm button
+    const at = await placePosition(item, session.current);
+    session.current = '';
+    if (at) goTo(at.lat, at.lng);
+    else setError('Could not open this place. Check your internet and try again.');
+  };
 
   // the phone's Back button closes the map, as it did with the Modal
   useEffect(() => {
@@ -166,12 +186,7 @@ export default function LocationPicker({ visible, title = 'Choose location', con
               style={s.results}
               renderItem={({ item }) => (
                 <Press
-                  onPress={() => {
-                    setQ('');
-                    setResults([]);
-                    Keyboard.dismiss(); // the keyboard would hide the Confirm button
-                    goTo(item.lat, item.lng);
-                  }}
+                  onPress={() => pick(item)}
                   accessibilityLabel={item.text}
                   style={s.result}
                 >
