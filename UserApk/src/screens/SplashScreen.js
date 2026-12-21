@@ -28,7 +28,7 @@ import { startBootLoad } from '../utils/bootLoad';
 
 const { width, height } = Dimensions.get('window');
 
-// the navy of the Apnazo logo's own tile, so the logo sits in it instead of looking like a separate square
+// navy behind the white Apnazo logo tile
 // (same as android/app/src/main/res/values/colors.xml splash_bg)
 export const SPLASH_BG = '#011350';
 const WARM = '#FFD58A';

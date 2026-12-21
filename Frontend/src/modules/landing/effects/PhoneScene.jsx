@@ -105,7 +105,7 @@ export default function PhoneScene({ trackRef, lite = false, className, onScreen
     logo.position.set(0, 0.2, -PHONE_D / 2 - 0.003)
     logo.rotation.y = Math.PI
     phone.add(logo)
-    new THREE.TextureLoader().load('/landing/aodo-logo.png', (t) => {
+    new THREE.TextureLoader().load('/landing/apnazo-logo.png', (t) => {
       t.colorSpace = THREE.SRGBColorSpace
       logoMat.map = t
       logoMat.needsUpdate = true

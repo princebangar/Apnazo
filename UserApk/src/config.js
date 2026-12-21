@@ -4,6 +4,5 @@
 const DEV_API = 'http://localhost:5000/api/v1';
 const DEPLOYED_API = 'https://aodo.in/api/v1';
 export const API_URL = __DEV__ ? DEV_API : DEPLOYED_API;
-// Photos (/api/v1/files/...): the local backend shares the deployed database, but the uploaded files live on the deployed
-// server's disk (the local one answers 404), so every build loads them from there. Release builds: same as API_URL.
-export const MEDIA_API = DEPLOYED_API;
+// Photos (/api/v1/files/...) live on the disk of the backend that owns the database, so they come from the same server as the API.
+export const MEDIA_API = API_URL;

@@ -78,7 +78,7 @@ export function scrollToId(id) {
 export function Logo({ size = 32 }) {
   return (
     <span className="ao-logo">
-      <img src="/landing/aodo-logo.webp" width={size} height={size} alt="" />
+      <img src="/landing/apnazo-logo.webp" width={size} height={size} alt="" />
       <span>Apnazo</span>
     </span>
   )
