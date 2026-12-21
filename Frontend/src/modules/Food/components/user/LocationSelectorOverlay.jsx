@@ -9,6 +9,7 @@ import { useProfile } from "@food/context/ProfileContext"
 import { toast } from "sonner"
 import { locationAPI, userAPI } from "@food/api"
 import { Loader } from '@googlemaps/js-api-loader'
+import { suggestPlaces, placeDetails } from '@/shared/utils/placeSearch'
 const debugLog = (...args) => {}
 const debugWarn = (...args) => {}
 const debugError = (...args) => {}
@@ -72,6 +73,7 @@ export default function LocationSelectorOverlay({ isOpen, onClose }) {
   const [currentAddress, setCurrentAddress] = useState("")
   const [addressAutocompleteValue, setAddressAutocompleteValue] = useState("")
   const [keywordAddressSuggestions, setKeywordAddressSuggestions] = useState([])
+  const pickedPlaceTextRef = useRef('') // the picked place fills the box: that is not a new search
   const [isKeywordSearching, setIsKeywordSearching] = useState(false)
   const [lockMapToAutocomplete, setLockMapToAutocomplete] = useState(true)
   const [GOOGLE_MAPS_API_KEY, setGOOGLE_MAPS_API_KEY] = useState(null)
@@ -79,8 +81,6 @@ export default function LocationSelectorOverlay({ isOpen, onClose }) {
   // Backend reverse geocode (on by default unless explicitly disabled)
   const ENABLE_LOCATION_REVERSE_GEOCODE =
     import.meta.env.VITE_ENABLE_LOCATION_REVERSE_GEOCODE !== "false"
-  // Nominatim keyword search (on by default unless explicitly disabled)
-  const ENABLE_NOMINATIM_SEARCH = import.meta.env.VITE_ENABLE_NOMINATIM_SEARCH !== "false"
   const getAddressId = (address) => address?.id || address?._id || null
 
   const addressAutocompleteSuggestions = useMemo(() => {
@@ -110,66 +110,32 @@ export default function LocationSelectorOverlay({ isOpen, onClose }) {
   useEffect(() => {
     if (!showAddressForm) return
     const q = String(addressAutocompleteValue || "").trim()
-    if (!ENABLE_NOMINATIM_SEARCH) {
-      setKeywordAddressSuggestions([])
-      setIsKeywordSearching(false)
-      return
-    }
-    if (q.length < 3) {
+    if (q.length < 2 || q === pickedPlaceTextRef.current) {
       setKeywordAddressSuggestions([])
       setIsKeywordSearching(false)
       return
     }
 
+    let stale = false
     const t = setTimeout(async () => {
-      try {
-        setIsKeywordSearching(true)
-        // Reference point for "nearest" sorting.
-        // Prefer currently selected map position, fallback to live location, then Indore default.
-        const refLat = Number.isFinite(mapPosition?.[0]) ? Number(mapPosition[0]) : (location?.latitude ?? 22.7196)
-        const refLng = Number.isFinite(mapPosition?.[1]) ? Number(mapPosition[1]) : (location?.longitude ?? 75.8577)
+      setIsKeywordSearching(true)
+      // around the point on the map, otherwise around the customer; another city only when the text names it
+      const near = Number.isFinite(mapPosition?.[0]) ? { lat: mapPosition[0], lng: mapPosition[1] } : location
+      const rows = await suggestPlaces(q, near)
+      if (stale) return
+      setKeywordAddressSuggestions(rows)
+      setIsKeywordSearching(false)
+    }, 250)
 
-        const url =
-          `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=10&q=${encodeURIComponent(q)}`
-        const res = await fetch(url, {
-          headers: {
-            Accept: "application/json",
-          },
-        })
-        const json = await res.json()
-        const list = Array.isArray(json) ? json : []
-        const mapped = list.map((r) => ({
-          id: r.place_id || r.osm_id || `${r.lat},${r.lon}`,
-          display: r.display_name || "",
-          lat: Number(r.lat),
-          lng: Number(r.lon),
-          address: r.address || {},
-        }))
-        const withDistance = mapped
-          .filter((x) => Number.isFinite(x.lat) && Number.isFinite(x.lng))
-          .map((x) => ({
-            ...x,
-            distanceMeters: calculateDistance(refLat, refLng, x.lat, x.lng),
-          }))
-          .sort((a, b) => (a.distanceMeters ?? Infinity) - (b.distanceMeters ?? Infinity))
-          .slice(0, 4)
-
-        setKeywordAddressSuggestions(withDistance)
-      } catch (e) {
-        setKeywordAddressSuggestions([])
-      } finally {
-        setIsKeywordSearching(false)
-      }
-    }, 350)
-
-    return () => clearTimeout(t)
+    return () => {
+      stale = true
+      clearTimeout(t)
+    }
+    // the map moving is not a reason to search again
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     addressAutocompleteValue,
     showAddressForm,
-    location?.latitude,
-    location?.longitude,
-    mapPosition,
-    ENABLE_NOMINATIM_SEARCH,
   ])
 
   // Load Google Maps API key from backend
@@ -2266,31 +2232,24 @@ export default function LocationSelectorOverlay({ isOpen, onClose }) {
                         key={p.id}
                         type="button"
                         onClick={async () => {
-                          const latitude = p.lat
-                          const longitude = p.lng
-
-                          setAddressAutocompleteValue(p.display || "")
+                          pickedPlaceTextRef.current = String(p.text || "").trim()
+                          setAddressAutocompleteValue(p.text || "")
                           setKeywordAddressSuggestions([])
+                          const d = await placeDetails(p)
+                          if (!d) {
+                            toast.error("Could not open this place. Please try again.")
+                            return
+                          }
+                          const latitude = d.lat
+                          const longitude = d.lng
 
-                          // Pre-fill fields from keyword search response (best-effort)
-                          const a = p.address || {}
-                          const city = a.city || a.town || a.village || a.county || ""
-                          const state = a.state || ""
-                          const zipCode = a.postcode || ""
-                          const street =
-                            a.road ||
-                            a.neighbourhood ||
-                            a.suburb ||
-                            a.hamlet ||
-                            (String(p.display || "").split(",")[0] || "").trim()
-
-                          setCurrentAddress(p.display || "")
+                          setCurrentAddress(d.text || p.text || "")
                           setAddressFormData((prev) => ({
                             ...prev,
-                            street: street || prev.street,
-                            city: city || prev.city,
-                            state: state || prev.state,
-                            zipCode: zipCode || prev.zipCode,
+                            street: [d.road, d.area].filter(Boolean).join(", ") || p.title || prev.street,
+                            city: d.city || prev.city,
+                            state: d.state || prev.state,
+                            zipCode: d.pincode || prev.zipCode,
                           }))
 
                           // Move map + marker, then run reverse-geocode handler for consistency
@@ -2311,10 +2270,10 @@ export default function LocationSelectorOverlay({ isOpen, onClose }) {
                         className="w-full text-left px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors border-b border-gray-100 dark:border-gray-800 last:border-b-0"
                       >
                         <p className="text-sm font-semibold text-gray-900 dark:text-white truncate">
-                          {p.display}
+                          {p.title}
                         </p>
                         <p className="text-xs text-gray-600 dark:text-gray-400 truncate">
-                          {p.address?.city || p.address?.town || p.address?.village || p.address?.state || " "}
+                          {p.text}
                         </p>
                       </button>
                     ))}

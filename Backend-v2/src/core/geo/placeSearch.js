@@ -1,13 +1,14 @@
 import { logger } from '../../platform/logger/logger.js';
+import { keepNearby } from './placeSuggest.js';
 import { mapSettings as defaultMapSettings } from '../settings/mapSettings.js';
 
 /**
  * Place search for the customer apps (the drop box of a ride): what a person types, matched around where they are.
- * Google's Places Text Search with the SERVER key (never one in an app): it knows landmarks, shops and partial words, and the
+ * Google's Places Text Search (New) with the SERVER key (never one in an app): it knows landmarks, shops and partial words, and the
  * results come with their position. A failure (no key, Places not enabled for the key, a timeout) is { ok: false, results: [] },
  * and the app then asks OpenStreetMap itself. Answers are cached for an hour per text and ~1 km, so typing the same thing twice is free.
  */
-const URL_ = 'https://maps.googleapis.com/maps/api/place/textsearch/json';
+const URL_ = 'https://places.googleapis.com/v1/places:searchText';
 const TTL_MS = 60 * 60_000;
 const MAX_CACHE = 2000;
 const RADIUS_M = 30_000;
@@ -27,21 +28,24 @@ export const createPlaceSearch = ({ fetchImpl = (...a) => fetch(...a), mapSettin
         const apiKey = await mapSettings.getDistanceMatrixApiKey();
         if (!apiKey) return { ok: false, results: [] };
         try {
-            const url = `${URL_}?query=${encodeURIComponent(text)}&region=in&language=en${near ? `&location=${lat},${lng}&radius=${RADIUS_M}` : ''}&key=${encodeURIComponent(apiKey)}`;
-            const res = await fetchImpl(url, { signal: AbortSignal.timeout(5000) });
+            const res = await fetchImpl(URL_, {
+                method: 'POST', signal: AbortSignal.timeout(5000),
+                headers: { 'content-type': 'application/json', 'X-Goog-Api-Key': apiKey, 'X-Goog-FieldMask': 'places.id,places.displayName,places.formattedAddress,places.location' },
+                body: JSON.stringify({ textQuery: text, regionCode: 'IN', languageCode: 'en', pageSize: 10, ...(near ? { locationBias: { circle: { center: { latitude: lat, longitude: lng }, radius: RADIUS_M } } } : {}) }),
+            });
             const data = await res.json();
-            if (data?.status === 'ZERO_RESULTS') return { ok: true, results: [] };
-            if (data?.status !== 'OK') {
-                log.warn(`Place search returned ${data?.status}: ${data?.error_message || ''}`);
+            if (data?.error) {
+                log.warn(`Place search returned ${data.error.status}: ${data.error.message || ''}`);
                 return { ok: false, results: [] };
             }
-            const results = (data.results || []).slice(0, 8).map((r) => ({
-                id: String(r.place_id || ''),
-                title: String(r.name || '').slice(0, 120),
-                text: [r.name, r.formatted_address].filter(Boolean).join(', ').slice(0, 300),
-                lat: Number(r.geometry?.location?.lat),
-                lng: Number(r.geometry?.location?.lng),
+            const found = (data?.places || []).map((r) => ({
+                id: String(r.id || ''),
+                title: String(r.displayName?.text || '').slice(0, 120),
+                text: [r.displayName?.text, r.formattedAddress].filter(Boolean).join(', ').slice(0, 300),
+                lat: Number(r.location?.latitude),
+                lng: Number(r.location?.longitude),
             })).filter((r) => r.id && Number.isFinite(r.lat) && Number.isFinite(r.lng));
+            const results = keepNearby(text, found, near ? { lat, lng } : null).slice(0, 8);
             const value = { ok: true, results };
             if (cache.size >= MAX_CACHE) cache.delete(cache.keys().next().value);
             cache.set(key, { at: now(), value });

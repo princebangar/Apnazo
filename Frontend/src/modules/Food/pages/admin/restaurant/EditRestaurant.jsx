@@ -12,6 +12,7 @@ import AdminRestaurantDocuments from "@food/components/admin/AdminRestaurantDocu
 import RestaurantBrandCard from "@food/components/admin/RestaurantBrandCard"
 import AdminOutletCard from "@food/components/admin/AdminOutletCard"
 import { isQuickCommerceAdminPath } from "@food/utils/quickCommerceStoreType"
+import { PlaceAutocomplete } from '@/shared/utils/placeSearch'
 
 const debugError = (..._args) => {}
 
@@ -106,39 +107,6 @@ const normalizeBankFormFromRestaurant = (restaurant) => ({
   upiId: restaurant?.upiId || "",
 })
 
-async function loadGooglePlaces() {
-  if (window.google?.maps?.places?.Autocomplete) return true
-  const apiKey = await getGoogleMapsApiKey()
-  if (!apiKey) return false
-
-  window.gm_authFailure = () => {}
-
-  const existing = document.getElementById("admin-google-maps-script")
-  if (existing) {
-    await new Promise((resolve, reject) => {
-      if (window.google?.maps?.places?.Autocomplete) {
-        resolve()
-        return
-      }
-      existing.addEventListener("load", resolve, { once: true })
-      existing.addEventListener("error", reject, { once: true })
-    })
-    return !!window.google?.maps?.places?.Autocomplete
-  }
-
-  await new Promise((resolve, reject) => {
-    const script = document.createElement("script")
-    script.id = "admin-google-maps-script"
-    script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=places&v=weekly`
-    script.async = true
-    script.defer = true
-    script.onload = resolve
-    script.onerror = reject
-    document.head.appendChild(script)
-  })
-
-  return !!window.google?.maps?.places?.Autocomplete
-}
 
 // Quick-commerce store types that can sell food, so "pure veg" means something. Same list as the partner app sign-up.
 const FOOD_STORE_TYPES = ["grocery", "kirana", "supermarket"]
@@ -164,8 +132,7 @@ export default function EditRestaurant() {
   const [locationForm, setLocationForm] = useState(() => normalizeLocationFormFromRestaurant(null))
   const [locationError, setLocationError] = useState("")
 
-  const locationSearchInputRef = useRef(null)
-  const placesAutocompleteRef = useRef(null)
+  const [locationSearchBox, setLocationSearchBox] = useState(null) // in state, because the box is drawn only after the details have loaded
 
   const restaurantId = useMemo(() => {
     if (id) return id
@@ -236,78 +203,53 @@ export default function EditRestaurant() {
   }, [])
 
   useEffect(() => {
-    if (!locationSearchInputRef.current) return
-    if (placesAutocompleteRef.current) return
+    if (!locationSearchBox) return undefined
+    const autocomplete = new PlaceAutocomplete(locationSearchBox)
 
-    let cancelled = false
-    const init = async () => {
-      setLocationError("")
-      const loaded = await loadGooglePlaces()
-      if (cancelled) return
-      if (!loaded || !window.google?.maps?.places?.Autocomplete) {
-        setLocationError("Unable to load Google Places Autocomplete.")
-        return
+    const parsePlace = (place) => {
+      const formattedAddress = place?.formatted_address || ""
+      const comps = Array.isArray(place?.address_components) ? place.address_components : []
+      const get = (types) =>
+        comps.find((c) => types.some((t) => c.types?.includes(t)))?.long_name || ""
+      const area =
+        get(["sublocality_level_1", "sublocality", "neighborhood"]) ||
+        get(["locality"])
+      const city =
+        get(["locality"]) ||
+        get(["administrative_area_level_2"])
+      const state = get(["administrative_area_level_1"])
+      const pincode = get(["postal_code"])
+      const lat = place?.geometry?.location?.lat?.()
+      const lng = place?.geometry?.location?.lng?.()
+
+      return {
+        formattedAddress,
+        area,
+        city,
+        state,
+        pincode,
+        latitude: Number.isFinite(lat) ? Number(lat.toFixed(6)) : "",
+        longitude: Number.isFinite(lng) ? Number(lng.toFixed(6)) : "",
       }
-
-      placesAutocompleteRef.current = new window.google.maps.places.Autocomplete(
-        locationSearchInputRef.current,
-        {
-          fields: ["formatted_address", "address_components", "geometry"],
-          // Omit `types: ["geocode"]` — that biases Autocomplete toward Geocoding API (geocode/json) traffic.
-          componentRestrictions: { country: "in" },
-        },
-      )
-
-      const parsePlace = (place) => {
-        const formattedAddress = place?.formatted_address || ""
-        const comps = Array.isArray(place?.address_components) ? place.address_components : []
-        const get = (types) =>
-          comps.find((c) => types.some((t) => c.types?.includes(t)))?.long_name || ""
-        const area =
-          get(["sublocality_level_1", "sublocality", "neighborhood"]) ||
-          get(["locality"])
-        const city =
-          get(["locality"]) ||
-          get(["administrative_area_level_2"])
-        const state = get(["administrative_area_level_1"])
-        const pincode = get(["postal_code"])
-        const lat = place?.geometry?.location?.lat?.()
-        const lng = place?.geometry?.location?.lng?.()
-
-        return {
-          formattedAddress,
-          area,
-          city,
-          state,
-          pincode,
-          latitude: Number.isFinite(lat) ? Number(lat.toFixed(6)) : "",
-          longitude: Number.isFinite(lng) ? Number(lng.toFixed(6)) : "",
-        }
-      }
-
-      placesAutocompleteRef.current.addListener("place_changed", () => {
-        const place = placesAutocompleteRef.current.getPlace()
-        const parsed = parsePlace(place)
-        setLocationForm((prev) => ({
-          ...prev,
-          formattedAddress: parsed.formattedAddress || prev.formattedAddress,
-          addressLine1: parsed.formattedAddress || prev.addressLine1,
-          area: parsed.area || prev.area,
-          city: parsed.city || prev.city,
-          state: parsed.state || prev.state,
-          pincode: parsed.pincode || prev.pincode,
-          latitude: parsed.latitude !== "" ? parsed.latitude : prev.latitude,
-          longitude: parsed.longitude !== "" ? parsed.longitude : prev.longitude,
-        }))
-      })
     }
 
-    requestAnimationFrame(init)
-    return () => {
-      cancelled = true
-      placesAutocompleteRef.current = null
-    }
-  }, [])
+    autocomplete.addListener("place_changed", () => {
+      const place = autocomplete.getPlace()
+      const parsed = parsePlace(place)
+      setLocationForm((prev) => ({
+        ...prev,
+        formattedAddress: parsed.formattedAddress || prev.formattedAddress,
+        addressLine1: parsed.formattedAddress || prev.addressLine1,
+        area: parsed.area || prev.area,
+        city: parsed.city || prev.city,
+        state: parsed.state || prev.state,
+        pincode: parsed.pincode || prev.pincode,
+        latitude: parsed.latitude !== "" ? parsed.latitude : prev.latitude,
+        longitude: parsed.longitude !== "" ? parsed.longitude : prev.longitude,
+      }))
+    })
+    return () => autocomplete.destroy()
+  }, [locationSearchBox])
 
   const currentZoneLabel = useMemo(() => {
     const zid = normalizeZoneId(locationForm.zoneId)
@@ -758,7 +700,7 @@ export default function EditRestaurant() {
                 <div className="md:col-span-2">
                   <Label>Search location</Label>
                   <Input
-                    ref={locationSearchInputRef}
+                    ref={setLocationSearchBox}
                     onChange={(e) => {
                       // Emptying the search takes the picked position, and the zone found from it, away with it.
                       if (!e.target.value.trim()) setLocationForm((p) => ({ ...p, zoneId: "", latitude: "", longitude: "", formattedAddress: "" }))

@@ -7,6 +7,7 @@ import { Loader } from "@googlemaps/js-api-loader"
 import { subscribeAllDeliveryLocations } from "@food/realtimeTracking"
 import bikeLogo from "@food/assets/bikelogo.png"
 import { currentAdminBase } from "@food/components/admin/AdminSidebar"
+import { PlaceAutocomplete } from '@/shared/utils/placeSearch'
 
 /*
  * These screens serve the food, quick-commerce and medical panels. A hardcoded
@@ -37,7 +38,6 @@ export default function DeliveryBoyViewMap() {
   const [loading, setLoading] = useState(true)
   const [locationSearch, setLocationSearch] = useState("")
   const autocompleteInputRef = useRef(null)
-  const autocompleteRef = useRef(null)
 
   useEffect(() => {
     fetchZones()
@@ -102,26 +102,20 @@ export default function DeliveryBoyViewMap() {
     }
   }, [])
 
-  // Initialize Places Autocomplete when map is loaded
+  // Place suggestions under the search box; they do not have to wait for the map
   useEffect(() => {
-    if (!mapLoading && mapInstanceRef.current && autocompleteInputRef.current && window.google?.maps?.places && !autocompleteRef.current) {
-      const autocomplete = new window.google.maps.places.Autocomplete(autocompleteInputRef.current, {
-        componentRestrictions: { country: 'in' }
-      })
-      
-      autocomplete.addListener('place_changed', () => {
-        const place = autocomplete.getPlace()
-        if (place.geometry && place.geometry.location && mapInstanceRef.current) {
-          const location = place.geometry.location
-          mapInstanceRef.current.setCenter(location)
-          mapInstanceRef.current.setZoom(12)
-          setLocationSearch(place.formatted_address || place.name || "")
-        }
-      })
-      
-      autocompleteRef.current = autocomplete
-    }
-  }, [mapLoading])
+    if (!autocompleteInputRef.current) return undefined
+    const autocomplete = new PlaceAutocomplete(autocompleteInputRef.current)
+    autocomplete.addListener('place_changed', () => {
+      const place = autocomplete.getPlace()
+      const location = place.geometry?.location
+      if (!location) return
+      mapInstanceRef.current?.setCenter({ lat: location.lat(), lng: location.lng() })
+      mapInstanceRef.current?.setZoom(13)
+      setLocationSearch(place.formatted_address || place.name || "")
+    })
+    return () => autocomplete.destroy()
+  }, [])
 
   // Draw zones and delivery boy markers when map and data are ready
   useEffect(() => {

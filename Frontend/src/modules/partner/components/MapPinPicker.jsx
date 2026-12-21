@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react"
 import { Crosshair, Loader2, MapPin, Search } from "lucide-react"
 import { getGoogleMapsApiKey } from "@food/utils/googleMapsApiKey"
+import { PlaceAutocomplete } from '@/shared/utils/placeSearch'
 
-/** The address fields we fill from a Google place or an OpenStreetMap result. */
+/** The address fields we fill from the place that was picked. */
 const fromGooglePlace = (place) => {
   const get = (type, short = false) => {
     const c = (place?.address_components || []).find((x) => x.types.includes(type))
@@ -15,16 +16,6 @@ const fromGooglePlace = (place) => {
     city: get("locality") || get("administrative_area_level_2"),
     state: get("administrative_area_level_1"),
     pincode: get("postal_code"),
-  }
-}
-const fromOsm = (r) => {
-  const a = r?.address || {}
-  return {
-    addressLine1: String(r?.display_name || "").split(",").slice(0, 2).join(",").trim(),
-    area: a.suburb || a.neighbourhood || a.quarter || "",
-    city: a.city || a.town || a.village || a.county || "",
-    state: a.state || "",
-    pincode: a.postcode || "",
   }
 }
 
@@ -80,8 +71,6 @@ export default function MapPinPicker({ value, onChange, onAddress, zone }) {
   const [status, setStatus] = useState("loading")
   const [locating, setLocating] = useState(false)
   const [query, setQuery] = useState("")
-  const [osmResults, setOsmResults] = useState([])
-  const [googleSearch, setGoogleSearch] = useState(false)
 
   const placePin = (point, zoom = 18) => {
     onChange(point)
@@ -121,22 +110,6 @@ export default function MapPinPicker({ value, onChange, onAddress, zone }) {
       marker.addListener("dragend", (e) => set(e.latLng))
       mapRef.current = map
       markerRef.current = marker
-      // Google address search, when the Places library is available.
-      if (window.google.maps.places?.Autocomplete && searchRef.current) {
-        const ac = new window.google.maps.places.Autocomplete(searchRef.current, {
-          componentRestrictions: { country: "in" },
-          fields: ["address_components", "geometry", "name", "formatted_address"],
-        })
-        ac.addListener("place_changed", () => {
-          const place = ac.getPlace()
-          const loc = place?.geometry?.location
-          if (!loc) return
-          placePin({ lat: Number(loc.lat().toFixed(6)), lng: Number(loc.lng().toFixed(6)) })
-          onAddress?.(fromGooglePlace(place))
-          setQuery(place.formatted_address || place.name || "")
-        })
-        setGoogleSearch(true)
-      }
       setStatus("ready")
     })
     return () => {
@@ -146,28 +119,28 @@ export default function MapPinPicker({ value, onChange, onAddress, zone }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // OpenStreetMap suggestions when Google search is not available.
+  // The address box works without the map too. It looks around the pin, or around the middle of the chosen zone.
+  const nearRef = useRef(null)
+  const zoneRing = Array.isArray(zone?.coordinates) ? zone.coordinates : []
+  nearRef.current = hasPin
+    ? value
+    : zoneRing.length
+      ? { lat: zoneRing.reduce((n, p) => n + Number(p.latitude ?? p.lat), 0) / zoneRing.length, lng: zoneRing.reduce((n, p) => n + Number(p.longitude ?? p.lng), 0) / zoneRing.length }
+      : zone?.circle_center || null
+  const pickRef = useRef(null)
+  pickRef.current = (place) => {
+    const loc = place?.geometry?.location
+    if (!loc) return
+    placePin({ lat: Number(loc.lat().toFixed(6)), lng: Number(loc.lng().toFixed(6)) })
+    onAddress?.(fromGooglePlace(place))
+    setQuery(place.formatted_address || place.name || "")
+  }
   useEffect(() => {
-    if (googleSearch) return undefined
-    const q = query.trim()
-    if (q.length < 3) {
-      setOsmResults([])
-      return undefined
-    }
-    const t = setTimeout(async () => {
-      try {
-        const res = await fetch(
-          `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=5&countrycodes=in&q=${encodeURIComponent(q)}`,
-          { headers: { Accept: "application/json" } },
-        )
-        const rows = await res.json()
-        setOsmResults(Array.isArray(rows) ? rows : [])
-      } catch {
-        setOsmResults([])
-      }
-    }, 400)
-    return () => clearTimeout(t)
-  }, [query, googleSearch])
+    if (!searchRef.current) return undefined
+    const ac = new PlaceAutocomplete(searchRef.current, { near: () => nearRef.current })
+    ac.addListener("place_changed", () => pickRef.current(ac.getPlace()))
+    return () => ac.destroy()
+  }, [])
 
   // The chosen zone's boundary, so the pin goes inside it.
   useEffect(() => {
@@ -232,26 +205,6 @@ export default function MapPinPicker({ value, onChange, onAddress, zone }) {
           className="h-11 w-full rounded-xl border border-line-strong bg-white pl-9 pr-3 text-sm"
           autoComplete="off"
         />
-        {!googleSearch && osmResults.length > 0 && (
-          <ul className="absolute left-0 right-0 top-full z-20 mt-1 max-h-60 overflow-y-auto rounded-xl border border-line bg-white shadow-lg">
-            {osmResults.map((r) => (
-              <li key={r.place_id}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    placePin({ lat: Number(Number(r.lat).toFixed(6)), lng: Number(Number(r.lon).toFixed(6)) })
-                    onAddress?.(fromOsm(r))
-                    setQuery(r.display_name || "")
-                    setOsmResults([])
-                  }}
-                  className="block w-full truncate px-3 py-2 text-left text-sm hover:bg-surface-2"
-                >
-                  {r.display_name}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
       </div>
       <div className="relative overflow-hidden rounded-xl border border-line-strong">
         <div ref={holder} className="h-[55vh] min-h-[320px] max-h-[560px] w-full bg-surface-2" />

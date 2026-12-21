@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { Loader2, MapPin } from "lucide-react"
 import { getGoogleMapsApiKey } from "@food/utils/googleMapsApiKey"
+import { PlaceAutocomplete } from '@/shared/utils/placeSearch'
 
 /*
  * Pick where something is: search an address, click the map or drag the pin. Reports { latitude, longitude, formattedAddress, area, city, state, pincode }.
@@ -91,7 +92,7 @@ export default function PlacePicker({ latitude, longitude, onChange, disabled = 
         map.current.addListener("click", (e) => moveTo(e.latLng.lat(), e.latLng.lng()))
         marker.current.addListener("dragend", (e) => moveTo(e.latLng.lat(), e.latLng.lng()))
         if (searchEl.current) {
-          const ac = new g.places.Autocomplete(searchEl.current, { fields: ["formatted_address", "address_components", "geometry"], componentRestrictions: { country: "in" } })
+          const ac = new PlaceAutocomplete(searchEl.current, { near: () => map.current?.getCenter()?.toJSON() })
           ac.addListener("place_changed", () => {
             const p = ac.getPlace()
             const loc = p?.geometry?.location
