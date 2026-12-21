@@ -91,7 +91,7 @@ function Hero({ revealed, delay, webgl, onWebglError }) {
               <ParticleScene count={isSmall() ? 24000 : 60000} shape={shape} className="ao-particles" onError={onWebglError} />
             </Suspense>
           ) : (
-            <img className="ao-hero__still" src="/landing/aodo-logo.png" width="192" height="192" alt="" />
+            <img className="ao-hero__still" src="/landing/apnazo-logo.png" width="192" height="192" alt="" />
           )}
           <div className="ao-shapes" role="group" aria-label="What the particles show">
             {HERO_SHAPES.map((s, i) => (

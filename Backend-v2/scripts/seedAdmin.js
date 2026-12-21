@@ -4,8 +4,9 @@ import { AdminAccount } from '../src/core/identity/admin.model.js';
 import { hashPassword } from '../src/core/identity/password.js';
 
 /**
- * Dev-only: creates (or resets) one dummy platform super admin so the panel can be signed into.
- *   npm run seed:admin
+ * Dev-only: creates (or resets) one platform super admin so the panel can be signed into.
+ *   npm run seed:admin                                      the dummy admin below
+ *   npm run seed:admin -- <email> <password> [name]         your own (never write a real password in this file)
  * Safe to run again: it updates the same account by email and resets its password and lock.
  */
 export const DUMMY_ADMIN = {
@@ -18,14 +19,17 @@ const run = async () => {
     if (config.nodeEnv === 'production') {
         throw new Error('seed:admin is for development only and refuses to run in production');
     }
+    const [email, password, name] = process.argv.slice(2);
+    if (email && !password) throw new Error('Usage: npm run seed:admin -- <email> <password> [name]');
+    const admin = email ? { email: email.trim().toLowerCase(), password, name: name || 'Admin' } : DUMMY_ADMIN;
     await connectMongo();
     await AdminAccount.init();
-    const passwordHash = await hashPassword(DUMMY_ADMIN.password);
+    const passwordHash = await hashPassword(admin.password);
     await AdminAccount.updateOne(
-        { email: DUMMY_ADMIN.email },
+        { email: admin.email },
         {
             $set: {
-                name: DUMMY_ADMIN.name,
+                name: admin.name,
                 role: 'Superadmin',
                 adminLevel: 'platform_superadmin',
                 isActive: true,
@@ -34,11 +38,11 @@ const run = async () => {
                 lockedUntil: null,
                 passwordChangedAt: new Date(),
             },
-            $setOnInsert: { email: DUMMY_ADMIN.email },
+            $setOnInsert: { email: admin.email },
         },
         { upsert: true },
     );
-    console.log(`Admin ready: ${DUMMY_ADMIN.email} / ${DUMMY_ADMIN.password}`);
+    console.log(`Admin ready: ${admin.email}${email ? '' : ` / ${admin.password}`}`);
 };
 
 run()
