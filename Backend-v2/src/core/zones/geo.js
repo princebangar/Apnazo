@@ -97,10 +97,18 @@ export function zoneContains(zone, lat, lng) {
     return isPointInPolygon(lat, lng, zone?.coordinates);
 }
 
-/** The id of the most specific active zone containing [lng, lat], or null. */
-export function detectZoneId(zones, coords) {
-    if (!coords) return null;
+/**
+ * The ids of EVERY active zone containing [lng, lat], most specific first.
+ *
+ * Fees and rates use one zone (`detectZoneId`). Who may deliver to a point is a different question: where two zones overlap,
+ * the restaurants of both reach it, so the lists and the order check use all of them.
+ */
+export function detectZoneIds(zones, coords) {
+    if (!coords) return [];
     const [lng, lat] = coords;
-    const hit = mostSpecificFirst((zones || []).filter((z) => z?.isActive !== false)).find((z) => zoneContains(z, lat, lng));
-    return hit?._id ? String(hit._id) : null;
+    return mostSpecificFirst((zones || []).filter((z) => z?.isActive !== false && z?._id))
+        .filter((z) => zoneContains(z, lat, lng)).map((z) => String(z._id));
 }
+
+/** The id of the most specific active zone containing [lng, lat], or null. */
+export const detectZoneId = (zones, coords) => detectZoneIds(zones, coords)[0] || null;

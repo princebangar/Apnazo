@@ -150,7 +150,7 @@ const useFlyOpen = (p, onOpen) => {
 };
 
 /** A product: photo, + in its corner (it becomes - 1 + there), a discount chip only when the product really has a list price above its price. */
-export function ProductCard({ p, store, width, onOpen, onChoose, closed, index = 0 }) {
+export function ProductCard({ p, store, width, onOpen, onChoose, closed, index = 0, showStore = false }) {
   const s = useThemedStyles(makeStyles);
   const v = useVertical('grocery');
   const off = p.mrp > p.price ? Math.round(((p.mrp - p.price) / p.mrp) * 100) : 0;
@@ -203,7 +203,8 @@ export function ProductCard({ p, store, width, onOpen, onChoose, closed, index =
             </Text>
             {p.mrp > p.price ? <Text style={[s.mrp, wide && s.mrpWide]}>₹{formatMoney(p.mrp)}</Text> : null}
           </View>
-          <CardMeta store={store} wide={wide} />
+          {/* in results from several stores, whose product it is matters more than the store's rating */}
+          {showStore ? <Text style={[s.metaText, wide && s.metaTextWide, { color: v.ink }]} numberOfLines={1}>{store.name}</Text> : <CardMeta store={store} wide={wide} />}
         </Press>
       </View>
     </Reveal>

@@ -11,6 +11,7 @@ import {
   AppState,
   Linking,
   StatusBar,
+  Keyboard,
 } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import Animated, { useSharedValue, useAnimatedScrollHandler, useAnimatedStyle, runOnJS, interpolate, Extrapolation, withTiming, withSpring, Easing, ZoomIn, ZoomOut } from 'react-native-reanimated';
@@ -43,7 +44,7 @@ import { useBottomSpace } from '../utils/safeArea';
 import { listCatalog } from '../api/services';
 import ServicesHome from '../components/ServicesHome';
 import { useAppConfig } from '../navigation/AppConfigContext';
-import { listStoresNear, listStores, listPopularDishes, listItemBrands, get99Store, getQcCatalog, pointKey, getTopSellers, listBanners } from '../api/commerce';
+import { listStoresNear, listStores, listPopularDishes, listItemBrands, get99Store, getQcCatalog, pointKey, getTopSellers, listBanners, matchesProduct } from '../api/commerce';
 import { useCartFor } from '../navigation/CartContext';
 import FoodBrands from '../components/FoodBrands';
 import SectionIcon from '../components/SectionIcon';
@@ -54,6 +55,7 @@ import { useGreeting } from '../utils/greeting';
 import { useDeliveryPoint } from '../hooks/useDeliveryPoint';
 import { reverseGeocode } from '../utils/geo';
 import { useFoodSearch } from '../hooks/useFoodSearch';
+import { useGrocerySearch } from '../hooks/useGrocerySearch';
 import { setPickedLocation } from '../utils/pickedLocation';
 import VoiceSearchSheet from '../components/VoiceSearchSheet';
 import LocationPicker from '../components/LocationPicker';
@@ -148,7 +150,6 @@ const SERVICE_FLAG = { Food: 'food', Rides: 'rides', Dailyneeds: 'dailyneeds', S
 const FEATURE_OF = { Food: 'food', Rides: 'taxi', Dailyneeds: 'qc', Services: 'services' };
 const HERO_KEY = { Food: 'food', Rides: 'rides', Dailyneeds: 'dailyneeds' };
 const PAGE = 15; // restaurants (and grocery products) are added 15 at a time
-const matches = (text, q) => (text || '').toLowerCase().includes(q);
 const FOOD_STORE_CACHE = new Map();
 const foodStoreOf = d => {
   const id = d.storeId;
@@ -1145,11 +1146,22 @@ const DailyneedsTab = React.memo(function DailyneedsTab({
             p.available &&
             (activeCat === 'all' || p.category === activeCat) &&
             (!qcBrand || p.brandName === qcBrand) &&
-            (!q || matches(p.name, q)),
+            (!q || matchesProduct(p, q)),
         ),
         qcFlt,
       ),
     [products, activeCat, q, qcBrand, qcFlt],
+  );
+
+  // the shelf above is one store's; a search also looks in every other store that serves the point
+  const grocerySearch = useGrocerySearch(searchQuery, point);
+  const otherProducts = useMemo(
+    () =>
+      applyGroceryFilters(
+        grocerySearch.rows.filter(p => p.storeId !== qcStoreId && (activeCat === 'all' || p.category === activeCat) && (!qcBrand || p.brandName === qcBrand)),
+        qcFlt,
+      ),
+    [grocerySearch.rows, qcStoreId, activeCat, qcBrand, qcFlt],
   );
 
   const qcSections = useMemo(() => {
@@ -1420,7 +1432,13 @@ const DailyneedsTab = React.memo(function DailyneedsTab({
               ) : null}
               <GroceryFilters value={qcFlt} onChange={setQcFlt} />
               {heading(qcBrand || (activeCat !== 'all' ? activeCat : 'Results'), shownProducts.length ? 'Grocery' : null)}
-              {shownProducts.length === 0 ? (
+              {shownProducts.length === 0 && otherProducts.length > 0 ? null : shownProducts.length === 0 && grocerySearch.pending ? (
+                <View style={s.productsGrid} accessibilityRole="progressbar" accessibilityLabel="Searching">
+                  {[0, 1, 2].map(i => <ProductCardSkeleton key={i} width={productWidth} />)}
+                </View>
+              ) : shownProducts.length === 0 && grocerySearch.error ? (
+                <ErrorState title="Search did not work" body={grocerySearch.error} onAction={grocerySearch.retry} compact />
+              ) : shownProducts.length === 0 ? (
                 <EmptyState
                   icon={ShoppingBasket}
                   compact
@@ -1452,6 +1470,29 @@ const DailyneedsTab = React.memo(function DailyneedsTab({
                   />
                 </View>
               )}
+              {otherProducts.length > 0 ? (
+                <View style={{ marginTop: shownProducts.length ? 16 : 0 }}>
+                  {shownProducts.length ? heading('From other stores') : null}
+                  <View style={s.productsGrid}>
+                    {otherProducts.slice(0, limit).map((prod, i) => {
+                      const from = { id: prod.storeId, name: prod.storeName, vertical: 'qc' };
+                      return (
+                        <ProductCard
+                          key={prod.id}
+                          index={i}
+                          p={prod}
+                          store={from}
+                          showStore
+                          width={productWidth}
+                          closed={!prod.storeOpen}
+                          onOpen={() => nav.navigate('Dish', { id: prod.id, storeId: prod.storeId, dish: prod, vertical: 'qc' })}
+                          onChoose={d => onChoose(d, from)}
+                        />
+                      );
+                    })}
+                  </View>
+                </View>
+              ) : null}
             </>
           )}
         </View>
@@ -1936,6 +1977,7 @@ export default function HomeScreen() {
       if (!key || key === activeKeyRef.current) return;
       const m = MODULES.find(x => x.key === key);
       if (!m) return;
+      Keyboard.dismiss(); // the search box of the page left behind must not keep the keyboard
       activeKeyRef.current = key;
       activeTabKeySV.value = key;
       const nextY = tabScrollOffsets.current[key] || 0;

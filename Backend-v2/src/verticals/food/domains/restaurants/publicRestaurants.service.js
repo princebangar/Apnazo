@@ -98,7 +98,7 @@ export const createPublicRestaurants = ({ now = () => new Date() } = {}) => {
         if (coverage.applies && coverage.outside) {
             return { restaurants: [], serviceable: false, message: OUT_OF_SERVICE_MESSAGE, zoneId: null, pagination: { total: 0, page, limit, pages: 1 } };
         }
-        if (coverage.applies) filter.zoneId = coverage.zoneId;
+        if (coverage.applies) filter.zoneId = { $in: coverage.zoneIds };
         else if (isId(q.zoneId)) filter.zoneId = q.zoneId;
         const tokens = tokensOf(q.search);
         if (tokens.length) filter.$and = tokens.map((t) => ({ $or: [{ restaurantName: t }, { cuisines: t }] }));
@@ -218,7 +218,7 @@ export const createPublicRestaurants = ({ now = () => new Date() } = {}) => {
         const coverage = await loadCoverage(from);
         if (coverage.applies && coverage.outside) return { ...empty, serviceable: false, message: OUT_OF_SERVICE_MESSAGE };
         const base = { status: 'approved' };
-        if (coverage.applies) base.zoneId = coverage.zoneId;
+        if (coverage.applies) base.zoneId = { $in: coverage.zoneIds };
         else if (isId(q.zoneId)) base.zoneId = q.zoneId;
         const diet = dietOf(q);
         const at = now();
@@ -277,7 +277,7 @@ export const createPublicRestaurants = ({ now = () => new Date() } = {}) => {
         const rFilter = { status: 'approved', deletedAt: null };
         const coverage = await loadCoverage(parseFrom(q));
         if (coverage.applies && coverage.outside) return { foods: [], total: 0, serviceable: false, message: OUT_OF_SERVICE_MESSAGE };
-        if (coverage.applies) rFilter.zoneId = coverage.zoneId;
+        if (coverage.applies) rFilter.zoneId = { $in: coverage.zoneIds };
         else if (isId(q.zoneId)) rFilter.zoneId = q.zoneId;
         const diet = dietOf(q);
         const activeOnly = q.activeOnly === 'true' || q.activeOnly === true;
@@ -358,7 +358,7 @@ export const createPublicRestaurants = ({ now = () => new Date() } = {}) => {
         const rFilter = { status: 'approved', deletedAt: null };
         const coverage = await loadCoverage(parseFrom(q));
         if (coverage.applies && coverage.outside) return { brands: [], total: 0, serviceable: false, message: OUT_OF_SERVICE_MESSAGE };
-        if (coverage.applies) rFilter.zoneId = coverage.zoneId;
+        if (coverage.applies) rFilter.zoneId = { $in: coverage.zoneIds };
         else if (isId(q.zoneId)) rFilter.zoneId = q.zoneId;
         const all = await FoodRestaurant.find(rFilter).select('_id zoneId location serviceRadiusKm').lean();
         const rests = all.filter((r) => servesPoint(coverage, r));

@@ -32,6 +32,7 @@ export default function PhoneScreen({ initialPhone = '', onBack, onSent }) {
     <AuthScreen
       hero={{ imageUrl: loginImageUrl, title: 'Delivery Partner', subtitle: tagline || DEFAULT_TAGLINE() }}
       onBack={onBack}
+      lift
     >
       <Heading title="Log in or sign up" subtitle="Enter your mobile number. We will send a 6-digit code by SMS." style={{ marginBottom: space.lg }} />
       <Field

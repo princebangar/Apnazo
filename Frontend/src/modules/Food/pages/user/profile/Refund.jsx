@@ -7,6 +7,7 @@ import { Button } from "@food/components/ui/button"
 import api from "@food/api"
 import useAppBackNavigation from "@food/hooks/useAppBackNavigation"
 import { API_ENDPOINTS } from "@food/api/config"
+import { POLICY_TEXT } from '@/shared/utils/policyText'
 
 export default function Refund() {
   const navigate = useNavigate()
@@ -14,7 +15,7 @@ export default function Refund() {
   const [loading, setLoading] = useState(true)
   const [refundData, setRefundData] = useState({
     title: 'Refund Policy',
-    content: ''
+    content: POLICY_TEXT.refund
   })
 
   useEffect(() => {
@@ -26,7 +27,8 @@ export default function Refund() {
       setLoading(true)
       const response = await api.get(API_ENDPOINTS.ADMIN.REFUND_PUBLIC)
       if (response.data.success) {
-        setRefundData(response.data.data || { title: 'Refund Policy', content: '' })
+        const page = response.data.data || {}
+        setRefundData({ ...page, content: page.content || POLICY_TEXT.refund })
       }
     } catch (error) {
       console.error('Error fetching refund data:', error)

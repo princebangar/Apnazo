@@ -227,7 +227,7 @@ export function Shell({ title, sub, back, children, mode = 'login', verify = fal
           </View>
 
           {/* the picture ends in a wavy edge that the page colour flows into */}
-          <Svg style={s.wave} width={Dimensions.get('window').width} height={56} viewBox="0 0 100 40" preserveAspectRatio="none" pointerEvents="none">
+          <Svg style={s.wave} width={Dimensions.get('window').width + 2} height={56} viewBox="0 0 100 40" preserveAspectRatio="none" pointerEvents="none">
             <Path d="M0,10 C10,10 10,32 24,32 C38,32 38,6 52,6 C66,6 66,32 80,32 C92,32 92,12 100,12 L100,40 L0,40 Z" fill={colors.bg} />
           </Svg>
         </ImageBackground>
@@ -501,7 +501,7 @@ function LoginBody() {
       mode="login"
       verify={step === 'otp'}
       title="Welcome back"
-      sub="Log in to order food, book rides and more"
+      sub="Log in to order food, groceries and more"
       back={inName ? undefined : step === 'otp' ? toPhone : leave}
     >
       {inName ? (
@@ -725,7 +725,7 @@ export const makeAuthStyles = colors => StyleSheet.create({
     position: 'relative',
     overflow: 'hidden',
   },
-  wave: { position: 'absolute', left: 0, bottom: -1 },
+  wave: { position: 'absolute', left: -1, bottom: -1 }, // a pixel wider on each side: no hairline of the picture at the edge
   badge: {
     alignSelf: 'center',
     width: 56,

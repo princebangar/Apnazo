@@ -7,6 +7,7 @@ import { Button } from "@food/components/ui/button"
 import api from "@food/api"
 import useAppBackNavigation from "@food/hooks/useAppBackNavigation"
 import { API_ENDPOINTS } from "@food/api/config"
+import { POLICY_TEXT } from '@/shared/utils/policyText'
 
 export default function Shipping() {
   const navigate = useNavigate()
@@ -14,7 +15,7 @@ export default function Shipping() {
   const [loading, setLoading] = useState(true)
   const [shippingData, setShippingData] = useState({
     title: 'Shipping Policy',
-    content: ''
+    content: POLICY_TEXT.shipping
   })
 
   useEffect(() => {
@@ -26,7 +27,8 @@ export default function Shipping() {
       setLoading(true)
       const response = await api.get(API_ENDPOINTS.ADMIN.SHIPPING_PUBLIC)
       if (response.data.success) {
-        setShippingData(response.data.data || { title: 'Shipping Policy', content: '' })
+        const page = response.data.data || {}
+        setShippingData({ ...page, content: page.content || POLICY_TEXT.shipping })
       }
     } catch (error) {
       console.error('Error fetching shipping data:', error)

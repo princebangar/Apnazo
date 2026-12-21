@@ -7,6 +7,7 @@ import { Button } from "@food/components/ui/button"
 import api from "@food/api"
 import useAppBackNavigation from "@food/hooks/useAppBackNavigation"
 import { API_ENDPOINTS } from "@food/api/config"
+import { POLICY_TEXT } from '@/shared/utils/policyText'
 
 export default function Cancellation() {
   const navigate = useNavigate()
@@ -14,7 +15,7 @@ export default function Cancellation() {
   const [loading, setLoading] = useState(true)
   const [cancellationData, setCancellationData] = useState({
     title: 'Cancellation Policy',
-    content: ''
+    content: POLICY_TEXT.cancellation
   })
 
   useEffect(() => {
@@ -26,7 +27,8 @@ export default function Cancellation() {
       setLoading(true)
       const response = await api.get(API_ENDPOINTS.ADMIN.CANCELLATION_PUBLIC)
       if (response.data.success) {
-        setCancellationData(response.data.data || { title: 'Cancellation Policy', content: '' })
+        const page = response.data.data || {}
+        setCancellationData({ ...page, content: page.content || POLICY_TEXT.cancellation })
       }
     } catch (error) {
       console.error('Error fetching cancellation data:', error)

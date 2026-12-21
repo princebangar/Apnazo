@@ -55,7 +55,7 @@ function whenSmooth(go, max = 400) {
 }
 
 /** The shared timeline: `enter` 0 -> 1, then the app mounts (onCovered), then, once it is ready, `exit` 0 -> 1 and onDone. */
-function useSplashTimeline({ ready, onCovered, onDone }) {
+function useSplashTimeline({ started, ready, onCovered, onDone }) {
   const enter = useSharedValue(0);
   const exit = useSharedValue(0);
   const [entered, setEntered] = useState(false);
@@ -66,13 +66,14 @@ function useSplashTimeline({ ready, onCovered, onDone }) {
   cb.current = { onCovered, onDone };
 
   useEffect(() => {
+    if (!started) return undefined;
     enter.value = withDelay(START, withTiming(1, { duration: ENTRANCE_MS, easing: Easing.bezier(0.42, 0, 0.2, 1) }));
     const timers = [
       setTimeout(() => { cb.current.onCovered?.(); setEntered(true); }, START + ENTRANCE_MS + 30),
       setTimeout(() => setLate(true), START + ENTRANCE_MS + MAX_WAIT_MS),
     ];
     return () => timers.forEach(clearTimeout);
-  }, [enter]);
+  }, [enter, started]);
 
   useEffect(() => {
     if (!entered || !(ready || late) || leaving.current) return undefined;
@@ -130,7 +131,14 @@ function Scooter({ exit }) {
 }
 
 export default function AnimatedSplash({ ready = true, onCovered, onDone }) {
-  const { enter, exit } = useSplashTimeline({ ready, onCovered, onDone });
+  // The logo picture takes ~0.3 s to load. Until it is there this layer is see-through, so the native splash (same colour, same logo, same place)
+  // stays visible behind it: the logo used to blink out for that moment.
+  const [logoIn, setLogoIn] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setLogoIn(true), 1200); // never loaded (should not happen)
+    return () => clearTimeout(t);
+  }, []);
+  const { enter, exit } = useSplashTimeline({ started: logoIn, ready, onCovered, onDone });
 
   const wrap = useAnimatedStyle(() => ({ opacity: interpolate(exit.value, [0, 0.88, 1], [1, 1, 0], Extrapolation.CLAMP) }));
   const logo = useAnimatedStyle(() => ({
@@ -144,7 +152,7 @@ export default function AnimatedSplash({ ready = true, onCovered, onDone }) {
   const bike = useAnimatedStyle(() => ({ transform: [{ translateX: interpolate(exit.value, [0, 1], [-BIKE_W - 20, width + 20]) }] }));
 
   return (
-    <Animated.View style={[s.wrap, wrap]} pointerEvents="none">
+    <Animated.View style={[s.wrap, logoIn ? s.filled : null, wrap]} pointerEvents="none">
       <StatusBar barStyle="light-content" backgroundColor={SPLASH_BG} />
       <Animated.View style={[s.scene, city]}>
         <Svg width={width} height={CITY_H} viewBox="0 0 400 190" preserveAspectRatio="none">
@@ -157,7 +165,7 @@ export default function AnimatedSplash({ ready = true, onCovered, onDone }) {
         </View>
       </Animated.View>
       <Animated.View style={[s.bike, bike]}><Scooter exit={exit} /></Animated.View>
-      <Animated.Image source={require('../assets/splash/logo.png')} style={[s.logo, logo]} resizeMode="contain" fadeDuration={0} />
+      <Animated.Image source={require('../assets/splash/logo.png')} onLoad={() => setLogoIn(true)} style={[s.logo, logo]} resizeMode="contain" fadeDuration={0} />
       <Animated.View style={[s.tag, { top: TAG_TOP }, tag]}>
         <View style={s.dot} />
         <Text allowFontScaling={false} style={s.tagText}>DELIVER · EARN · GROW</Text>
@@ -168,7 +176,8 @@ export default function AnimatedSplash({ ready = true, onCovered, onDone }) {
 }
 
 const s = StyleSheet.create({
-  wrap: { position: 'absolute', top: 0, left: 0, width, height, backgroundColor: SPLASH_BG, zIndex: 9999, elevation: 9999, overflow: 'hidden' },
+  wrap: { position: 'absolute', top: 0, left: 0, width, height, zIndex: 9999, elevation: 9999, overflow: 'hidden' },
+  filled: { backgroundColor: SPLASH_BG },
   logo: { position: 'absolute', left: (width - NATIVE_LOGO) / 2, top: (height - NATIVE_LOGO) / 2, width: NATIVE_LOGO, height: NATIVE_LOGO },
   tag: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
   dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: ORANGE, marginHorizontal: 8 },
