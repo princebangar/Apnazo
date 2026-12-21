@@ -183,7 +183,6 @@ export default function FoodsList() {
   const [imageEntries, setImageEntries] = useState([])
   const [currentPage, setCurrentPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
-  const [imageVersion, setImageVersion] = useState(Date.now())
 
   const getItemCreatedMs = (item = {}) => {
     const direct = [item.createdAt, item.addedAt, item.requestedAt, item.updatedAt]
@@ -203,48 +202,29 @@ export default function FoodsList() {
   const toArray = (value) => (Array.isArray(value) ? value : [])
   const withImageVersion = (url) => {
     if (!url || typeof url !== "string") return PLACEHOLDER_40
-    return `${url}${url.includes("?") ? "&" : "?"}v=${imageVersion}`
+    return url // a new photo has a new address, so the browser may keep the ones it has
   }
 
   const fetchAllFoods = useCallback(async () => {
     try {
       setLoading(true)
 
-      const [activeRestaurantsResponse, inactiveRestaurantsResponse] = await Promise.all([
-        adminAPI.getRestaurants({ limit: 1000 }),
-        adminAPI.getRestaurants({ limit: 1000, status: "inactive" }),
-      ])
-
-      const activeRestaurants = activeRestaurantsResponse?.data?.data?.restaurants ||
-        activeRestaurantsResponse?.data?.restaurants ||
-        []
-      const inactiveRestaurants = inactiveRestaurantsResponse?.data?.data?.restaurants ||
-        inactiveRestaurantsResponse?.data?.restaurants ||
-        []
-
-      const restaurantsMap = new Map()
-      ;[...activeRestaurants, ...inactiveRestaurants].forEach((restaurant) => {
-        const restaurantId = String(restaurant?._id || restaurant?.id || "")
-        if (!restaurantId) return
-        if (!restaurantsMap.has(restaurantId)) {
-          restaurantsMap.set(restaurantId, restaurant)
-        }
-      })
-      const restaurants = Array.from(restaurantsMap.values())
-      setRestaurantsForFilter(
-        restaurants
-          .map((restaurant) => ({
-            id: String(restaurant?._id || restaurant?.id || ""),
-            name: restaurant?.name || restaurant?.restaurantName || "Unknown Restaurant",
-          }))
-          .filter((restaurant) => restaurant.id)
-          .sort((a, b) => a.name.localeCompare(b.name))
-      )
-
-      if (restaurants.length === 0) {
-        setFoods([])
-        return
-      }
+      // Each dish already carries its restaurant's name, so the restaurants (for the filter only) load beside the dishes
+      // instead of before them. The list has every restaurant, whatever its status.
+      adminAPI.getRestaurants({ limit: 1000 })
+        .then((res) => {
+          const restaurants = res?.data?.data?.restaurants || res?.data?.restaurants || []
+          setRestaurantsForFilter(
+            restaurants
+              .map((restaurant) => ({
+                id: String(restaurant?._id || restaurant?.id || ""),
+                name: restaurant?.name || restaurant?.restaurantName || "Unknown Restaurant",
+              }))
+              .filter((restaurant) => restaurant.id)
+              .sort((a, b) => a.name.localeCompare(b.name))
+          )
+        })
+        .catch((error) => { debugError("Error fetching restaurants:", error); setRestaurantsForFilter([]) })
 
       const foodsRes = await adminAPI.getFoods({ limit: 1000 })
       const list = foodsRes?.data?.data?.foods || []
@@ -296,12 +276,10 @@ export default function FoodsList() {
             }))
           : []
       )
-      setImageVersion(Date.now())
     } catch (error) {
       debugError("Error fetching foods:", error)
       toast.error("Failed to load foods")
       setFoods([])
-      setRestaurantsForFilter([])
     } finally {
       setLoading(false)
     }
@@ -910,7 +888,7 @@ export default function FoodsList() {
                           src={withImageVersion(food.image)}
                           alt={food.name}
                           className="w-full h-full object-cover"
-                          key={`${food.id}-${imageVersion}`}
+                          key={food.id}
                           loading="lazy"
                           onError={(e) => {
                             e.target.src = PLACEHOLDER_40

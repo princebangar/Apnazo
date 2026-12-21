@@ -472,8 +472,7 @@ export const createMenuAdminRouter = () => {
         else if (avail === false) base.isAvailable = false;
         const filter = await foodFilter(req, base);
         const [rows, total] = await Promise.all([FoodItem.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(), FoodItem.countDocuments(filter)]);
-        const named = await withRestaurantNames(rows);
-        const brands = await activeBrandsById(rows.map((f) => f.itemBrandId));
+        const [named, brands] = await Promise.all([withRestaurantNames(rows), activeBrandsById(rows.map((f) => f.itemBrandId))]);
         ok(res, { foods: named.map((f) => ({ ...f, itemBrandId: f.itemBrandId ? String(f.itemBrandId) : null, itemBrandName: brands.get(String(f.itemBrandId))?.name || '' })), total, page, limit, meta: metaOf(total, page, limit) });
     }));
 

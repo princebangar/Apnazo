@@ -1,6 +1,14 @@
-import { useState, useEffect, useMemo } from "react"
+import { useState, useEffect, useMemo, useRef } from "react"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 import {
+  Activity,
+  BarChart3,
+  Boxes,
+  ChartNoAxesCombined,
+  Headset,
+  Map as MapIcon,
+  ShoppingBag,
+  Store,
   Search,
   FileText,
   Calendar,
@@ -183,6 +191,15 @@ const iconMap = {
   Star,
   Lock,
   X,
+  ShoppingBag,
+  Store,
+  Map: MapIcon,
+  ChartNoAxesCombined,
+  Headset,
+  Boxes,
+  Activity,
+  BarChart3,
+  ShoppingBasket,
 }
 
 /**
@@ -380,6 +397,7 @@ export default function AdminSidebar({ isOpen = false, onClose, onCollapseChange
     () => (inMaster || !flags.food ? allowedMaster : inTaxi ? allowedTaxi : inQC ? allowedQC : inSP ? allowedSP : allowedMenu.filter((node) => node.label !== "MASTER")),
     [allowedMenu, allowedMaster, allowedTaxi, allowedQC, allowedSP, inMaster, inTaxi, inQC, inSP, flags.food],
   )
+  const masterHome = (masterItems.find((item) => item.path.startsWith("/admin/master")) || masterItems[0])?.path
   const navigate = useNavigate()
   const storedAccess = useServiceAccess()
   const serviceAccess = isRestricted(access)
@@ -402,21 +420,30 @@ export default function AdminSidebar({ isOpen = false, onClose, onCollapseChange
     { key: "services", label: "Service Provider", short: "Services", icon: Wrench, to: "/admin/sp/dashboard", enabled: Boolean(serviceAccess.serviceProvider), active: location.pathname.startsWith("/admin/sp") },
   ].filter((m) => flagOf[m.key] !== false)
 
+  // Counts of what is waiting. Asked again after every change an admin saves (services/api/axios.js), when the tab is
+  // looked at again, and once a minute; Quick Commerce has its own counts, so switching panel asks too.
   useEffect(() => {
+    let live = true
     const fetchBadges = async () => {
+      if (document.hidden) return
       try {
         const res = await adminAPI.getSidebarBadges()
-        if (res?.data?.success) {
-          setBadges(res.data.counts || {})
-        }
+        if (live && res?.data?.success) setBadges(res.data.counts || {})
       } catch (error) {
         debugError("Error fetching sidebar badges:", error)
       }
     }
     fetchBadges()
     const timer = setInterval(fetchBadges, 60000)
-    return () => clearInterval(timer)
-  }, [])
+    window.addEventListener("adminDataChanged", fetchBadges)
+    document.addEventListener("visibilitychange", fetchBadges)
+    return () => {
+      live = false
+      clearInterval(timer)
+      window.removeEventListener("adminDataChanged", fetchBadges)
+      document.removeEventListener("visibilitychange", fetchBadges)
+    }
+  }, [inQC])
 
   // Home services keeps its own counts (pending workers, waiting withdrawals); fetched only while the admin is in /admin/sp.
   const [spBadges, setSpBadges] = useState({})
@@ -743,16 +770,21 @@ export default function AdminSidebar({ isOpen = false, onClose, onCollapseChange
     }
   }, [expandedSections])
 
-  // In Master, open the group that holds the page being viewed.
+  // Open the group that holds the page being viewed.
   useEffect(() => {
-    if (!inMaster && !inTaxi && !inQC && !inSP) return
-    const currentAllowed = inMaster ? allowedMaster : inTaxi ? allowedTaxi : inSP ? allowedSP : allowedQC
-    const group = currentAllowed
+    const group = verticalMenu
       .flatMap((section) => section.items || [])
       .find((g) => g.subItems?.some((si) => isActive(si.path, g.subItems.map((x) => x.path))))
     if (group) setExpandedSections({ [group.label.toLowerCase().replace(/\s+/g, "")]: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inMaster, inTaxi, inQC, inSP, location.pathname])
+
+  // The page being viewed is in sight when a panel opens (a long menu used to start at the top).
+  const navRef = useRef(null)
+  useEffect(() => {
+    const t = setTimeout(() => navRef.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "center" }), 250)
+    return () => clearTimeout(t)
+  }, [inMaster, inQC, inTaxi, inSP])
 
   const toggleSection = (sectionKey) => {
     setExpandedSections((prev) => {
@@ -778,351 +810,132 @@ export default function AdminSidebar({ isOpen = false, onClose, onCollapseChange
     })
   }
 
-  // Captions and a shared colour per section only make sense when there is more than one section.
-  const multiSection = filteredMenuData.filter((n) => n.type === "section").length > 1
+  const Badge = ({ count, className }) => (count > 0 ? <span className={cn("shrink-0 rounded-full bg-red-600 px-1.5 py-0.5 text-[11px] font-semibold leading-none tabular-nums text-white", className)}>{count > 99 ? "99+" : count}</span> : null)
 
-  const renderMenuItem = (item, index, isInSection = false, toneOverride) => {
+  const linkProps = (path) => ({ to: path, onClick: () => { if (window.innerWidth < 1024) onClose?.() } })
+
+  const renderMenuItem = (item, index) => {
+    const Icon = iconMap[item.icon] || Utensils
+    const count = getBadgeCount(item.label, item.path) || 0
+
     if (item.type === "link") {
-      const Icon = iconMap[item.icon] || Utensils
-      if (!isCollapsed) {
-        const tn = toneOverride || toneForLabel(item.label)
-        const on = isActive(item.path)
-        const count = getBadgeCount(item.label, item.path)
-        return (
-          <Link
-            key={index}
-            to={item.path}
-            onClick={() => {
-              if (window.innerWidth < 1024 && onClose) onClose()
-            }}
-            aria-current={on ? "page" : undefined}
-            className={cn(
-              "group flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-left transition-colors duration-150",
-              on ? "border border-white/15 bg-[var(--sb-active-bg)]" : "border border-transparent hover:bg-white/5"
-            )}
-            style={{ animationDelay: `${Math.min(Number(String(index).split("-").pop()) || 0, 12) * 0.03}s` }}
-          >
-            <span
-              className={cn(
-                "flex h-4 w-4 shrink-0 items-center justify-center",
-                on ? tn.on : tn.chip
-              )}
-            >
-              <Icon aria-hidden="true" className="h-4 w-4" />
-            </span>
-            <span className={cn("flex-1 truncate text-base font-bold", on ? "text-[var(--sb-active-ink)]" : "text-[var(--sb-ink-soft)] group-hover:text-[var(--sb-ink)]")}>{item.label}</span>
-            {count > 0 && <span className="shrink-0 rounded-full bg-red-600 px-1.5 py-0.5 text-[11px] font-medium leading-none tabular-nums text-white">{count > 99 ? "99+" : count}</span>}
-          </Link>
-        )
-      }
+      const on = isActive(item.path)
       return (
         <Link
           key={index}
-          to={item.path}
-          onClick={() => {
-            if (window.innerWidth < 1024 && onClose) {
-              onClose()
-            }
-          }}
-          className={cn(
-            "flex h-9 items-center gap-2.5 px-2.5 rounded-lg transition-colors duration-150 text-left text-base font-bold",
-            isActive(item.path)
-              ? "bg-[var(--sb-active-bg)] text-[var(--sb-active-ink)]"
-              : "text-[var(--sb-ink-soft)] hover:bg-[var(--sb-hover)] hover:text-[var(--sb-ink)]",
-            isCollapsed && "justify-center px-2"
-          )}
-          style={{ animationDelay: `${Math.min(index, 6) * 0.03}s` }}
+          {...linkProps(item.path)}
           title={isCollapsed ? item.label : undefined}
-          // Which item is current was conveyed by colour alone, so a screen reader
-          // announced ~90 identical links. "page" is the correct token here because
-          // these are route destinations.
-          aria-current={isActive(item.path) ? "page" : undefined}
+          aria-label={isCollapsed ? item.label : undefined}
+          aria-current={on ? "page" : undefined}
+          className={cn(
+            "relative flex h-9 items-center gap-2.5 rounded-lg border px-3 text-sm font-semibold",
+            on ? "border-white/15 bg-white/10 text-white" : "border-transparent text-neutral-300 hover:bg-white/5 hover:text-white",
+            isCollapsed && "justify-center px-0"
+          )}
         >
-          <Icon
-            aria-hidden="true"
-            className={cn(
-              "shrink-0 w-4 h-4",
-              isActive(item.path) ? "text-[var(--sb-accent)]" : "text-[var(--sb-ink-faint)]"
-            )}
-          />
-          {!isCollapsed && (
-            <div className="flex-1 flex items-center justify-between overflow-hidden">
-              <span className="text-left truncate">
-                {item.label}
-              </span>
-              {getBadgeCount(item.label, item.path) > 0 && (
-                <span className="shrink-0 bg-red-600 text-white text-[11px] font-medium leading-none tabular-nums px-1.5 py-0.5 rounded-full ml-1 min-w-5 text-center">
-                  {getBadgeCount(item.label, item.path) > 99 ? "99+" : getBadgeCount(item.label, item.path)}
-                </span>
-              )}
-            </div>
-          )}
-          {isCollapsed && getBadgeCount(item.label, item.path) > 0 && (
-            <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-red-600 rounded-full border-2 border-[var(--sb-surface)]" />
-          )}
+          <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
+          {!isCollapsed && <span className="flex-1 truncate">{item.label}</span>}
+          {!isCollapsed ? <Badge count={count} /> : count > 0 && <span className="absolute right-2 top-1 h-2.5 w-2.5 rounded-full border-2 border-neutral-950 bg-red-600" />}
         </Link>
       )
     }
 
-    if (item.type === "expandable") {
-      const Icon = iconMap[item.icon] || Utensils
-      const sectionKey = item.label.toLowerCase().replace(/\s+/g, "")
-      const isExpanded = expandedSections[sectionKey] || false
+    if (item.type !== "expandable") return null
+    const sectionKey = item.label.toLowerCase().replace(/\s+/g, "")
+    const isExpanded = Boolean(expandedSections[sectionKey])
+    const subItems = item.subItems || []
+    const allSubPaths = subItems.map((si) => si.path)
+    const groupActive = allSubPaths.some((p) => isActive(p, allSubPaths))
+    const toggle = () => toggleSection(sectionKey)
 
-      if (isCollapsed) {
-        return (
-          <div key={index} className="menu-item-animate" style={{ animationDelay: `${Math.min(index, 6) * 0.03}s` }}>
-            <button
-              onClick={() => toggleSection(sectionKey)}
-              className={cn(
-                "w-full flex h-9 items-center justify-center px-2 rounded-lg transition-colors duration-150 text-base font-bold",
-                "text-[var(--sb-ink)] hover:bg-[var(--sb-hover)]"
-              )}
-              title={item.label}
-            >
-              <div className="relative">
-                <Icon className="w-4 h-4 shrink-0 text-[var(--sb-ink-faint)]" />
-                {getBadgeCount(item.label, item.path) > 0 && (
-                  <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-red-600 rounded-full border-2 border-[var(--sb-surface)]" />
-                )}
-              </div>
-            </button>
-          </div>
-        )
-      }
-
-      // An icon chip per group, the group holding the current page marked, and a guide
-      // line down the open list. The same look in Master and in every module.
-      const allSubPaths = (item.subItems || []).map((si) => si.path)
-      const groupActive = allSubPaths.some((p) => isActive(p, allSubPaths))
-      const tone = toneOverride || toneForLabel(item.label)
+    if (isCollapsed) {
       return (
-        <div key={index} className="menu-item-animate" style={{ animationDelay: `${Math.min(index, 6) * 0.03}s` }}>
-          <button
-            type="button"
-            onClick={() => toggleSection(sectionKey)}
-            aria-expanded={isExpanded}
-            className={cn(
-              "group w-full flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-left transition-colors duration-150",
-              "hover:bg-[var(--sb-hover)]"
-            )}
-          >
-            <span
-              className={cn(
-                "flex h-4 w-4 shrink-0 items-center justify-center",
-                groupActive ? tone.on : tone.chip
-              )}
-            >
-              <Icon aria-hidden="true" className="h-4 w-4" />
-            </span>
-            <span
-              className={cn(
-                "flex-1 truncate text-base font-bold",
-                groupActive ? "text-[var(--sb-ink)]" : "text-[var(--sb-ink-soft)] group-hover:text-[var(--sb-ink)]"
-              )}
-            >
-              {item.label}
-            </span>
-            {getBadgeCount(item.label, item.path) > 0 && (
-              <span className="shrink-0 rounded-full bg-red-600 px-1.5 py-0.5 text-[11px] font-medium leading-none tabular-nums text-white">
-                {getBadgeCount(item.label, item.path) > 99 ? "99+" : getBadgeCount(item.label, item.path)}
-              </span>
-            )}
-            <ChevronDown
-              aria-hidden="true"
-              className={cn(
-                "h-4 w-4 shrink-0 text-[var(--sb-ink-faint)] transition-transform duration-200",
-                isExpanded ? "rotate-0" : "-rotate-90"
-              )}
-            />
-          </button>
-          {isExpanded && item.subItems && (
-            <div className="ml-5 mt-1 mb-1 space-y-1 pl-3">
-              {item.subItems.map((subItem, subIndex) => {
+        <button
+          key={index}
+          type="button"
+          // The narrow rail has no room for the list: it opens the rail with the group open.
+          onClick={() => { if (!isExpanded) toggle(); toggleCollapse() }}
+          title={item.label}
+          aria-label={item.label}
+          className={cn("relative flex h-9 w-full items-center justify-center rounded-lg hover:bg-white/5", groupActive ? "bg-white/10 text-white" : "text-neutral-300")}
+        >
+          <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
+          {count > 0 && <span className="absolute right-2 top-1 h-2.5 w-2.5 rounded-full border-2 border-neutral-950 bg-red-600" />}
+        </button>
+      )
+    }
+
+    return (
+      <div key={index}>
+        <button
+          type="button"
+          onClick={toggle}
+          aria-expanded={isExpanded}
+          className={cn("flex h-9 w-full items-center gap-2.5 rounded-lg px-3 text-left text-sm font-semibold hover:bg-white/5", groupActive ? "text-white" : "text-neutral-200")}
+        >
+          <Icon aria-hidden="true" className="h-4 w-4 shrink-0 text-neutral-300" />
+          <span className="flex-1 truncate">{item.label}</span>
+          <Badge count={count} />
+          <ChevronDown aria-hidden="true" className={cn("sb-anim h-4 w-4 shrink-0 text-neutral-400", !isExpanded && "-rotate-90")} />
+        </button>
+        <div className="sb-anim grid" style={{ gridTemplateRows: isExpanded ? "1fr" : "0fr" }} inert={!isExpanded}>
+          <div className="min-h-0 overflow-hidden">
+            <div className="ml-5 space-y-0.5 py-1 pl-3">
+              {subItems.map((subItem, subIndex) => {
                 const active = isActive(subItem.path, allSubPaths)
                 return (
                   <Link
                     key={subIndex}
-                    to={subItem.path}
-                    onClick={() => {
-                      if (window.innerWidth < 1024 && onClose) onClose()
-                    }}
+                    {...linkProps(subItem.path)}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "relative flex min-h-8 items-center gap-2 rounded-md px-3 py-1.5 text-base font-bold transition-colors duration-150",
-                      active
-                        ? "bg-[var(--sb-active-bg)] text-white"
-                        : "text-[var(--sb-ink-soft)] hover:bg-[var(--sb-hover)] hover:text-[var(--sb-ink)]"
+                      "flex min-h-8 items-center gap-2.5 rounded-md px-3 py-1.5 text-sm",
+                      active ? "bg-white/10 font-semibold text-white" : "text-neutral-300 hover:bg-white/5 hover:text-white"
                     )}
                   >
-                    <span aria-hidden="true" className={cn("h-1.5 w-1.5 shrink-0 rounded-full", active ? "scale-125 bg-white" : "bg-neutral-400")} />
+                    <span aria-hidden="true" className={cn("h-1.5 w-1.5 shrink-0 rounded-full", active ? "bg-white" : "bg-neutral-500")} />
                     <span className="flex-1 truncate">{subItem.label}</span>
                     {subItem.countKey && badges[subItem.countKey] > 0 && (
-                      <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--sb-ink-faint)]">
-                        {badges[subItem.countKey] > 999 ? "999+" : badges[subItem.countKey]}
-                      </span>
+                      <span className="shrink-0 text-[11px] tabular-nums text-neutral-400">{badges[subItem.countKey] > 999 ? "999+" : badges[subItem.countKey]}</span>
                     )}
-                    {subItem.alertKey && badges[subItem.alertKey] > 0 && (
-                      <span className="shrink-0 rounded-full bg-red-600 px-1.5 py-0.5 text-[11px] font-medium leading-none tabular-nums text-white">
-                        {badges[subItem.alertKey] > 99 ? "99+" : badges[subItem.alertKey]}
-                      </span>
-                    )}
-                    {!subItem.countKey && !subItem.alertKey && getBadgeCount(subItem.label, subItem.path) > 0 && (
-                      <span className="shrink-0 rounded-full bg-red-600 px-1.5 py-0.5 text-[11px] font-medium leading-none tabular-nums text-white">
-                        {getBadgeCount(subItem.label, subItem.path) > 99 ? "99+" : getBadgeCount(subItem.label, subItem.path)}
-                      </span>
-                    )}
+                    {subItem.alertKey && <Badge count={badges[subItem.alertKey] || 0} />}
+                    {!subItem.countKey && !subItem.alertKey && <Badge count={getBadgeCount(subItem.label, subItem.path) || 0} />}
                   </Link>
                 )
               })}
             </div>
-          )}
+          </div>
         </div>
-      )
-    }
-
-    return null
+      </div>
+    )
   }
 
   return (
     <>
       <style>{`
-        /*
-         * Sidebar palette.
-         *
-         * Every colour in this component resolves through one of these, so the rail
-         * can be retuned here rather than across ~86 utility classes.
-         *
-         * Warm, not grey. The admin canvas is already light (AdminLayout uses
-         * bg-neutral-100 on bg-neutral-200) and only this rail was dark, which left
-         * the panel reading as two products bolted together. Warming the neutrals a
-         * few degrees off pure grey separates the rail from the canvas without a hard
-         * colour change, and reads as chosen rather than defaulted.
-         *
-         * The active state inverts to a dark pill: on a light ground a lightly tinted
-         * fill is easy to miss, and this panel has ~90 destinations to scan.
-         */
+        /* Near-black rail with white text. The --sb-* names are used below. */
         .admin-sidebar-root {
- /* Black rail, white ink. */
- --sb-surface: #000000;
- --sb-surface-raised: #171717;
- --sb-border: rgba(64, 64, 64, 0.6);
- --sb-border-strong: rgba(255, 255, 255, 0.2);
- --sb-hover: #111111;
-
- --sb-ink: #ffffff;
- --sb-ink-soft: #f5f5f5;
- --sb-ink-faint: #d4d4d4;
-
- --sb-active-bg: rgba(255, 255, 255, 0.1);
- --sb-active-ink: #ffffff;
- --sb-accent: #ffffff;
- --sb-accent-fill: #404040;
-        }
-
-        @keyframes slideIn {
-          from {
-            opacity: 0;
-            transform: translateX(-10px);
-          }
-          to {
-            opacity: 1;
-            transform: translateX(0);
-          }
-        }
-        
-        @keyframes fadeIn {
-          from {
-            opacity: 0;
-          }
-          to {
-            opacity: 1;
-          }
-        }
-        
-        @keyframes expandDown {
-          from {
-            opacity: 0;
-            max-height: 0;
-            transform: translateY(-10px);
-          }
-          to {
-            opacity: 1;
-            max-height: 500px;
-            transform: translateY(0);
-          }
-        }
-        
- /* The rail opens dozens of times a day: no entrance animations on its items. */
- .menu-item-animate,
-        .submenu-animate {
- animation: none;
-        }
-        
-        .admin-sidebar-root[data-resizing="true"] * {
-          transition: none !important;
+          --sb-surface: #0a0a0a;
+          --sb-border: rgba(38, 38, 38, 0.9);
+          --sb-hover: rgba(255, 255, 255, 0.05);
+          --sb-ink: #ffffff;
+          --sb-ink-soft: #e5e5e5;
+          --sb-ink-faint: #a3a3a3;
+          font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Ubuntu, Cantarell, 'Helvetica Neue', sans-serif;
         }
 
         /*
-         * Only the rail itself animates (its width/slide). Per-item transitions made
-         * the browser recalculate style for ~90 items on every collapse/expand
-         * (measured: ~6x more style work), which is what made the toggle stutter.
+         * Only the rail (its width and slide) and an opening group animate. Transitions on every item made the browser
+         * recalculate style for ~90 items on each collapse (measured: ~6x more work), which made it stutter.
          */
-        .admin-sidebar-root * {
-          transition: none !important;
+        .admin-sidebar-root * { transition: none !important; }
+        .admin-sidebar-root:not([data-resizing="true"]) .sb-anim {
+          transition: grid-template-rows 200ms cubic-bezier(0.22, 1, 0.36, 1), rotate 200ms cubic-bezier(0.22, 1, 0.36, 1) !important;
         }
+        @media (prefers-reduced-motion: reduce) { .admin-sidebar-root, .admin-sidebar-root .sb-anim { transition: none !important; } }
 
-        .admin-sidebar-scroll {
- font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
-        }
-        
-        /* Thin graphite bar on no track, like the rest of the panel (adminTheme.css). Set
-           with the standard properties: when they are set the browser ignores ::-webkit
-           rules, which is why an older ::-webkit-only bar drew as a fat grey strip. */
-        .admin-sidebar-scroll {
-          scrollbar-width: thin;
-          scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
-        }
-
-        /*
-         * Keyboard focus.
-         *
-         * Only the search input had a focus style, so tabbing through ~90 nav items
-         * moved an invisible cursor. focus-visible rather than focus, so a mouse
-         * click does not leave a ring behind.
-         */
-        .admin-sidebar-root a:focus-visible,
-        .admin-sidebar-root button:focus-visible {
-          outline: 2px solid var(--sb-ink);
-          outline-offset: 2px;
-          border-radius: 0.5rem;
-        }
-
-        /*
-         * Respect a reduced-motion preference.
-         *
-         * The rail runs five staggered entrance animations plus a submenu expand on
-         * every mount. For a vestibular disorder that is not decoration, it is a
-         * symptom trigger -- and an operator opens this panel dozens of times a day.
-         * The end state is identical; only the travel is removed.
-         */
-        @media (prefers-reduced-motion: reduce) {
-          .admin-sidebar-root *,
-          .admin-sidebar-root *::before,
-          .admin-sidebar-root *::after {
-            animation-duration: 0.01ms !important;
-            animation-iteration-count: 1 !important;
-            transition-duration: 0.01ms !important;
-            scroll-behavior: auto !important;
-          }
-          .admin-sidebar-root .menu-item-animate,
-          .admin-sidebar-root .submenu-animate {
-            animation: none !important;
-            opacity: 1 !important;
-            max-height: none !important;
-            transform: none !important;
-          }
-        }
+        .admin-sidebar-scroll { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.18) transparent; }
+        .admin-sidebar-root :is(a, button):focus-visible { outline: 2px solid #ffffff; outline-offset: -2px; border-radius: 0.5rem; }
       `}</style>
       <div
         data-resizing={resizing ? "true" : undefined}
@@ -1139,10 +952,10 @@ export default function AdminSidebar({ isOpen = false, onClose, onCollapseChange
         )}
       >
         {/* Header with Logo and Brand */}
-        <div className="shrink-0 px-3 pt-3 pb-3 border-b border-[var(--sb-border)]">
+        <div className="shrink-0 px-3 pt-3 pb-3 border-b border-[var(--sb-border)] bg-neutral-900">
           <div className={cn("flex items-center mb-3", isCollapsed ? "flex-col gap-2" : "justify-between")}>
             {!isCollapsed && (
-              <AdminSidebarBrand logo={logoSrc} name={displayTitle} role={isRestricted(access) ? "Sub-admin" : "System admin"} onError={handleLogoError} />
+              <AdminSidebarBrand logo={logoSrc} name={displayTitle} role={isRestricted(access) ? "Sub-admin" : "Admin panel"} onError={handleLogoError} />
             )}
             {isCollapsed && (
               <div className="w-full flex items-center justify-center">
@@ -1184,7 +997,7 @@ export default function AdminSidebar({ isOpen = false, onClose, onCollapseChange
                 modules={moduleTiles.map((m) => ({ key: m.key, label: m.short, active: m.active, disabled: !m.enabled, onClick: () => m.enabled && navigate(m.to) }))}
                 master={masterItems.length > 0 ? {
                   active: inMaster,
-                  onClick: () => navigate((masterItems.find((item) => item.path.startsWith("/admin/master")) || masterItems[0]).path),
+                  onClick: () => navigate(masterHome),
                 } : null}
               />
             </div>
@@ -1200,7 +1013,7 @@ export default function AdminSidebar({ isOpen = false, onClose, onCollapseChange
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className={cn(
-                  "w-full h-10 pl-9 bg-[#111111] border border-[#262626] rounded-lg text-sm text-white placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-white/40 focus:border-white/40 transition-colors duration-150 text-left",
+                  "w-full h-10 pl-9 bg-neutral-950 border border-neutral-800 rounded-lg text-sm text-white placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-white/40 focus:border-white/40 transition-colors duration-150 text-left",
                   searchQuery ? "pr-9" : "pr-3"
                 )}
               />
@@ -1218,7 +1031,7 @@ export default function AdminSidebar({ isOpen = false, onClose, onCollapseChange
         </div>
 
         {/* Navigation Menu */}
-        <nav className="admin-sidebar-scroll flex-1 min-h-0 overflow-y-auto overscroll-y-contain px-3 pt-3 pb-6 space-y-0.5">
+        <nav ref={navRef} className="admin-sidebar-scroll flex-1 min-h-0 overflow-y-auto overscroll-y-contain px-3 pt-3 pb-6 space-y-0.5">
           {filteredMenuData.length === 0 && searchQuery.trim() ? (
             <div className="px-3 py-12 text-left">
               <p className="text-[var(--sb-ink-soft)] text-sm font-medium text-left">No menu items found</p>
@@ -1235,17 +1048,16 @@ export default function AdminSidebar({ isOpen = false, onClose, onCollapseChange
                   <div
                     key={index}
                     className={cn(
-                      index > 0 ? "mt-4 border-t border-neutral-800/60 pt-4" : ""
+                      index > 0 ? "mt-3 border-t border-neutral-800/70 pt-3" : ""
                     )}
-                    style={{ animationDelay: `${Math.min(index, 6) * 0.03}s` }}
                   >
                     {!isCollapsed && item.label && (
-                      <div className="mb-2 px-3 py-2">
-                        <span className="text-base font-semibold text-neutral-300">{item.label}</span>
+                      <div className="mb-1 px-3 py-1.5">
+                        <span className="text-xs font-bold uppercase tracking-wide text-neutral-500">{item.label}</span>
                       </div>
                     )}
                     <div className="space-y-0.5">
-                      {item.items.map((subItem, subIndex) => renderMenuItem(subItem, `${index}-${subIndex}`, true, inMaster || !multiSection ? undefined : toneForLabel(item.label)))}
+                      {item.items.map((subItem, subIndex) => renderMenuItem(subItem, `${index}-${subIndex}`))}
                     </div>
                   </div>
                 )

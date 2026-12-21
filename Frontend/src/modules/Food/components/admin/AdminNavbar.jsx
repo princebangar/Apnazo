@@ -64,142 +64,6 @@ import useAdminPush, { removeAdminPushToken } from "@food/hooks/useAdminPush";
 const debugWarn = (...args) => {};
 const debugError = (...args) => {};
 
-// Route details helper: maps current path to active module and clean page title
-function getAdminRouteDetails(pathname) {
-  const path = (pathname || "").toLowerCase();
-
-  // 1. Detect Active Module
-  let module = {
-    name: "Food Admin",
-    shortName: "Food",
-    icon: UtensilsCrossed,
-    badgeColor: "bg-white text-slate-700 border-slate-200",
-    iconColor: "text-slate-500",
-  };
-
-  if (path.includes("/master") || inMasterContext(path)) {
-    module = {
-      name: "Global",
-      shortName: "Global",
-      icon: SlidersHorizontal,
-      badgeColor: "bg-white text-slate-700 border-slate-200",
-      iconColor: "text-slate-500",
-    };
-  } else if (path.includes("/quick-commerce")) {
-    module = {
-      name: "Quick Commerce Admin",
-      shortName: "Quick",
-      icon: ShoppingBasket,
-      badgeColor: "bg-white text-slate-700 border-slate-200",
-      iconColor: "text-slate-500",
-    };
-  } else if (path.includes("/taxi")) {
-    module = {
-      name: "Taxi Admin",
-      shortName: "Taxi",
-      icon: Car,
-      badgeColor: "bg-white text-slate-700 border-slate-200",
-      iconColor: "text-slate-500",
-    };
-  } else if (path.includes("/delivery")) {
-    module = {
-      name: "Delivery Fleet",
-      shortName: "Delivery",
-      icon: Truck,
-      badgeColor: "bg-white text-slate-700 border-slate-200",
-      iconColor: "text-slate-500",
-    };
-  }
-
-  // 2. High-frequency route titles
-  const routeMap = {
-    "/admin": "Overview Dashboard",
-    "/admin/food": "Overview Dashboard",
-    "/admin/food/home": "Overview Dashboard",
-    "/admin/food/dashboard": "Overview Dashboard",
-    "/admin/food/orders": "Order Management",
-    "/admin/food/orders/all": "All Orders",
-    "/admin/food/orders/pending": "Pending Orders",
-    "/admin/food/orders/scheduled": "Scheduled Orders",
-    "/admin/food/orders/confirmed": "Confirmed Orders",
-    "/admin/food/orders/processing": "Processing Orders",
-    "/admin/food/orders/delivered": "Delivered Orders",
-    "/admin/food/orders/refunded": "Refunded Orders",
-    "/admin/food/orders/canceled": "Canceled Orders",
-    "/admin/food/restaurants": "Restaurants Directory",
-    "/admin/food/restaurants/add": "Add Restaurant",
-    "/admin/food/restaurants/joining-request": "Joining Requests",
-    "/admin/food/restaurants/commission": "Restaurant Commission",
-    "/admin/food/outlets": "Outlets",
-    "/admin/food/outlets/add": "Add Outlet",
-    "/admin/food/outlets/documents": "Outlet Documents",
-    "/admin/food/restaurants/document-reviews": "Restaurant Documents",
-    "/admin/food/restaurants/reviews": "Restaurant Reviews",
-    "/admin/food/foods": "Menu Items",
-    "/admin/food/food-approval": "Food Approval Requests",
-    "/admin/food/store-99": "Store 99",
-    "/admin/food/combos": "Combos",
-    "/admin/food/categories": "Food Categories",
-    "/admin/food/addons": "Menu Addons",
-    "/admin/food/campaigns": "Marketing Campaigns",
-    "/admin/food/coupons": "Coupon Codes",
-    "/admin/food/cashback": "Cashback Offers",
-    "/admin/food/banners": "Promotional Banners",
-    "/admin/food/customers": "Customer Management",
-    "/admin/food/support-tickets": "Support Tickets",
-    "/admin/food/deliveryman": "Delivery Fleet",
-    "/admin/food/delivery-partners/join-request": "Delivery Join Requests",
-    "/admin/food/fee-settings": "Fee & Charges Setup",
-    "/admin/food/zone-setup": "Zone & Area Setup",
-    "/admin/food/settings": "Food Portal Settings",
-    "/admin/food/profile": "Admin Profile",
-    "/admin/food/notifications": "Notifications Center",
-    "/admin/food/transaction-report": "Financial Reports",
-
-    // Master Routes
-    "/admin/master": "Master Overview",
-    "/admin/master/platform-settings": "Platform Configuration",
-    "/admin/master/tickets": "Universal Support Tickets",
-    "/admin/master/emergency": "Emergency SOS Center",
-    "/admin/master/reviews": "Universal Reviews",
-    "/admin/master/faqs": "Knowledge Base & FAQs",
-    "/admin/master/delivery-earnings": "Delivery Fleet Earnings",
-    "/admin/master/promotions": "Promotions & Ceilings",
-    "/admin/master/order-batching": "Order Batching Rules",
-    "/admin/master/zones": "Zones",
-    "/admin/master/enquiries": "Contact & Inquiries",
-    "/admin/master/safety": "Safety & Compliance",
-    "/admin/master/admins": "Sub-Admin Roles & Accounts",
-
-    // Taxi Routes
-    "/taxi/admin/dashboard": "Taxi Dashboard",
-    "/taxi/admin/drivers": "Driver Fleet",
-    "/taxi/admin/trips": "Trips & Rides",
-    "/taxi/admin/earnings": "Fleet Earnings",
-    "/taxi/admin/settings": "Taxi Settings",
-  };
-
-  const cleanPath = path.replace(/\/+$/, "");
-  let pageTitle = routeMap[cleanPath];
-
-  if (!pageTitle) {
-    const matchingKey = Object.keys(routeMap)
-      .filter((k) => cleanPath.startsWith(k))
-      .sort((a, b) => b.length - a.length)[0];
-
-    if (matchingKey) {
-      pageTitle = routeMap[matchingKey];
-    } else {
-      const lastSegment = cleanPath.split("/").filter(Boolean).pop() || "Dashboard";
-      pageTitle = lastSegment
-        .replace(/[-_]/g, " ")
-        .replace(/\b\w/g, (c) => c.toUpperCase());
-    }
-  }
-
-  return { module, pageTitle };
-}
-
 export default function AdminNavbar({ onMenuClick, isSidebarCollapsed = false }) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -222,13 +86,8 @@ export default function AdminNavbar({ onMenuClick, isSidebarCollapsed = false })
     unreadCount,
     clearAll: clearAllNotifications,
     dismissOne: dismissNotification,
-  } = useAdminNotifications();
+  } = useAdminNotifications({ delay: 1500 });
   const { status: pushStatus, enable: enablePush } = useAdminPush();
-
-  const { module, pageTitle } = useMemo(
-    () => getAdminRouteDetails(location.pathname),
-    [location.pathname]
-  );
 
   // Load business settings
   useEffect(() => {
@@ -449,7 +308,6 @@ export default function AdminNavbar({ onMenuClick, isSidebarCollapsed = false })
     return <Bell className="w-4 h-4 text-indigo-600" />;
   };
 
-  const ModuleIcon = module.icon;
 
   const adminInitials = useMemo(() => {
     if (!adminData?.name) return "AD";
@@ -482,39 +340,19 @@ export default function AdminNavbar({ onMenuClick, isSidebarCollapsed = false })
             </button>
 
             {/* Logo and company name */}
-            <button type="button" onClick={() => navigate("/admin/food")} className="flex min-w-0 items-center">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white sm:h-12 sm:w-12">
+            <button type="button" onClick={() => navigate("/admin/food")} aria-label={`${companyName} admin home`} className="flex min-w-0 items-center">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white sm:h-14 sm:w-14">
                 <img
                   src={companyLogoUrl}
                   alt={companyName}
-                  className="h-9 w-9 object-contain sm:h-10 sm:w-10"
+                  className="h-9 w-9 object-contain sm:h-13 sm:w-13"
                   onError={(e) => {
                     e.currentTarget.src = quickSpicyLogo;
                   }}
                 />
               </span>
-              <span className="ml-1 hidden max-w-40 truncate text-xl font-extrabold tracking-tight text-red-600 sm:block">
-                {companyName}
-              </span>
             </button>
 
-            {/* Desktop Context & Breadcrumb Navigation */}
-            <div className="hidden xl:flex items-center gap-2 min-w-0 border-l border-neutral-200 pl-3">
-              {/* Module Pill */}
-              <div
-                className={`inline-flex h-7 items-center gap-1.5 px-2.5 rounded-lg text-xs font-medium border shrink-0 ${module.badgeColor}`}
-              >
-                <ModuleIcon className={`w-3.5 h-3.5 ${module.iconColor}`} />
-                <span>{module.name}</span>
-              </div>
-
-              <ChevronRight className="w-3.5 h-3.5 text-slate-300 shrink-0" />
-
-              {/* Active Page Title */}
-              <h1 className="text-sm font-medium text-slate-900 truncate max-w-[220px] xl:max-w-xs">
-                {pageTitle}
-              </h1>
-            </div>
           </div>
 
           {/* Center Section: Spotlight Universal Search Pill */}
@@ -539,18 +377,6 @@ export default function AdminNavbar({ onMenuClick, isSidebarCollapsed = false })
 
           {/* Right Section: Status, Live Store, Notifications & Admin Menu */}
           <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-            {/* Quick Live App / Store Preview Link */}
-            <a
-              href="/food/user"
-              target="_blank"
-              rel="noopener noreferrer"
-              title="Open customer app in a new tab"
-              className="hidden md:inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-[13px] font-medium text-slate-700 hover:bg-slate-100 border border-slate-200 transition-colors duration-150"
-            >
-              <span>Customer app</span>
-              <ExternalLink className="w-3.5 h-3.5 text-slate-500" />
-            </a>
-
             {pushStatus === "prompt" && (
               <button
                 type="button"

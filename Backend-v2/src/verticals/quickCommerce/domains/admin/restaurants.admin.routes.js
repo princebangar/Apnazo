@@ -1,6 +1,7 @@
 import express from 'express';
 import mongoose from 'mongoose';
 import { z } from 'zod';
+import { statusCounts } from '../../../../platform/db/statusCounts.js';
 import { asyncHandler } from '../../../../platform/http/asyncHandler.js';
 import { ApiError } from '../../../../platform/errors/ApiError.js';
 import { need, zoneScope, zoneAllowed } from '../../../../core/identity/adminGuard.js';
@@ -248,13 +249,10 @@ export const createRestaurantsAdminRouter = () => {
         if (accepting !== undefined) filter.isAcceptingOrders = accepting;
         const scoped = typed(req, filter);
         // The whole picture, whatever the filter: how many are approved, waiting, rejected, and approved but switched off.
-        const [rows, total, approved, pending, rejected, offline] = await Promise.all([
+        const [rows, total, { approved, pending, rejected, offline }] = await Promise.all([
             QCSeller.find(scoped).select(SECRET_FIELDS).populate('zoneId', 'name zoneName').sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
             QCSeller.countDocuments(scoped),
-            QCSeller.countDocuments(typed(req, { status: 'approved' })),
-            QCSeller.countDocuments(typed(req, { status: 'pending' })),
-            QCSeller.countDocuments(typed(req, { status: 'rejected' })),
-            QCSeller.countDocuments(typed(req, { status: 'approved', isAcceptingOrders: false })),
+            statusCounts(QCSeller, typed(req, {})),
         ]);
         ok(res, { restaurants: rows.map((x) => present(x)), total, page, limit, meta: metaOf(total, page, limit), counts: { approved, pending, rejected, offline, all: approved + pending + rejected } });
     }));

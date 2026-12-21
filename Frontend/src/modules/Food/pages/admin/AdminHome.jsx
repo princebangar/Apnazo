@@ -165,7 +165,7 @@ export default function AdminHome() {
 
   return (
     <div className="px-4 pb-10 lg:px-6 pt-4">
-      <div className="relative overflow-hidden rounded-3xl border border-neutral-200 bg-white shadow-[0_30px_120px_-60px_rgba(0,0,0,0.28)]">
+      <div className="relative overflow-hidden rounded-xl border border-neutral-200 bg-white">
         {isLoading && (
           <div className="absolute inset-0 z-20 flex items-center justify-center bg-white/70 backdrop-blur-sm">
             <div className="flex items-center gap-3 rounded-full bg-white px-4 py-2 text-sm text-neutral-700 ring-1 ring-neutral-200">
@@ -175,11 +175,10 @@ export default function AdminHome() {
           </div>
         )}
 
-        <div className="flex flex-col gap-4 border-b border-neutral-200 bg-linear-to-br from-white via-neutral-50 to-neutral-100 px-6 py-5 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-col gap-4 border-b border-neutral-200 px-6 py-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-4">
             <div>
-              <p className="text-xs uppercase tracking-[0.2em] text-neutral-500">Admin Overview</p>
-              <h1 className="text-2xl font-semibold text-neutral-900">Operations Command</h1>
+              <h1 className="text-2xl font-semibold text-neutral-900">Dashboard</h1>
             </div>
 
           </div>
@@ -218,8 +217,7 @@ export default function AdminHome() {
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-semibold tracking-wide uppercase text-neutral-500">Financial Overview</h3>
-                <p className="text-xs text-neutral-400">Revenue, commissions, fees and total platform earnings</p>
+                <h3 className="text-base font-semibold text-neutral-900">Money</h3>
               </div>
             </div>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -229,7 +227,6 @@ export default function AdminHome() {
                 value={formatCurrency(revenueTotal)}
                 helper={`${periodLabel} transaction volume`}
                 icon={<ShoppingBag className="h-5 w-5 text-emerald-600" />}
-                accent="bg-emerald-200/40"
                 path="/admin/food/transaction-report"
               />
               {/* 2. Commission earned */}
@@ -238,7 +235,6 @@ export default function AdminHome() {
                 value={formatCurrency(commissionTotal)}
                 helper={`${periodLabel} restaurant cut`}
                 icon={<ArrowUpRight className="h-5 w-5 text-indigo-600" />}
-                accent="bg-indigo-200/40"
                 path={verticalAdminPath("/admin/food/restaurants/commission")}
               />
               {/* 3. Delivery fee (from users) */}
@@ -247,7 +243,6 @@ export default function AdminHome() {
                 value={formatCurrency(deliveryFeeTotal)}
                 helper={`Customer paid delivery: ${periodLabel}`}
                 icon={<Truck className="h-5 w-5 text-blue-600" />}
-                accent="bg-blue-200/40"
                 path="/admin/food/transaction-report"
               />
               {/* 4. Platform fee */}
@@ -256,7 +251,6 @@ export default function AdminHome() {
                 value={formatCurrency(platformFeeTotal)}
                 helper={`Platform service fees: ${periodLabel}`}
                 icon={<CreditCard className="h-5 w-5 text-purple-600" />}
-                accent="bg-purple-200/40"
                 path="/admin/food/fee-settings"
               />
               {/* 5. GST */}
@@ -265,7 +259,6 @@ export default function AdminHome() {
                 value={formatCurrency(gstTotal)}
                 helper={`Total tax collected: ${periodLabel}`}
                 icon={<Receipt className="h-5 w-5 text-orange-600" />}
-                accent="bg-orange-200/40"
                 path="/admin/food/tax-report"
               />
               <MetricCard
@@ -273,7 +266,6 @@ export default function AdminHome() {
                 value={formatCurrency(deliveryProfit)}
                 helper={`Delivery fee after payouts: ${periodLabel}`}
                 icon={<Truck className="h-5 w-5 text-cyan-600" />}
-                accent="bg-cyan-200/40"
                 path="/admin/food/transaction-report"
               />
               {/* 6. Platform Total */}
@@ -282,7 +274,6 @@ export default function AdminHome() {
                 value={formatCurrency(totalAdminEarnings, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 helper={totalRevenueHelper}
                 icon={<DollarSign className="h-5 w-5 text-emerald-600" />}
-                accent="bg-emerald-200/50 border border-emerald-300/50"
                 path="/admin/food/transaction-report"
               />
             </div>
@@ -292,8 +283,7 @@ export default function AdminHome() {
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-semibold tracking-wide uppercase text-neutral-500">Platform & Operations</h3>
-                <p className="text-xs text-neutral-400">Order pipelines, partners, catalog, and customers</p>
+                <h3 className="text-base font-semibold text-neutral-900">Orders and partners</h3>
               </div>
             </div>
             <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
@@ -302,7 +292,6 @@ export default function AdminHome() {
                 value={ordersTotal.toLocaleString("en-IN")}
                 helper="Every order in this period"
                 icon={<Activity className="h-5 w-5 text-amber-600" />}
-                accent="bg-amber-200/40"
                 path="/admin/food/orders/all"
               />
               <MetricCard
@@ -310,7 +299,6 @@ export default function AdminHome() {
                 value={pendingOrders.toLocaleString("en-IN")}
                 helper="Awaiting restaurant acceptance"
                 icon={<Clock className="h-5 w-5 text-red-600" />}
-                accent="bg-red-200/40"
                 path="/admin/food/orders/pending"
               />
               <MetricCard
@@ -318,7 +306,6 @@ export default function AdminHome() {
                 value={completedOrders.toLocaleString("en-IN")}
                 helper="Successfully delivered"
                 icon={<CheckCircle className="h-5 w-5 text-emerald-600" />}
-                accent="bg-emerald-200/40"
                 path="/admin/food/orders/delivered"
               />
               <MetricCard
@@ -326,7 +313,6 @@ export default function AdminHome() {
                 value={totalRestaurants.toLocaleString("en-IN")}
                 helper="Approved restaurants"
                 icon={<Store className="h-5 w-5 text-blue-600" />}
-                accent="bg-blue-200/40"
                 path={verticalAdminPath("/admin/food/restaurants")}
               />
               <MetricCard
@@ -334,7 +320,6 @@ export default function AdminHome() {
                 value={pendingRestaurantRequests.toLocaleString("en-IN")}
                 helper="Awaiting approval"
                 icon={<UserCheck className="h-5 w-5 text-orange-600" />}
-                accent="bg-orange-200/40"
                 path={verticalAdminPath("/admin/food/restaurants/joining-request")}
               />
               <MetricCard
@@ -342,7 +327,6 @@ export default function AdminHome() {
                 value={totalDeliveryBoys.toLocaleString("en-IN")}
                 helper="Approved delivery partners"
                 icon={<Truck className="h-5 w-5 text-indigo-600" />}
-                accent="bg-indigo-200/40"
                 path="/admin/food/delivery-partners"
               />
               <MetricCard
@@ -350,7 +334,6 @@ export default function AdminHome() {
                 value={pendingDeliveryBoyRequests.toLocaleString("en-IN")}
                 helper="Awaiting verification"
                 icon={<Clock className="h-5 w-5 text-yellow-600" />}
-                accent="bg-yellow-200/40"
                 path="/admin/food/delivery-partners/join-request"
               />
               <MetricCard
@@ -358,7 +341,6 @@ export default function AdminHome() {
                 value={totalFoods.toLocaleString("en-IN")}
                 helper="Approved menu items"
                 icon={<Package className="h-5 w-5 text-purple-600" />}
-                accent="bg-purple-200/40"
                 path="/admin/food/foods"
               />
               <MetricCard
@@ -366,7 +348,6 @@ export default function AdminHome() {
                 value={totalAddons.toLocaleString("en-IN")}
                 helper="Approved addon items"
                 icon={<Plus className="h-5 w-5 text-pink-600" />}
-                accent="bg-pink-200/40"
                 path="/admin/food/addons"
               />
               <MetricCard
@@ -374,7 +355,6 @@ export default function AdminHome() {
                 value={totalCustomers.toLocaleString("en-IN")}
                 helper="Registered users"
                 icon={<UserCircle className="h-5 w-5 text-cyan-600" />}
-                accent="bg-cyan-200/40"
                 path="/admin/food/customers"
               />
             </div>
@@ -646,30 +626,20 @@ export default function AdminHome() {
   )
 }
 
-function MetricCard({ title, value, helper, icon, accent, path }) {
+function MetricCard({ title, value, helper, icon, path }) {
   const navigate = useNavigate()
   return (
-    <Card
-      className="group relative overflow-hidden border-neutral-200 bg-white p-0 cursor-pointer transition-all duration-300 hover:shadow-xl hover:-translate-y-1 active:scale-[0.98]"
+    <button
+      type="button"
       onClick={() => path && navigate(path)}
+      className="flex min-w-0 items-start justify-between gap-3 rounded-xl border border-neutral-200 bg-white p-4 text-left transition-colors hover:border-neutral-300 hover:bg-neutral-50"
     >
-      <CardContent className="relative flex flex-col gap-2 px-4 pb-4 pt-4 h-full">
-        <div className={`absolute inset-0 opacity-40 transition-opacity duration-300 group-hover:opacity-60 ${accent}`} />
-        <div className="relative flex items-center justify-between z-10">
-          <div className="flex-1 min-w-0 mr-2">
-            <p className="text-[10px] uppercase tracking-[0.18em] text-neutral-500 font-bold mb-1 truncate">{title}</p>
-            <p className="text-xl font-bold text-neutral-900 leading-tight mb-1">{value}</p>
-            <p className="text-[10px] text-neutral-500 font-medium line-clamp-1">{helper}</p>
-          </div>
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/90 ring-1 ring-neutral-200 shadow-sm transition-all duration-300 group-hover:scale-110 group-hover:rotate-6 group-hover:shadow-md">
-            {icon}
-          </div>
-        </div>
-        <div className="absolute bottom-2 right-2 opacity-0 transform translate-x-2 transition-all duration-300 group-hover:opacity-100 group-hover:translate-x-0">
-          <ArrowUpRight className="h-3 w-3 text-neutral-400" />
-        </div>
-      </CardContent>
-    </Card>
+      <span className="min-w-0">
+        <span className="block text-[13px] leading-snug text-neutral-600">{title}</span>
+        <span className="mt-1.5 block text-2xl font-semibold leading-tight tabular-nums text-neutral-900">{value}</span>
+        <span className="mt-1 line-clamp-2 block text-xs text-neutral-500">{helper}</span>
+      </span>
+      <span className="shrink-0 pt-0.5">{icon}</span>
+    </button>
   )
 }
-

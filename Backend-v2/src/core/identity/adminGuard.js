@@ -3,19 +3,26 @@ import jwt from 'jsonwebtoken';
 import { ApiError } from '../../platform/errors/ApiError.js';
 import { AdminAccount } from './admin.model.js';
 import { can, isSuperLevel } from './permissions.js';
+import { ttlMemo } from '../../platform/cache/ttlMemo.js';
+import { onAdminAccountWrite } from './admin.model.js';
 
 /**
  * Admin authorisation, on top of the token check (`auth.authenticate` + `requireRoles(ADMIN)`).
  *
- * A valid token only proves who the caller WAS. `loadAdmin` re-reads the account on every request, so an admin who
+ * A valid token only proves who the caller WAS. `loadAdmin` checks the account itself on every request, so an admin who
  * was deactivated, demoted or had their password changed loses access at once, not when the token expires.
+ * One screen makes several calls at the same moment, so the account just read is kept for 10 s and forgotten as soon as
+ * this process writes any admin account; only another server process can be up to 10 s behind.
  * `need(resource, action)` then checks the permission, and `zoneFilter` narrows a zone-limited sub-admin.
  */
+const accountOf = ttlMemo(10_000, (id) => AdminAccount.findById(id).lean());
+onAdminAccountWrite(() => accountOf.clear?.());
+
 export const loadAdmin = async (req, _res, next) => {
     try {
         const id = req.user?.userId;
         if (!id || !mongoose.Types.ObjectId.isValid(id)) throw ApiError.unauthorized('Invalid token');
-        const a = await AdminAccount.findById(id).lean();
+        const a = await accountOf(String(id));
         if (!a) throw ApiError.unauthorized('Account not found');
         if (a.isActive === false) throw ApiError.forbidden('This admin account is deactivated');
         // The token was already verified by auth.authenticate; this only reads when it was issued. `<=`: JWT times are whole seconds, so a token

@@ -1,45 +1,45 @@
-import { Settings } from "lucide-react"
+import { Globe, Pill, ShoppingBasket, Truck, UtensilsCrossed, Wrench } from "lucide-react"
 import { cn } from "@food/utils/utils"
 
-const COLOR = { food: "bg-orange-500", quick: "bg-green-500", taxi: "bg-red-500", services: "bg-violet-500", medical: "bg-sky-500" }
+const ICON = { food: UtensilsCrossed, quick: ShoppingBasket, taxi: Truck, services: Wrench, medical: Pill }
 const ORDER = ["food", "quick", "taxi", "services", "medical"]
 
 /**
- * The module switcher at the top of every admin sidebar: one row of small tabs, the open module in its own colour,
- * and Global (the Master panel) below. Which tabs exist, and where they go, is decided by each sidebar.
+ * The module switcher at the top of every admin sidebar: one row of tabs with the open module in white, and Global
+ * (the Master panel) below. Which tabs exist, and where they go, is decided by each sidebar.
  */
 export default function AdminModuleTabs({ modules, master }) {
   const tabs = ORDER.map((key) => modules.find((m) => m && m.key === key)).filter(Boolean)
+  const crowded = tabs.length > 3
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       {tabs.length > 0 && (
-        <div
-          role="tablist"
-          aria-label="Switch admin module"
-          className="grid gap-0.5 rounded-lg border border-[#262626] bg-[#111111] p-0.5"
-          style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}
-        >
-          {tabs.map((tab) => (
-            <button
-              key={tab.key}
-              type="button"
-              role="tab"
-              aria-selected={Boolean(tab.active)}
-              disabled={tab.disabled}
-              title={tab.disabled ? `${tab.label} is not available yet` : tab.label}
-              onClick={tab.onClick}
-              className={cn(
-                "h-5 min-w-0 truncate rounded px-0.5 text-[8px] font-bold uppercase leading-none tracking-wide",
-                tab.disabled
-                  ? "cursor-not-allowed text-neutral-600"
-                  : tab.active
-                    ? cn("text-white shadow-[0_3px_8px_rgba(0,0,0,0.25)]", COLOR[tab.key])
-                    : "text-gray-300 hover:bg-white/10 hover:text-white"
-              )}
-            >
-              {tab.label}
-            </button>
-          ))}
+        <div role="tablist" aria-label="Switch admin module" className="flex rounded-xl border border-white/5 bg-neutral-800/50 p-1">
+          {tabs.map((tab) => {
+            const Icon = ICON[tab.key]
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                role="tab"
+                aria-selected={Boolean(tab.active)}
+                disabled={tab.disabled}
+                title={tab.disabled ? `${tab.label} is not available yet` : tab.label}
+                onClick={tab.onClick}
+                className={cn(
+                  "flex h-9 min-w-0 flex-1 items-center justify-center gap-2 rounded-lg px-1 text-[13px] font-semibold",
+                  tab.disabled
+                    ? "cursor-not-allowed text-neutral-600"
+                    : tab.active
+                      ? "bg-white text-black"
+                      : "text-neutral-400 hover:bg-white/5 hover:text-neutral-100"
+                )}
+              >
+                {!crowded && <Icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />}
+                <span className="truncate">{tab.label}</span>
+              </button>
+            )
+          })}
         </div>
       )}
       {master && (
@@ -48,14 +48,12 @@ export default function AdminModuleTabs({ modules, master }) {
           onClick={master.onClick}
           aria-current={master.active ? "page" : undefined}
           className={cn(
-            "flex h-6 w-full items-center justify-center gap-1.5 rounded-md border px-2 text-[10px] font-bold uppercase tracking-wide",
-            master.active
-              ? "border-red-600 bg-red-600 text-white shadow-[0_3px_8px_rgba(0,0,0,0.25)]"
-              : "border-red-600/50 text-red-400 hover:bg-red-600/15 hover:text-red-300"
+            "flex h-9 w-full items-center justify-center gap-2 rounded-lg border text-[13px] font-semibold",
+            master.active ? "border-white bg-white text-black" : "border-white/10 bg-neutral-800/40 text-neutral-300 hover:bg-white/5 hover:text-white"
           )}
         >
-          <Settings className="h-3 w-3 shrink-0" />
-          <span>Global</span>
+          <Globe aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+          Global
         </button>
       )}
     </div>

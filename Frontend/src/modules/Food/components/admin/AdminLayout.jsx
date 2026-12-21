@@ -16,9 +16,9 @@ const debugError = (...args) => {}
  */
 function RouteLoadingBar() {
   return (
-    <div role="progressbar" aria-label="Loading page" className="relative h-0.5 w-full overflow-hidden bg-indigo-100">
+    <div role="progressbar" aria-label="Loading page" className="relative h-0.5 w-full overflow-hidden bg-neutral-200">
       <style>{`@keyframes admin-route-bar{0%{left:-35%}100%{left:100%}}`}</style>
-      <div className="absolute inset-y-0 w-1/3 rounded-full bg-indigo-600" style={{ animation: "admin-route-bar 1s ease-in-out infinite" }} />
+      <div className="absolute inset-y-0 w-1/3 rounded-full bg-neutral-900" style={{ animation: "admin-route-bar 1s ease-in-out infinite" }} />
     </div>
   )
 }

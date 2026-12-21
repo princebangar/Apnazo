@@ -161,16 +161,16 @@ export default function MasterSafety() {
       }
       hero={
         criticalOpen > 0 ? (
-          <div role="alert" className="flex flex-wrap items-center gap-3 rounded-2xl bg-black/20 p-3.5 ring-1 ring-white/25 backdrop-blur-sm">
-            <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-red-600 shadow-lg">
+          <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border border-red-200 bg-red-50 p-3.5">
+            <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-red-600 text-white">
               <ShieldAlert className="h-5 w-5" />
-              <span className="absolute -right-1 -top-1 h-3 w-3 animate-ping rounded-full bg-white" />
+              <span className="absolute -right-1 -top-1 h-3 w-3 animate-ping rounded-full bg-red-400" />
             </span>
-            <p className="min-w-0 flex-1 text-sm text-white">
+            <p className="min-w-0 flex-1 text-sm text-red-900">
               <span className="font-bold">
                 {criticalOpen} critical report{criticalOpen === 1 ? " is" : "s are"} still open.
               </span>{" "}
-              <span className="text-white/80">Someone may be in danger. Handle these first.</span>
+              <span className="text-red-800">Someone may be in danger. Handle these first.</span>
             </p>
             <HeroButton
               variant="solid"

@@ -453,8 +453,45 @@ apiClient.interceptors.request.use(
   (err) => Promise.reject(err)
 );
 
+/**
+ * Admin lists: two identical reads made at the same time (two parts of a page, or a page mounting twice) share one
+ * request. Nothing is kept once it has arrived, so every later read is fresh.
+ */
+const adminReads = new Map();
+const plainGet = apiClient.get.bind(apiClient);
+apiClient.get = (url, config = {}) => {
+  if (config.contextModule !== "admin" || config.signal || config.responseType || typeof window === "undefined") return plainGet(url, config);
+  const key = JSON.stringify([window.location.pathname.split("/").slice(0, 3).join("/"), url, config.params ?? null, config.headers ?? null]);
+  const running = adminReads.get(key);
+  if (running) return running;
+  const read = plainGet(url, config).finally(() => adminReads.delete(key));
+  adminReads.set(key, read);
+  return read;
+};
+
+/**
+ * An admin saved something: tell the panel once the burst is over, so the sidebar counts (and, for a decision on a
+ * request, the bell) follow at once instead of at their next timed refresh.
+ */
+let adminChangeTimer = null;
+let adminDecision = false;
+const announceAdminChange = (config) => {
+  if (typeof window === "undefined" || config?.contextModule !== "admin") return;
+  if (!/^(post|put|patch|delete)$/i.test(config.method || "") || /\/auth\/|fcm-token/.test(String(config.url || ""))) return;
+  adminDecision ||= /approv|reject|review|join|ticket|status|withdraw/i.test(String(config.url || ""));
+  clearTimeout(adminChangeTimer);
+  adminChangeTimer = setTimeout(() => {
+    window.dispatchEvent(new Event("adminDataChanged"));
+    if (adminDecision) window.dispatchEvent(new Event("adminNotificationsUpdated"));
+    adminDecision = false;
+  }, 150);
+};
+
 apiClient.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    announceAdminChange(response?.config);
+    return response;
+  },
   async (err) => {
     const original = err?.config;
     if (err?.response?.status === 429) {

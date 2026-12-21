@@ -41,6 +41,12 @@ const adminSchema = new mongoose.Schema(
 );
 adminSchema.index({ email: 1 }, { unique: true });
 
+// Told after any write to an admin account, so a copy kept in memory (adminGuard.js) is never older than the last change.
+const writeListeners = new Set();
+export const onAdminAccountWrite = (fn) => { writeListeners.add(fn); };
+const announceWrite = () => { for (const fn of writeListeners) fn(); };
+adminSchema.post(['save', 'updateOne', 'updateMany', 'findOneAndUpdate', 'findOneAndReplace', 'findOneAndDelete', 'deleteOne', 'deleteMany', 'insertMany'], announceWrite);
+
 export const AdminAccount = mongoose.models.AdminAccount || mongoose.model('AdminAccount', adminSchema);
 
 /** The shape the panel receives: everything except secrets. */
