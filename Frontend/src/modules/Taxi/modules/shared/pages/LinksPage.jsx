@@ -17,7 +17,7 @@ const LinksPage = () => {
     },
     {
       id: 'driver',
-      title: 'Apnazo Driver',
+      title: 'Apnazo Rider',
       subtitle: 'Drive and earn with Apnazo.',
       description: 'Join our fleet of professional drivers. Flexible hours, great earnings, and a supportive community.',
       url: 'https://play.google.com/store/apps/details?id=com.superapp.driver',

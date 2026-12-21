@@ -84,7 +84,7 @@ android {
     namespace "com.superapp.delivery"
     defaultConfig {
         // Must match the Android app registered in Firebase (google-services.json).
-        applicationId "in.aodo.driver"
+        applicationId "com.apnazo.rider"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
@@ -97,12 +97,12 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
-        if (project.hasProperty('AODO_DRIVER_UPLOAD_STORE_FILE')) {
+        if (project.hasProperty('APNAZO_RIDER_UPLOAD_STORE_FILE')) {
             release {
-                storeFile file(AODO_DRIVER_UPLOAD_STORE_FILE)
-                storePassword AODO_DRIVER_UPLOAD_STORE_PASSWORD
-                keyAlias AODO_DRIVER_UPLOAD_KEY_ALIAS
-                keyPassword AODO_DRIVER_UPLOAD_KEY_PASSWORD
+                storeFile file(APNAZO_RIDER_UPLOAD_STORE_FILE)
+                storePassword APNAZO_RIDER_UPLOAD_STORE_PASSWORD
+                keyAlias APNAZO_RIDER_UPLOAD_KEY_ALIAS
+                keyPassword APNAZO_RIDER_UPLOAD_KEY_PASSWORD
             }
         }
     }
@@ -112,7 +112,7 @@ android {
         }
         release {
             // Apnazo upload key from ~/.gradle/gradle.properties; falls back to debug when absent.
-            signingConfig project.hasProperty('AODO_DRIVER_UPLOAD_STORE_FILE') ? signingConfigs.release : signingConfigs.debug
+            signingConfig project.hasProperty('APNAZO_RIDER_UPLOAD_STORE_FILE') ? signingConfigs.release : signingConfigs.debug
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
         }

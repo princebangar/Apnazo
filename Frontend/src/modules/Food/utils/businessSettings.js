@@ -46,6 +46,8 @@ const shapeSettings = (settings) => ({
   companyName: normalizeCompanyName(settings.companyName),
   logo: asImage(settings.logo),
   favicon: asImage(settings.favicon),
+  restaurantLogo: asImage(settings.restaurantLogo),
+  deliveryPartnerLogo: asImage(settings.deliveryPartnerLogo),
 });
 
 // Initialize from localStorage immediately so it's available for components on mount

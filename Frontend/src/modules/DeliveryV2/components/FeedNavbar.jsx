@@ -6,7 +6,7 @@ import { HelpCircle, ArrowRight, Phone, Ambulance, AlertTriangle, Shield, Shield
 import { toast } from "sonner";
 import { deliveryAPI } from "@food/api";
 import { useCompanyName } from "@food/hooks/useCompanyName";
-import { getCachedSettings, loadBusinessSettings } from "@food/utils/businessSettings";
+import { loadBusinessSettings, getDeliveryPartnerLogo } from "@food/utils/businessSettings";
 const debugLog = (...args) => { }
 const debugWarn = (...args) => { }
 const debugError = (...args) => { }
@@ -66,23 +66,13 @@ export default function FeedNavbar({ className = "" }) {
   // Load logo for branding
   useEffect(() => {
     const loadLogo = async () => {
-      const cached = getCachedSettings()
-      if (cached?.logo?.url) {
-        setLogoUrl(cached.logo.url)
-      } else {
-        const settings = await loadBusinessSettings()
-        if (settings?.logo?.url) {
-          setLogoUrl(settings.logo.url)
-        }
-      }
+      if (!getDeliveryPartnerLogo()) await loadBusinessSettings()
+      setLogoUrl(getDeliveryPartnerLogo() || null)
     }
     loadLogo()
 
     const handleSettingsUpdate = () => {
-      const cached = getCachedSettings()
-      if (cached?.logo?.url) {
-        setLogoUrl(cached.logo.url)
-      }
+      setLogoUrl(getDeliveryPartnerLogo() || null)
     }
     window.addEventListener('businessSettingsUpdated', handleSettingsUpdate)
     return () => window.removeEventListener('businessSettingsUpdated', handleSettingsUpdate)

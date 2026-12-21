@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect } from "react"
 import { Link, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom"
 import { useFeatureFlags } from "@/config/featureFlags"
-import { CircleHelp, Loader2, Package } from "lucide-react"
+import { CircleHelp, Loader2 } from "lucide-react"
 
 const ChoosePartner = lazy(() => import("./pages/ChoosePartner"))
 const PartnerLogin = lazy(() => import("./pages/PartnerLogin"))
@@ -59,16 +59,14 @@ export default function PartnerApp() {
       <header className="relative border-b border-slate-200/70 bg-white/90 backdrop-blur">
         <div className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-4 px-4">
           <Link to="/partner" className="flex items-center gap-2.5">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-emerald-600 text-white shadow-sm">
-              <Package className="h-5 w-5" />
-            </span>
+            <img src="/apnazo-partner-logo.png" alt="" className="h-14 w-14 object-contain" />
             <span className="whitespace-nowrap text-lg font-bold tracking-tight sm:text-xl">
               Apnazo <span className="font-semibold text-emerald-600">Partner</span>
             </span>
           </Link>
           <nav className="flex items-center gap-3 md:gap-5">
             <Link to="/" className="hidden text-sm text-slate-500 hover:text-slate-800 md:inline">
-              quickdropsindia.com
+              Apnazo home
             </Link>
             <Link
               to="/support"

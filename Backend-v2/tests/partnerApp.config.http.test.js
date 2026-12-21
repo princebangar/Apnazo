@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { startTestDb } from './helpers/testDb.js';
 import { startPartnerApp } from './helpers/partnerHarness.js';
 import { PlatformProfile } from '../src/core/settings/platformProfile.model.js';
+import { CmsPage } from '../src/core/content/cms.models.js';
 
 describe('partner app: public config before sign-in', () => {
     let db; let app;
@@ -45,6 +46,18 @@ describe('partner app: public config before sign-in', () => {
         assert.match(t.text, /Terms\nBe fair & honest\./);
         assert.doesNotMatch(t.text, /</);
         assert.equal((await app.call('GET', '/partner-app/legal/nope')).status, 404);
+    });
+
+    test('the partner and rider apps get their own terms and privacy, and the shared text when theirs is not written', async () => {
+        await PlatformProfile.create({ _id: 'platform', legal: { terms: '<p>Customer terms</p>', privacy: '<p>Customer privacy</p>' } });
+        await CmsPage.create({ key: 'terms_restaurant', content: '<p>Partner terms</p>' });
+        const text = async (path) => (await app.call('GET', `/partner-app/legal/${path}`)).body.data.text;
+        assert.equal(await text('terms?role=restaurant'), 'Partner terms');
+        assert.equal(await text('terms?role=delivery'), 'Customer terms');
+        assert.equal(await text('privacy?role=restaurant'), 'Customer privacy');
+        assert.equal(await text('terms?role=nope'), 'Customer terms');
+        assert.equal(await text('terms'), 'Customer terms');
+        await CmsPage.deleteMany({});
     });
 
     test('every policy page the admin can write is listed and served: refund, cancellation and shipping too, each with its own title', async () => {

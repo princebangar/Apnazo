@@ -84,7 +84,7 @@ android {
     namespace "com.superapp.restaurant"
     defaultConfig {
         // Must match the Android app registered in Firebase (google-services.json).
-        applicationId "in.aodo.partner"
+        applicationId "com.apnazo.partner"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
@@ -97,12 +97,12 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
-        if (project.hasProperty('AODO_PARTNER_UPLOAD_STORE_FILE')) {
+        if (project.hasProperty('APNAZO_PARTNER_UPLOAD_STORE_FILE')) {
             release {
-                storeFile file(AODO_PARTNER_UPLOAD_STORE_FILE)
-                storePassword AODO_PARTNER_UPLOAD_STORE_PASSWORD
-                keyAlias AODO_PARTNER_UPLOAD_KEY_ALIAS
-                keyPassword AODO_PARTNER_UPLOAD_KEY_PASSWORD
+                storeFile file(APNAZO_PARTNER_UPLOAD_STORE_FILE)
+                storePassword APNAZO_PARTNER_UPLOAD_STORE_PASSWORD
+                keyAlias APNAZO_PARTNER_UPLOAD_KEY_ALIAS
+                keyPassword APNAZO_PARTNER_UPLOAD_KEY_PASSWORD
             }
         }
     }
@@ -112,7 +112,7 @@ android {
         }
         release {
             // Apnazo upload key from ~/.gradle/gradle.properties; falls back to debug when absent.
-            signingConfig project.hasProperty('AODO_PARTNER_UPLOAD_STORE_FILE') ? signingConfigs.release : signingConfigs.debug
+            signingConfig project.hasProperty('APNAZO_PARTNER_UPLOAD_STORE_FILE') ? signingConfigs.release : signingConfigs.debug
             minifyEnabled enableProguardInReleaseBuilds
             shrinkResources enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"

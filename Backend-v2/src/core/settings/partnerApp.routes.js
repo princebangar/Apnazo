@@ -5,6 +5,7 @@ import { ApiError } from '../../platform/errors/ApiError.js';
 import { PlatformProfile } from './platformProfile.model.js';
 import { mapSettings } from './mapSettings.js';
 import { getFeatureFlags } from './featureFlags.js';
+import { CmsPage } from '../content/cms.models.js';
 
 /**
  * What the partner app (restaurant / grocery) asks for before anyone has signed in. No token, small, cacheable.
@@ -12,6 +13,7 @@ import { getFeatureFlags } from './featureFlags.js';
  *   GET /v1/partner-app/config        { features: { food, taxi, qc, services }, loginImageUrl, verifyImageUrl, welcomeImageUrl, primaryColor, headerColorFrom, headerColorTo, tagline, promo: { title, subtitle, button, imageUrl }, brandName, sounds: { orderUrl, rideUrl }, mapsApiKey, legal: { terms, privacy, refund, cancellation, shipping } }
  *   GET /v1/partner-app/delivery-config   { features: { food, taxi, qc, services }, loginImageUrl, verifyImageUrl, welcomeImageUrl, primaryColor, headerColorFrom, headerColorTo, tagline, requestSoundUrl, mapsApiKey, welcomeTitle, welcomeSubtitle, welcomePerks[], brandName, legal }   (the delivery partner app)
  *   GET /v1/partner-app/legal/:kind   { kind, title, text }     kind: terms | privacy | refund | cancellation | shipping
+ *       ?role=restaurant | delivery   the terms / privacy written for that app (CMS pages terms_restaurant, privacy_delivery ...), if there are any
  *
  * `legal` in the config says which of the admin's policy pages have text, so the app lists only those.
  *
@@ -20,6 +22,7 @@ import { getFeatureFlags } from './featureFlags.js';
  */
 const COLOR = /^#[0-9a-fA-F]{6}$/;
 const LEGAL = { terms: 'Terms & Conditions', privacy: 'Privacy Policy', refund: 'Refund Policy', cancellation: 'Cancellation Policy', shipping: 'Shipping Policy' };
+const ROLES = ['restaurant', 'delivery'];
 const toText = (html) => String(html || '')
     .replace(/<\s*(br|\/p|\/div|\/h[1-6]|\/li)\s*\/?>/gi, '\n')
     .replace(/<[^>]*>/g, '')
@@ -89,9 +92,11 @@ export const createPartnerAppRouter = () => {
     r.get('/legal/:kind', asyncHandler(async (req, res) => {
         const kind = String(req.params.kind || '').toLowerCase();
         if (!LEGAL[kind]) throw ApiError.notFound('Unknown page');
-        const d = (await load()) || {};
+        const role = ROLES.includes(req.query.role) && ['terms', 'privacy'].includes(kind) ? req.query.role : '';
+        const own = role ? toText((await CmsPage.findOne({ key: `${kind}_${role}` }).select('content').lean())?.content) : '';
+        const text = own || toText(((await load()) || {}).legal?.[kind]);
         res.setHeader('Cache-Control', 'public, max-age=60');
-        sendResponse(res, 200, LEGAL[kind], { kind, title: LEGAL[kind], text: toText(d.legal?.[kind]) });
+        sendResponse(res, 200, LEGAL[kind], { kind, title: LEGAL[kind], text });
     }));
 
     return r;

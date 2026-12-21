@@ -19,7 +19,7 @@ import { createAppVaultRouter } from '../appVault/routes.js';
 import { createImageStorageRouter } from '../files/imageStorage.routes.js';
 
 /**
- * The developer panel (aodo.in/developer). Separate from the admin panel: its own sign-in and its own token role
+ * The developer panel (apnazo.com/developer). Separate from the admin panel: its own sign-in and its own token role
  * (DEVELOPER), so an admin token is refused here and a developer token is refused on every admin route.
  *
  *   POST  /developer/auth/login          email + password of an admin account with isDeveloper

@@ -21,7 +21,7 @@ const adminSchema = new mongoose.Schema(
         permissions: { type: [String], default: [] },
         foodZoneIds: { type: [mongoose.Schema.Types.ObjectId], default: [] },
         isActive: { type: Boolean, default: true, index: true },
-        // May sign in to the developer panel (aodo.in/developer). Set only by scripts/setDeveloperAdmin.js, never through the API.
+        // May sign in to the developer panel (apnazo.com/developer). Set only by scripts/setDeveloperAdmin.js, never through the API.
         isDeveloper: { type: Boolean, default: false },
         createdBy: { type: mongoose.Schema.Types.ObjectId, default: null },
         lastLoginAt: { type: Date, default: null },

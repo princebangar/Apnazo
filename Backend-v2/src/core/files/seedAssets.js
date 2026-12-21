@@ -20,7 +20,7 @@ export const SEED_ROOT = fileURLToPath(new URL('../../../seed-assets', import.me
 
 export const SEED_FOLDERS = [
     'showcase', // home banners and explore icons
-    'menu', 'dishes', 'restaurant-menu', 'item-brands', // food catalog
+    'menu', 'dishes', 'restaurant-menu', 'restaurant/menu', 'item-brands', // food catalog
     'qc/products', 'qc/stores', // grocery catalog
     'sv', // services catalog
     'platform', // app backdrops, partner app art, alert sounds

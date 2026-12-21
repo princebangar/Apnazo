@@ -18,9 +18,9 @@ import { encrypt, decrypt, hasEncryptionKey } from '../envSettings/encryption.js
  * deleted. The audit log records which values changed, never the values.
  */
 export const APPS = [
-    { id: 'user', name: 'User app', packageName: 'in.aodo.user', keystore: 'aodo-user-upload.jks', prefix: 'AODO_USER' },
-    { id: 'driver', name: 'Driver app', packageName: 'in.aodo.driver', keystore: 'aodo-driver-upload.jks', prefix: 'AODO_DRIVER' },
-    { id: 'partner', name: 'Partner app', packageName: 'in.aodo.partner', keystore: 'aodo-partner-upload.jks', prefix: 'AODO_PARTNER' },
+    { id: 'user', name: 'User app', packageName: 'com.apnazo.user', keystore: 'apnazo-user-upload.jks', prefix: 'APNAZO_USER' },
+    { id: 'driver', name: 'Driver app', packageName: 'com.apnazo.rider', keystore: 'apnazo-rider-upload.jks', prefix: 'APNAZO_RIDER' },
+    { id: 'partner', name: 'Partner app', packageName: 'com.apnazo.partner', keystore: 'apnazo-partner-upload.jks', prefix: 'APNAZO_PARTNER' },
 ];
 
 const schema = new mongoose.Schema(

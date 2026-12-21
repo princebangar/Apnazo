@@ -187,6 +187,12 @@ export const createSettingsService = ({ storage = fileStorage, now = Date.now } 
         if (m.brand.name) general.app_name = m.brand.name;
         if (m.brand.logoUrl) general.logo = m.brand.logoUrl;
         if (m.brand.faviconUrl) general.favicon = m.brand.faviconUrl;
+        // Master > Brand has a logo of its own for the partner and the rider web panels; one saved here for that panel wins.
+        customization.logos = {
+            ...(m.brand.restaurantLogoUrl ? { food_restaurant: m.brand.restaurantLogoUrl } : {}),
+            ...(m.brand.deliveryPartnerLogoUrl ? { food_delivery_partner: m.brand.deliveryPartnerLogoUrl } : {}),
+            ...Object.fromEntries(Object.entries(customization.logos || {}).filter(([, u]) => u)),
+        };
         if (m.business.currencySymbol) customization.currency_symbol = m.business.currencySymbol;
         if (m.business.currencyCode) customization.default_currency_code_for_mobile_app = m.business.currencyCode;
         return {

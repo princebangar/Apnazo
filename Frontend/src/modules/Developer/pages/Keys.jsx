@@ -239,7 +239,7 @@ const FIELDS = {
   JWT_ACCESS_EXPIRES: { label: "Access token lifetime", ph: "15m", hint: "Default 15m. Leave empty to keep the default." },
   JWT_REFRESH_SECRET: { label: "Refresh token secret", type: "secret", hint: "Changing it logs everyone out." },
   JWT_REFRESH_EXPIRES: { label: "Refresh token lifetime", ph: "7d", hint: "Default 7d. Leave empty to keep the default." },
-  CORS_ALLOWED_ORIGINS: { label: "Website URL(s)", wide: true, ph: "https://aodo.in", hint: "Only these sites can call the API from a browser. Comma separated, include https://." },
+  CORS_ALLOWED_ORIGINS: { label: "Website URL(s)", wide: true, ph: "https://apnazo.com", hint: "Only these sites can call the API from a browser. Comma separated, include https://." },
   REDIS_ENABLED: { label: "Redis", type: "bool" },
   REDIS_URL: { label: "Redis URL", type: "secret", ph: "redis://127.0.0.1:6379", hint: "Default redis://127.0.0.1:6379. Only used when Redis is on." },
   ENCRYPTION_KEY: { label: "Encryption key", type: "secret", hint: "Encrypts the keys saved in the database. Can't be changed here." },

@@ -332,7 +332,7 @@ export const createBusinessPublicRouter = () => {
     r.get('/', asyncHandler(async (_req, res) => {
         const d = await PlatformProfile.findById('platform').lean();
         const v = businessView(d);
-        ok(res, { companyName: v.companyName, email: v.email, phone: v.phone, address: v.address, logo: v.logo, favicon: v.favicon });
+        ok(res, { companyName: v.companyName, email: v.email, phone: v.phone, address: v.address, logo: v.logo, favicon: v.favicon, restaurantLogo: v.restaurantLogo, deliveryPartnerLogo: v.deliveryPartnerLogo });
     }));
     return r;
 };
