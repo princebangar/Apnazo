@@ -1,8 +1,9 @@
-import { Routes, Route, Navigate, useLocation } from "react-router-dom"
+import { Routes, Route, Navigate, useLocation, useNavigate } from "react-router-dom"
 import { useEffect, Suspense, lazy } from "react"
 import ProtectedRoute from "@food/components/ProtectedRoute"
 import AuthRedirect from "@food/components/AuthRedirect"
 import Loader from "@food/components/Loader"
+import NewOrderNotification from "@food/components/restaurant/NewOrderNotification"
 import PushSoundEnableButton from "@food/components/PushSoundEnableButton"
 import { registerWebPushForCurrentModule } from "@food/utils/firebaseMessaging"
 import { isModuleAuthenticated } from "@food/utils/auth"
@@ -40,8 +41,10 @@ function ScrollToTop() {
 }
 
 function RestaurantGlobalNotificationListenerInner() {
-  useRestaurantNotifications()
-  return null
+  // The Live orders page shows its own popup; everywhere else in the panel this one leads there.
+  const { newOrder, clearNewOrder } = useRestaurantNotifications()
+  const navigate = useNavigate()
+  return <NewOrderNotification order={newOrder} onClose={clearNewOrder} onViewOrder={() => navigate("/food/restaurant")} />
 }
 
 function RestaurantGlobalNotificationListener() {

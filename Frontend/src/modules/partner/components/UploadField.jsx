@@ -35,36 +35,36 @@ export default function UploadField({ label, hint, required, value, onChange, to
   return (
     <div>
       <div className="mb-1 flex items-baseline justify-between gap-2">
-        <span className="text-sm font-medium text-slate-800">
+        <span className="text-sm font-medium text-ink">
           {label}
-          {required ? <span className="text-rose-600"> *</span> : <span className="text-slate-400"> (optional)</span>}
+          {required ? <span className="text-rose-600"> *</span> : <span className="text-ink-3"> (optional)</span>}
         </span>
       </div>
       <button
         type="button"
         onClick={() => input.current?.click()}
         className={`flex w-full items-center gap-3 rounded-xl border px-3 py-3 text-left transition-colors ${
-          value ? "border-emerald-300 bg-emerald-50/60" : "border-dashed border-slate-300 bg-white hover:bg-slate-50"
+          value ? "border-brand bg-brand-soft/60" : "border-dashed border-line-strong bg-white hover:bg-surface-2"
         }`}
       >
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-slate-100">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-surface-2">
           {busy ? (
-            <Loader2 className="h-5 w-5 animate-spin text-slate-500" />
+            <Loader2 className="h-5 w-5 animate-spin text-ink-3" />
           ) : value && !isPdf(value) ? (
             <img src={value} alt="" className="h-full w-full object-cover" />
           ) : value ? (
             <FileText className="h-5 w-5 text-rose-500" />
           ) : (
-            <Upload className="h-5 w-5 text-slate-400" />
+            <Upload className="h-5 w-5 text-ink-3" />
           )}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-sm text-slate-700">
+          <span className="block text-sm text-ink-2">
             {busy ? "Uploading…" : value ? "Uploaded — tap to replace" : "Tap to upload a photo or PDF"}
           </span>
-          {hint && <span className="block text-xs text-slate-500">{hint}</span>}
+          {hint && <span className="block text-xs text-ink-3">{hint}</span>}
         </span>
-        {value && !busy && <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />}
+        {value && !busy && <CheckCircle2 className="h-5 w-5 shrink-0 text-brand-text" />}
       </button>
       {error && <p className="mt-1 text-xs text-rose-600">{error}</p>}
       <input

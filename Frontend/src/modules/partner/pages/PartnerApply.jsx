@@ -150,14 +150,14 @@ const fromApplication = (app) => {
 function TextInput({ label, required, value, onChange, ...rest }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-sm font-medium text-slate-800">
+      <span className="mb-1 block text-sm font-medium text-ink">
         {label}
-        {required ? <span className="text-rose-600"> *</span> : <span className="text-slate-400"> (optional)</span>}
+        {required ? <span className="text-rose-600"> *</span> : <span className="text-ink-3"> (optional)</span>}
       </span>
       <input
         value={value ?? ""}
         onChange={(e) => onChange(e.target.value)}
-        className="h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-base outline-none focus:ring-2 focus:ring-emerald-500"
+        className="h-11 w-full rounded-xl border border-line-strong bg-white px-3 text-base outline-none focus:ring-2 focus:ring-brand"
         {...rest}
       />
     </label>
@@ -326,11 +326,11 @@ export default function PartnerApply() {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div>
-        <p className="text-sm font-medium text-emerald-700">{PARTNER_TYPES[type].label} registration</p>
+        <p className="text-sm font-medium text-brand-text">{PARTNER_TYPES[type].label} registration</p>
         <h1 className="text-2xl font-bold tracking-tight">
           {session.state === "rejected" ? "Fix and resubmit" : session.state === "pending" ? "Update your application" : "Register your store"}
         </h1>
-        <p className="mt-1 text-sm text-slate-500">Mobile number +91 {session.phone} · your progress is saved on this device</p>
+        <p className="mt-1 text-sm text-ink-3">Mobile number +91 {session.phone} · your progress is saved on this device</p>
       </div>
 
       <ol className="grid grid-cols-4 gap-2">
@@ -340,7 +340,7 @@ export default function PartnerApply() {
               type="button"
               onClick={() => i < step && setStep(i)}
               className={`w-full border-t-4 pt-2 text-left text-xs font-medium ${
-                i <= step ? "border-emerald-600 text-slate-900" : "border-slate-200 text-slate-400"
+                i <= step ? "border-brand text-ink" : "border-line text-ink-3"
               }`}
             >
               {s.title}
@@ -356,7 +356,7 @@ export default function PartnerApply() {
         </p>
       )}
 
-      <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <section className="space-y-4 rounded-2xl border border-line bg-white p-5 shadow-sm">
         {current === "basic" && (
           <>
             <TextInput label={isMedical ? "Pharmacy / store name" : "Store name"} required={isRequired("restaurantName")} value={form.restaurantName} onChange={set("restaurantName")} />
@@ -366,11 +366,11 @@ export default function PartnerApply() {
             </div>
             {!isMedical && (
               <label className="block">
-                <span className="mb-1 block text-sm font-medium text-slate-800">What kind of store</span>
+                <span className="mb-1 block text-sm font-medium text-ink">What kind of store</span>
                 <select
                   value={form.storeType}
                   onChange={(e) => set("storeType")(e.target.value)}
-                  className="h-11 w-full rounded-xl border border-slate-300 bg-white px-3"
+                  className="h-11 w-full rounded-xl border border-line-strong bg-white px-3"
                 >
                   {STORE_TYPES.map((t) => (
                     <option key={t.value} value={t.value}>
@@ -381,14 +381,14 @@ export default function PartnerApply() {
               </label>
             )}
             <label className="block">
-              <span className="mb-1 block text-sm font-medium text-slate-800">
+              <span className="mb-1 block text-sm font-medium text-ink">
                 Zone<span className="text-rose-600"> *</span>
               </span>
               <select
                 value={form.zoneId}
                 onChange={(e) => set("zoneId")(e.target.value)}
                 disabled={zonesLoading}
-                className="h-11 w-full rounded-xl border border-slate-300 bg-white px-3"
+                className="h-11 w-full rounded-xl border border-line-strong bg-white px-3"
               >
                 <option value="">{zonesLoading ? "Loading zones..." : "Select your zone"}</option>
                 {zones.map((z) => (
@@ -397,7 +397,7 @@ export default function PartnerApply() {
                   </option>
                 ))}
               </select>
-              <span className="mt-1 block text-xs text-slate-500">
+              <span className="mt-1 block text-xs text-ink-3">
                 {!zonesLoading && zones.length === 0
                   ? "We are not taking new stores here yet. Contact support."
                   : "The area your store serves. Pinning the store below picks it for you."}
@@ -412,7 +412,7 @@ export default function PartnerApply() {
               <TextInput label="Pincode" value={form.pincode} onChange={(v) => set("pincode")(v.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" />
             </div>
             <div>
-              <span className="mb-1 block text-sm font-medium text-slate-800">
+              <span className="mb-1 block text-sm font-medium text-ink">
                 Location on map{isRequired("latitude") && <span className="text-rose-600"> *</span>}
               </span>
               <MapPinPicker
@@ -445,8 +445,8 @@ export default function PartnerApply() {
         {current === "documents" && (
           <>
             {isMedical && (
-              <div className="space-y-4 rounded-xl bg-slate-50 p-4">
-                <h2 className="text-sm font-semibold text-slate-800">Drug licence</h2>
+              <div className="space-y-4 rounded-xl bg-surface-2 p-4">
+                <h2 className="text-sm font-semibold text-ink">Drug licence</h2>
                 <div className="grid gap-4 md:grid-cols-2">
                   <TextInput label="Licence number" required={isRequired("drugLicenseNumber")} value={form.drugLicenseNumber} onChange={set("drugLicenseNumber")} />
                   <TextInput label="Valid until" required={isRequired("drugLicenseExpiry")} value={form.drugLicenseExpiry} onChange={set("drugLicenseExpiry")} type="date" min={new Date().toISOString().slice(0, 10)} />
@@ -462,8 +462,8 @@ export default function PartnerApply() {
             {isMedical ? (
               <>
                 <UploadField label="Store / business registration document" hint="Shop & establishment certificate, trade licence or similar" required={isRequired("businessRegistrationImage")} value={form.businessRegistrationImage} onChange={set("businessRegistrationImage")} token={token} />
-                <div className="space-y-4 rounded-xl bg-slate-50 p-4">
-                  <h2 className="text-sm font-semibold text-slate-800">Registered pharmacist</h2>
+                <div className="space-y-4 rounded-xl bg-surface-2 p-4">
+                  <h2 className="text-sm font-semibold text-ink">Registered pharmacist</h2>
                   <div className="grid gap-4 md:grid-cols-2">
                     <TextInput label="Pharmacist name" required={isRequired("pharmacistName")} value={form.pharmacistName} onChange={set("pharmacistName")} />
                     <TextInput label="Registration number" required={isRequired("pharmacistRegistrationNumber")} value={form.pharmacistRegistrationNumber} onChange={set("pharmacistRegistrationNumber")} />
@@ -489,7 +489,7 @@ export default function PartnerApply() {
 
         {current === "photos" && (
           <>
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-ink-2">
               We use the front photo to confirm your store is a real, physical shop. Take it from the street so the entrance
               {isMedical ? " and pharmacy sign are" : " is"} clearly visible.
             </p>
@@ -501,7 +501,7 @@ export default function PartnerApply() {
 
         {current === "bank" && (
           <>
-            <p className="text-sm text-slate-600">Payouts for your orders are sent to this account.</p>
+            <p className="text-sm text-ink-2">Payouts for your orders are sent to this account.</p>
             <TextInput label="Account holder name" required={isRequired("accountHolderName")} value={form.accountHolderName} onChange={set("accountHolderName")} />
             <div className="grid gap-4 md:grid-cols-2">
               <TextInput label="Account number" required={isRequired("accountNumber")} value={form.accountNumber} onChange={(v) => set("accountNumber")(v.replace(/\D/g, "").slice(0, 18))} inputMode="numeric" />
@@ -530,7 +530,7 @@ export default function PartnerApply() {
         <button
           type="button"
           onClick={() => (step === 0 ? navigate("/partner") : setStep((s) => s - 1))}
-          className="inline-flex h-12 items-center gap-1.5 rounded-xl px-4 text-sm font-semibold text-slate-700"
+          className="inline-flex h-12 items-center gap-1.5 rounded-xl px-4 text-sm font-semibold text-ink-2"
         >
           <ArrowLeft className="h-4 w-4" /> Back
         </button>
@@ -538,7 +538,7 @@ export default function PartnerApply() {
           <button
             type="button"
             onClick={next}
-            className="inline-flex h-12 items-center gap-1.5 rounded-xl bg-slate-900 px-6 font-semibold text-white"
+            className="inline-flex h-12 items-center gap-1.5 rounded-xl bg-brand hover:bg-brand-hover px-6 font-semibold text-white"
           >
             Next <ArrowRight className="h-4 w-4" />
           </button>
@@ -547,7 +547,7 @@ export default function PartnerApply() {
             type="button"
             onClick={submit}
             disabled={busy}
-            className="inline-flex h-12 items-center gap-2 rounded-xl bg-emerald-600 px-6 font-semibold text-white disabled:opacity-60"
+            className="inline-flex h-12 items-center gap-2 rounded-xl bg-brand px-6 font-semibold text-white disabled:opacity-60"
           >
             {busy && <Loader2 className="h-4 w-4 animate-spin" />}
             {session.state === "new" ? "Submit application" : "Resubmit for review"}

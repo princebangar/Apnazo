@@ -27,7 +27,7 @@ export default function NewOrderNotification({ order, onClose, onViewOrder }) {
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -50 }}
         transition={{ type: "spring", damping: 25, stiffness: 300 }}
-        className="fixed top-4 left-4 right-4 z-50 max-w-md mx-auto"
+        className="fixed top-4 left-4 right-4 z-[70] max-w-md mx-auto"
       >
         <div className="bg-white rounded-2xl shadow-2xl border-2 border-green-500 overflow-hidden">
           {/* Header with bell icon */}

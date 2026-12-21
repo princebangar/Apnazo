@@ -90,6 +90,10 @@ android {
         versionCode 1
         versionName "1.0"
     }
+    // Windows: this project's path is long enough to push the C++ object files past the 260 character limit, so they are built in a short folder.
+    if (System.getProperty("os.name").toLowerCase().contains("windows")) {
+        externalNativeBuild { cmake { buildStagingDirectory = file("${System.getProperty('user.home')}/.cxx/rider") } }
+    }
     signingConfigs {
         debug {
             storeFile file('debug.keystore')

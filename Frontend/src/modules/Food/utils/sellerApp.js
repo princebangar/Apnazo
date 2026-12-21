@@ -13,6 +13,3 @@ export const isSellerApp = () =>
 
 export const SELLER_APP_READY_EVENT = "flutterInAppWebViewPlatformReady"
 
-/** Shown when a registered seller tries the phone path on the web. */
-export const WEB_USE_PASSWORD_MESSAGE =
-  "This number is already registered. On the website, sign in with your email and password."

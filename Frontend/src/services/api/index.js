@@ -1417,26 +1417,6 @@ export const restaurantAPI = {
       return Promise.reject(new Error("Phone and OTP are required"));
     return authService.verifyRestaurantOtp(phone, otp, fcmToken, platform);
   },
-  /** Web portal step 1: email + password; on success an OTP goes to the phone on file. */
-  webLoginRequestOtp: (email, password) =>
-    apiClient.post("/food/auth/restaurant/web-login/request-otp", {
-      email: String(email || "").trim(),
-      password,
-    }),
-  /** Web portal: resend the OTP using the ticket from step 1 (no password needed again). */
-  webLoginResendOtp: (ticket, email) =>
-    apiClient.post("/food/auth/restaurant/web-login/resend-otp", {
-      ticket,
-      email: String(email || "").trim(),
-    }),
-  /** Web portal step 2: the ticket from step 1 plus the OTP. */
-  webLoginVerifyOtp: (ticket, email, otp, fcmToken = null) =>
-    apiClient.post("/food/auth/restaurant/web-login/verify-otp", {
-      ticket,
-      email: String(email || "").trim(),
-      otp: String(otp || "").replace(/\D/g, ""),
-      ...(fcmToken ? { fcmToken } : {}),
-    }),
   getMe: () => authService.getMe("restaurant"),
   /** Restaurant dashboard: fetch current restaurant profile (deduped + short-cached). */
   getCurrentRestaurant: () => getRestaurantCurrentOnce(),
@@ -1477,6 +1457,21 @@ export const restaurantAPI = {
   /** Earnings day by day (7, 30 or 90 days) for the Earnings dashboard. */
   getDailyEarnings: (days = 30) =>
     apiClient.get("/food/restaurant/earnings/daily", { params: { days }, contextModule: "restaurant" }),
+  /** What the dashboard shows besides money: best sellers, orders by hour, cancellations, prep time, acceptance (7 or 30 days). */
+  getInsights: (days = 7) =>
+    apiClient.get("/food/restaurant/insights", { params: { days }, contextModule: "restaurant" }),
+  /** Stop taking orders for `minutes` (5 to 240); 0 resumes at once. */
+  setPause: (minutes) =>
+    apiClient.patch("/food/restaurant/pause", { minutes }, { contextModule: "restaurant" }).then((res) => {
+      restaurantCurrentCached = null;
+      return res;
+    }),
+  /** Rush mode: customers see a longer delivery time until it is switched off. */
+  setRushMode: (active, extraMinutes = 15) =>
+    apiClient.patch("/food/restaurant/rush-mode", { active, extraMinutes }, { contextModule: "restaurant" }).then((res) => {
+      restaurantCurrentCached = null;
+      return res;
+    }),
   /** Change login number, step 1: a code goes to the new number. */
   requestPhoneChangeOtp: (phone) =>
     apiClient.post("/food/restaurant/profile/phone/request-otp", { phone }, { contextModule: "restaurant" }),

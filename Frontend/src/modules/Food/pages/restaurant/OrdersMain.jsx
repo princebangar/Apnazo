@@ -1621,7 +1621,9 @@ export default function OrdersMain() {
 
   // Handle PDF download
   const handlePrint = async () => {
-    if (!newOrder) {
+    // The popup shows popupOrder first, so the ticket prints that one.
+    const orderToPrint = popupOrder || newOrder;
+    if (!orderToPrint) {
       debugWarn("No order data available for PDF generation");
       return;
     }
@@ -2004,7 +2006,7 @@ export default function OrdersMain() {
       <div className="sticky top-[56px] z-40 bg-white/90 backdrop-blur-md border-b border-gray-100/70 shadow-sm">
         <div
           ref={filterBarRef}
-          className="max-w-6xl mx-auto flex gap-2.5 overflow-x-auto scrollbar-hide px-4 sm:px-6 py-3"
+          className="max-w-6xl mx-auto flex gap-1 overflow-x-auto scrollbar-hide px-4"
           style={{
             scrollbarWidth: "none",
             msOverflowStyle: "none",
@@ -2029,13 +2031,13 @@ export default function OrdersMain() {
                     setTimeout(() => setIsTransitioning(false), 300);
                   }
                 }}
-                className={`shrink-0 px-4 py-2 rounded-xl font-semibold text-[13px] whitespace-nowrap relative transition-all duration-300 ${isActive ? "text-white" : "text-gray-500 hover:text-gray-900 bg-gray-50"
+                className={`relative shrink-0 whitespace-nowrap px-3 py-3 text-sm font-medium transition-colors ${isActive ? "text-ink" : "text-ink-3 hover:text-ink"
                   }`}
                 whileTap={{ scale: 0.96 }}>
                 {isActive && (
                   <motion.div
                     layoutId="activeFilterBackground"
-                    className="absolute inset-0 bg-gray-900 rounded-xl -z-10 shadow-lg shadow-gray-200"
+                    className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-brand"
                     initial={false}
                     transition={{
                       type: "spring",

@@ -4,6 +4,7 @@ import useRestaurantBackNavigation from "@food/hooks/useRestaurantBackNavigation
 import Lenis from "lenis"
 import { ArrowLeft, Settings, ChevronRight } from "lucide-react"
 import { Switch } from "@food/components/ui/switch"
+import { isQcStore } from "@food/components/restaurant/ui/PartnerUi"
 import { Card, CardContent } from "@food/components/ui/card"
 import { restaurantAPI } from "@food/api"
 import {
@@ -345,8 +346,8 @@ export default function RestaurantStatus() {
             <ArrowLeft className="w-6 h-6 text-gray-900" />
           </button>
           <div className="flex-1">
-            <h1 className="text-lg font-bold text-gray-900">Restaurant status</h1>
-            <p className="text-sm text-gray-500 mt-0.5">You are mapped to 1 restaurant</p>
+            <h1 className="text-lg font-bold text-gray-900">{isQcStore() ? "Store status" : "Restaurant status"}</h1>
+            <p className="text-sm text-gray-500 mt-0.5">You are mapped to 1 {isQcStore() ? "store" : "restaurant"}</p>
           </div>
         </div>
       </div>

@@ -209,6 +209,26 @@ describe('restaurant partner: sign-in and sign-up (real app, real replica set)',
             assert.match(doc.profileImage, /\/api\/v1\/files\/public\//);
         });
 
+        test('the form the website sends (uploaded files as links, menu links as one JSON list, full day names) is accepted', async () => {
+            await verifyPhoneForSignup();
+            const up = async (folder) => (await app.call('POST', '/food/restaurant/upload-attachment', { mp: multipart({ folder }, [{ name: 'file', buffer: PNG }]) })).body.data.url;
+            const [panImage, fssaiImage, gstImage, profileImage, menu1, menu2] = await Promise.all(['pan', 'fssai', 'gst', 'profile', 'menu', 'menu'].map(up));
+            const r = await register({
+                restaurantName: 'Web Form Kitchen', pureVegRestaurant: 'false', ownerName: 'Ravi Kumar', ownerEmail: 'ravi@example.com', ownerPhone: PHONE, primaryContactNumber: PHONE,
+                zoneId: '', addressLine1: '', addressLine2: '', area: 'Vijay Nagar', city: 'Indore', state: 'MP', pincode: '452010', landmark: '', formattedAddress: '', latitude: '', longitude: '',
+                cuisines: '', estimatedDeliveryTime: '20-30', openingTime: '10:00', closingTime: '23:00', openDays: 'Monday,Tuesday,Sunday',
+                menuImages: JSON.stringify([menu1, menu2]), profileImage, panNumber: 'ABCDE1234F', nameOnPan: 'Ravi Kumar', panImage,
+                gstRegistered: 'true', gstNumber: '23ABCDE1234F1Z5', gstLegalName: 'Ravi Foods', gstAddress: 'Indore', gstImage,
+                fssaiNumber: '12345678901234', fssaiExpiry: new Date(Date.now() + 86400000 * 90).toISOString().slice(0, 10), fssaiImage,
+                accountNumber: '635264635643667', ifscCode: 'HDFC0001234', accountHolderName: 'Ravi Kumar', accountType: 'Savings',
+            }, []);
+            assert.equal(r.status, 201, r.text);
+            const doc = await FoodRestaurant.findOne({ ownerPhoneLast10: PHONE }).lean();
+            assert.deepEqual(doc.openDays, ['Monday', 'Tuesday', 'Sunday']);
+            assert.equal(doc.menuImages.length, 2);
+            assert.equal(doc.accountType, 'Savings');
+        });
+
         test('upload-attachment refuses non-images and has no way to write outside the upload folder', async () => {
             const html = await app.call('POST', '/food/restaurant/upload-attachment', { mp: multipart({ folder: 'profile' }, [{ name: 'file', buffer: Buffer.from('<html><script>1</script></html>'), type: 'text/html', filename: 'a.html' }]) });
             assert.equal(html.status, 400);

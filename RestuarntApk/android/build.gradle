@@ -22,3 +22,13 @@ buildscript {
 apply plugin: "com.facebook.react.rootproject"
 
 
+
+// Windows: the C++ files of the native libraries go past the 260 character path limit under this project's folder, so they are built in a
+// short one (the same as :app, see app/build.gradle).
+if (System.getProperty("os.name").toLowerCase().contains("windows")) {
+    subprojects { sub ->
+        sub.plugins.withId("com.android.library") {
+            sub.android.externalNativeBuild.cmake.buildStagingDirectory = new File(System.getProperty("user.home"), ".cxx/partner/${sub.name}")
+        }
+    }
+}
