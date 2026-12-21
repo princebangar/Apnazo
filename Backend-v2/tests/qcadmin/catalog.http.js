@@ -106,6 +106,10 @@ describe('admin: restaurants, menu approvals, zones, coupons, customers (real ap
             assert.equal(d.status, 'pending');
             assert.ok(!d.commissionPercent);
             assert.ok(!d.portalPassword);
+            // a new name and phone move the login key and the duplicate-name key with them
+            assert.equal((await call('PATCH', `/restaurants/${r._id}`, { restaurantName: 'Renamed  Store', ownerPhone: '+91 98765 01234' })).status, 200);
+            const moved = await QCSeller.findById(r._id).lean();
+            assert.deepEqual([moved.ownerPhoneLast10, moved.restaurantNameNormalized], ['9876501234', 'renamed store']);
             assert.equal((await call('PATCH', `/restaurants/${r._id}`, { pureVegRestaurant: 'yes' })).status, 400);
             assert.equal((await call('PATCH', `/restaurants/${r._id}`, {})).status, 400);
         });

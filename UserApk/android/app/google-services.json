@@ -1,21 +1,21 @@
 {
   "project_info": {
-    "project_number": "456937872211",
-    "project_id": "aodo-0011",
-    "storage_bucket": "aodo-0011.firebasestorage.app"
+    "project_number": "70158806218",
+    "project_id": "apnazo",
+    "storage_bucket": "apnazo.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:456937872211:android:d0fb6adebacda23504dfa6",
+        "mobilesdk_app_id": "1:70158806218:android:aefb0fc2885427880c9833",
         "android_client_info": {
-          "package_name": "in.aodo.driver"
+          "package_name": "com.apnazo.partner"
         }
       },
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyAU-EgrIORYN1prepqnhxA9KLhaXorIzTA"
+          "current_key": "AIzaSyCKbffME9ZS-fY-xBVP5f60-VOzu8rIU-Q"
         }
       ],
       "services": {
@@ -26,15 +26,15 @@
     },
     {
       "client_info": {
-        "mobilesdk_app_id": "1:456937872211:android:d142b39ed0fe652b04dfa6",
+        "mobilesdk_app_id": "1:70158806218:android:2e9ed43b6b76ff2e0c9833",
         "android_client_info": {
-          "package_name": "in.aodo.partner"
+          "package_name": "com.apnazo.rider"
         }
       },
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyAU-EgrIORYN1prepqnhxA9KLhaXorIzTA"
+          "current_key": "AIzaSyCKbffME9ZS-fY-xBVP5f60-VOzu8rIU-Q"
         }
       ],
       "services": {
@@ -45,15 +45,15 @@
     },
     {
       "client_info": {
-        "mobilesdk_app_id": "1:456937872211:android:944ebdf632584a7204dfa6",
+        "mobilesdk_app_id": "1:70158806218:android:17b1d210a94f946e0c9833",
         "android_client_info": {
-          "package_name": "in.aodo.user"
+          "package_name": "com.apnazo.user"
         }
       },
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyAU-EgrIORYN1prepqnhxA9KLhaXorIzTA"
+          "current_key": "AIzaSyCKbffME9ZS-fY-xBVP5f60-VOzu8rIU-Q"
         }
       ],
       "services": {

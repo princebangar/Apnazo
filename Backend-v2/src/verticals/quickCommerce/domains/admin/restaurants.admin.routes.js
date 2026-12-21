@@ -644,6 +644,13 @@ export const createRestaurantsAdminRouter = () => {
         }
         const set = pick(body, [...EDITABLE_KEYS, 'zoneId', 'diningSettings']);
         if (set.storeType !== undefined) set.storeType = normalizeStoreTypeInput(set.storeType);
+        // An update does not run the model's normaliser: keep the login key (owner phone) and the duplicate-name key in step,
+        // or a seller whose phone an admin changed could not sign in with the new number.
+        if (set.ownerPhone !== undefined) {
+            const digits = String(set.ownerPhone).replace(/\D/g, '').slice(-15);
+            set.ownerPhoneDigits = digits || undefined; set.ownerPhoneLast10 = digits ? digits.slice(-10) : undefined;
+        }
+        if (set.restaurantName !== undefined) set.restaurantNameNormalized = nameAndPhone(set.restaurantName).restaurantNameNormalized;
         if (set.diningSettings) { for (const [k, v] of Object.entries(set.diningSettings)) set[`diningSettings.${k}`] = v; delete set.diningSettings; }
         if (!Object.keys(set).length) throw ApiError.badRequest('Nothing to update');
         let updated;

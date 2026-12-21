@@ -171,7 +171,7 @@ function BrandTab({ profile, onSaved }) {
       <Card title="Contact" description="Where customers and partners reach you.">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Support email">
-            <input type="email" className={inputCls} value={contact.email} placeholder="support@quickdropsindia.com" onChange={setC("email")} />
+            <input type="email" className={inputCls} value={contact.email} placeholder="support@example.com" onChange={setC("email")} />
           </Field>
           <Field label="Support phone">
             <div className="flex gap-2">
