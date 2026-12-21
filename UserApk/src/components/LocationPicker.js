@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { View, Text, StyleSheet, ActivityIndicator, FlatList, TextInput, Keyboard, BackHandler } from 'react-native';
+import { View, Text, StyleSheet, ActivityIndicator, FlatList, TextInput, Keyboard, BackHandler, StatusBar } from 'react-native';
 import { Portal } from 'react-native-paper';
 import MapView, { PROVIDER_GOOGLE } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -19,7 +19,7 @@ import { getCurrentCoords, reverseGeocode, searchPlaces, INDIA } from '../utils/
  * Modal's separate window let the screen behind show through it.
  */
 export default function LocationPicker({ visible, title = 'Choose location', confirmLabel = 'Confirm location', initial, onPick, onClose }) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const mapStyle = useMapStyle();
   const s = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
@@ -114,6 +114,8 @@ export default function LocationPicker({ visible, title = 'Choose location', con
   if (!visible) return null;
   return (
     <Portal>
+      {/* Home's light icons (for its coloured header) would be unreadable on the map */}
+      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
       <View style={s.root}>
         <MapView
           ref={map}

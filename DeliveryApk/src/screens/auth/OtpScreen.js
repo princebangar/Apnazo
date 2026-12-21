@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { TextInput, View } from 'react-native';
+import { Keyboard, TextInput, View } from 'react-native';
 import { prepareSignIn, requestOtp, verifyOtp } from '../../api/auth';
 import { entryVertical } from '../../utils/features';
 import { digitsOnly, LIMITS } from '../../utils/inputRules';
@@ -18,6 +18,11 @@ const RESEND_SECONDS = 30;
 function CodeBoxes({ value, onChange, editable, hasError }) {
   const { colors } = useTheme();
   const ref = useRef(null);
+  // The number screen's keyboard is still closing when this one opens, and it takes autoFocus's keyboard down with it: ask once more after that.
+  useEffect(() => {
+    const t = setTimeout(() => { if (!Keyboard.isVisible()) { ref.current?.blur(); ref.current?.focus(); } }, 450);
+    return () => clearTimeout(t);
+  }, []);
   const digits = value.split('');
   return (
     <Pressable onPress={() => ref.current?.focus()} accessibilityLabel="Enter the 6-digit code" hitSlop={0} pressedOpacity={1} style={{ marginBottom: space.lg }}>
@@ -85,7 +90,8 @@ export default function OtpScreen({ phone, sendOnMount, onBack, onResult }) {
     try {
       await requestOtp(phone, entryVertical());
       if (!alive.current) return;
-      setCode(''); setLeft(RESEND_SECONDS); setInfo(first === true ? 'Code sent.' : 'A new code is on its way.');
+      if (first !== true) setCode(''); // the first code: what was typed while it was on its way stays
+      setLeft(RESEND_SECONDS); setInfo(first === true ? 'Code sent.' : 'A new code is on its way.');
     } catch (e) {
       if (alive.current) { setLeft(0); setError(errorText(e, 'Could not send the code.')); toast({ type: 'error', title: 'Code not sent', error: e, fallback: 'Could not send the code.' }); }
     } finally {
@@ -129,6 +135,7 @@ export default function OtpScreen({ phone, sendOnMount, onBack, onResult }) {
     <AuthScreen
       hero={{ imageUrl: verifyImageUrl, title: 'Verify Your Number', subtitle: 'One quick step and you are in.', compact: true }}
       onBack={() => { if (!busy) onBack(); }}
+      lift
     >
       <Heading title="Enter the 6-digit code" subtitle={`Sent to +91 ${phone.slice(0, 5)} ${phone.slice(5)}`} style={{ marginBottom: space.lg }} />
       <ErrorBanner message={error} />

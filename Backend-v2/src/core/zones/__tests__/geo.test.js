@@ -1,6 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { haversineKm, extractCoords, isPointInPolygon, isPointInCircle, zoneSpan, mostSpecificFirst, zoneContains, detectZoneId } from '../geo.js';
+import { haversineKm, extractCoords, isPointInPolygon, isPointInCircle, zoneSpan, mostSpecificFirst, zoneContains, detectZoneId, detectZoneIds } from '../geo.js';
 
 const ring = (minLat, maxLat, minLng, maxLng) => [
     { latitude: minLat, longitude: minLng }, { latitude: minLat, longitude: maxLng },
@@ -91,6 +91,11 @@ describe('most specific zone wins when zones overlap', () => {
     test('whatever order the database returns them, the city zone wins inside its boundary', () => {
         const point = [75.86, 22.72];
         for (const zones of [[INDIA, INDORE], [INDORE, INDIA]]) assert.equal(detectZoneId(zones, point), 'indore');
+    });
+    test('detectZoneIds gives every zone around the point, most specific first', () => {
+        assert.deepEqual(detectZoneIds([INDIA, INDORE], [75.86, 22.72]), ['indore', 'india']);
+        assert.deepEqual(detectZoneIds([INDIA, { ...INDORE, isActive: false }], [75.86, 22.72]), ['india']);
+        assert.deepEqual(detectZoneIds([INDORE], null), []);
     });
     test('outside every city zone the country zone answers', () => {
         assert.equal(detectZoneId([INDIA, INDORE], [77.2, 28.6]), 'india');

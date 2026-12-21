@@ -366,7 +366,8 @@ export default function RootNavigator() {
     return () => clearTimeout(t);
   }, [user, splashDone, showGuideIfFirstTime]);
   return (
-    <View style={s.root}>
+    // see-through until the app is mounted, so the native splash shows behind the first moment of the JS one
+    <View style={[s.root, !ready && s.rootClear]}>
       {ready && <AppStack />}
       {!splashDone && <SplashScreen onReveal={onReveal} onDone={onDone} />}
       {/* the add-to-cart ripple and the photo that flies into the cart bar draw over everything */}
@@ -443,6 +444,7 @@ function AppStack() {
 }
 const makeStyles = colors => StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.surface },
+  rootClear: { backgroundColor: 'transparent' },
   // floating white bar (Foodie-style): rounded, soft shadow, a tinted pill that springs to the open tab
   bar: {
     position: 'absolute',

@@ -10,7 +10,7 @@ import { resolveEarningSlabs, resolveIncentive, resolveDeliveryFormula } from '.
 import { withMasterFees } from '../../../../core/pricing/platformFees.js';
 import { resolvePromoCeiling, tighten } from '../../../../core/promotions/promoLimits.js';
 import { createDistanceResolver } from '../../../../core/tracking/distance.js';
-import { extractCoords, detectZoneId } from '../../../../core/zones/geo.js';
+import { extractCoords, detectZoneId, detectZoneIds } from '../../../../core/zones/geo.js';
 import { resolveSavedAddress } from '../../../../core/customers/address.service.js';
 import { FoodOrder } from '../../../../engines/commerce/orders/order.model.js';
 import { FoodRestaurant } from '../restaurants/restaurant.model.js';
@@ -418,11 +418,11 @@ export const createQuoteService = ({
         // entered), and so is every address on a platform that has drawn no food zones yet (otherwise a new site
         // could take no orders until someone found the zone screen).
         if (serviceability.deliverable !== false && customerCoords && zones.length) {
-            const addressZoneId = detectZoneId(zones, customerCoords);
+            const addressZoneIds = detectZoneIds(zones, customerCoords);
             const restaurantZoneId = restaurant.zoneId ? String(restaurant.zoneId) : '';
-            if (!addressZoneId) {
+            if (!addressZoneIds.length) {
                 serviceability = { ...serviceability, deliverable: false, code: 'OUTSIDE_ALL_ZONES', reason: "We don't deliver to this address yet." };
-            } else if (restaurantZoneId && restaurantZoneId !== addressZoneId) {
+            } else if (restaurantZoneId && !addressZoneIds.includes(restaurantZoneId)) {
                 serviceability = { ...serviceability, deliverable: false, code: 'OUTSIDE_RESTAURANT_ZONE', reason: "This restaurant doesn't deliver to your selected address. Please choose a restaurant near you." };
             }
         }

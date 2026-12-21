@@ -1,5 +1,5 @@
-import React from 'react';
-import { KeyboardAvoidingView, ScrollView, StatusBar, View, useWindowDimensions } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { Keyboard, KeyboardAvoidingView, ScrollView, StatusBar, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TriangleAlert } from 'lucide-react-native';
 import { radius, shadows, space, useTheme } from '../../theme';
@@ -14,8 +14,17 @@ import Hero from './Hero';
  * Screen frame that keeps the main action above the keyboard (edge-to-edge Android needs `padding` too).
  * With `hero` ({ imageUrl, title, subtitle, icon, compact }) the screen opens with the coloured banner and the content sits in a
  * card overlapping its rounded bottom, like the partner app. Without it, the plain header layout is used.
+ * `lift`: a short screen whose button is inside the card (number, code): when the keyboard opens the page moves up so the button is above it.
  */
-export function AuthScreen({ children, hero, onBack, bottom, ...rest }) {
+export function AuthScreen({ children, hero, onBack, bottom, lift = false, ...rest }) {
+  const scroll = useRef(null);
+  useEffect(() => {
+    if (!lift) return undefined;
+    const up = () => setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 60);
+    if (Keyboard.isVisible()) up();
+    const sub = Keyboard.addListener('keyboardDidShow', up);
+    return () => sub.remove();
+  }, [lift]);
   const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -25,7 +34,7 @@ export function AuthScreen({ children, hero, onBack, bottom, ...rest }) {
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior="padding">
       <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
-      <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, paddingBottom: space.x3 }} bounces={false}>
+      <ScrollView ref={scroll} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, paddingBottom: lift ? space.md : space.x3 }} bounces={false}>
         <Hero {...hero} width={width} onBack={onBack} />
         <View style={[{ marginTop: -space.xxl, marginHorizontal: space.lg, backgroundColor: colors.cardBg, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.cardBorder, padding: space.xl }, isDark ? null : shadows.card]}>
           {children}

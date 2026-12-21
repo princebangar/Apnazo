@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Dimensions, StatusBar, View, Text } from 'react-native';
 import Animated, {
   Easing,
@@ -307,9 +307,18 @@ export default function SplashScreen({ onReveal, onDone }) {
   const cb = useRef({ onReveal, onDone });
   cb.current = { onReveal, onDone };
 
+  // The logo picture takes ~0.3 s to load. Until it is there this layer is see-through, so the native splash (same colour, same logo, same place)
+  // stays visible behind it: the logo used to blink out for that moment.
+  const [logoIn, setLogoIn] = useState(false);
   useEffect(() => {
     // the location and the Food lists start now, while the splash plays (Home is drawn only at MOUNT_AT)
     startBootLoad();
+    const t = setTimeout(() => setLogoIn(true), 1200); // never loaded (should not happen)
+    return () => clearTimeout(t);
+  }, []);
+
+  useEffect(() => {
+    if (!logoIn) return undefined;
     enter.value = withDelay(START, withTiming(1, { duration: ENTRANCE_MS, easing: Easing.bezier(0.42, 0, 0.2, 1) }));
     show.value = withDelay(START + ENTRANCE_MS, withTiming(1, { duration: SHOW_MS, easing: Easing.linear }));
     const started = Date.now();
@@ -341,7 +350,7 @@ export default function SplashScreen({ onReveal, onDone }) {
       off();
       timers.forEach(clearTimeout);
     };
-  }, [enter, show, exit]);
+  }, [enter, show, exit, logoIn]);
 
   const wrapStyle = useAnimatedStyle(() => ({ opacity: 1 - exit.value }));
   const zoomStyle = useAnimatedStyle(() => ({ transform: [{ scale: 1 + 0.08 * exit.value }] }));
@@ -379,12 +388,13 @@ export default function SplashScreen({ onReveal, onDone }) {
   const burstY = SCENE_TOP + 58 * K;
 
   return (
-    <Animated.View style={[s.wrap, wrapStyle]} pointerEvents="none">
+    <Animated.View style={[s.wrap, logoIn && s.filled, wrapStyle]} pointerEvents="none">
       <StatusBar barStyle="light-content" backgroundColor={SPLASH_BG} />
       <Animated.View style={[StyleSheet.absoluteFill, zoomStyle]}>
         {/* the logo: where the native splash drew it, then shrinks while it lifts. Drawn first, so the scene is never behind it */}
         <Animated.Image
           source={require('../assets/logo.png')}
+          onLoad={() => setLogoIn(true)}
           style={[s.logo, logoStyle]}
           resizeMode="contain"
           fadeDuration={0}
@@ -471,11 +481,11 @@ const s = StyleSheet.create({
     left: 0,
     width,
     height,
-    backgroundColor: SPLASH_BG,
     zIndex: 10000,
     elevation: 10000,
     overflow: 'hidden',
   },
+  filled: { backgroundColor: SPLASH_BG },
   abs: { position: 'absolute' },
   logo: {
     position: 'absolute',

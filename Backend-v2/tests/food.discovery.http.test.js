@@ -41,6 +41,17 @@ describe('food discovery: zones, hours, dish windows, veg and search (real datab
             assert.deepEqual(names(await svc().list(IN_B)), ['Delhi Kitchen']);
         });
 
+        test('two zones overlap: a customer inside both sees the restaurants, dishes and search results of both', async () => {
+            const inner = await FoodZone.create({ name: 'Indore Centre', boundary_mode: 'circle', circle_center: { lat: 22.72, lng: 75.86 }, circle_radius_meters: 5000 });
+            const a = await rest({ restaurantName: 'Wide Kitchen' });
+            const b = await rest({ restaurantName: 'Centre Kitchen', zoneId: inner._id });
+            await makeItem(a._id, { name: 'Wide Dosa' });
+            await makeItem(b._id, { name: 'Centre Dosa' });
+            const shown = names(await svc().list(IN_A)).sort();
+            assert.deepEqual(shown, ['Centre Kitchen', 'Wide Kitchen']);
+            const dishes = JSON.stringify(await svc().publicFoods({ ...IN_A, activeOnly: 'true' }));
+            assert.ok(dishes.includes('Wide Dosa') && dishes.includes('Centre Dosa'));
+        });
         test('a point outside every zone gets an empty list and a clear message, never "all restaurants"', async () => {
             await rest({ restaurantName: 'Indore Kitchen' });
             const r = await svc().list(NOWHERE);

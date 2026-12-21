@@ -1,4 +1,4 @@
-import { detectZoneId, haversineKm } from '../../../../core/zones/geo.js';
+import { detectZoneIds, haversineKm } from '../../../../core/zones/geo.js';
 import { ttlMemo } from '../../../../platform/cache/ttlMemo.js';
 import { QCZone, QCServiceRadiusSettings } from '../admin/pricingConfig.models.js';
 import { resolveEffectiveServiceRadius, normalizeServiceRadiusSettings } from './serviceRadius.js';
@@ -30,8 +30,8 @@ export const loadCoverage = async (from) => {
     if (!from) return { applies: false, from: null, zoneId: null, outside: false, radiusSettings: null };
     const [zones, radiusSettings] = await Promise.all([activeZones(), platformRadius()]);
     if (!zones.length) return { applies: false, from, zoneId: null, outside: false, radiusSettings: null };
-    const zoneId = detectZoneId(zones, [from.lng, from.lat]);
-    return { applies: true, from, zoneId, outside: !zoneId, radiusSettings };
+    const zoneIds = detectZoneIds(zones, [from.lng, from.lat]);
+    return { applies: true, from, zoneId: zoneIds[0] || null, zoneIds, outside: !zoneIds.length, radiusSettings };
 };
 
 /** The straight-line km from the customer to a restaurant, or null when either has no map pin. */
@@ -45,7 +45,7 @@ export const distanceTo = (coverage, restaurant) => {
 export const servesPoint = (coverage, restaurant) => {
     if (!coverage?.applies) return true;
     if (coverage.outside) return false;
-    if (restaurant.zoneId && String(restaurant.zoneId) !== coverage.zoneId) return false;
+    if (restaurant.zoneId && !coverage.zoneIds.includes(String(restaurant.zoneId))) return false;
     const km = distanceTo(coverage, restaurant);
     if (km === null) return true; // a restaurant without a map pin cannot be measured; the zone check above still held
     const { radiusKm } = resolveEffectiveServiceRadius({ restaurantRadiusKm: restaurant.serviceRadiusKm, settings: coverage.radiusSettings });

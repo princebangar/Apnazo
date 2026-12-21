@@ -315,6 +315,25 @@ export async function getQcCatalog(storeId, point) {
   return { store, products: menu.dishes };
 }
 
+/** Does every typed word appear in the product's name or brand? (Not the category: "atta" would list every dal of "Atta, Rice & Dal".) The home shelf and the all-store search use the same rule. */
+export const matchesProduct = (p, q) => {
+  const text = `${p.name || ''} ${p.brandName || ''}`.toLowerCase();
+  return String(q || '').trim().toLowerCase().split(/\s+/).every(w => text.includes(w));
+};
+
+/**
+ * Products of EVERY store that serves the point, for a typed search (the shelf on Home holds one store only). Each carries
+ * `storeId`, `storeName` and `storeOpen`; products that can be ordered now come first.
+ */
+export async function searchGroceries({ q, point }) {
+  const d = await publicApi(`/qc/restaurant/public/foods${qs({ search: q, limit: 200, ...pointParams(point) })}`);
+  return (d?.foods || [])
+    .map(f => ({ ...mapDish(f, f.restaurantName), storeId: String(f.restaurantId), storeName: f.restaurantName, storeOpen: f.restaurantIsOpen !== false }))
+    .filter(p => p.available && matchesProduct(p, q))
+    // open stores first; then products whose own name matches, before those found by brand
+    .sort((a, b) => Number(b.storeOpen) - Number(a.storeOpen) || Number(matchesProduct({ name: b.name }, q)) - Number(matchesProduct({ name: a.name }, q)));
+}
+
 // ---- saved items (wishlist) ---------------------------------------------------------------------------------------------
 
 /** The wishlist entry type -> which server list holds it. */

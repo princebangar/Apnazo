@@ -30,6 +30,11 @@ const PUBLIC_FIELDS = 'restaurantName cuisines pureVegRestaurant profileImage co
 const esc = (s) => String(s || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const isId = (v) => mongoose.Types.ObjectId.isValid(String(v ?? '')) && String(v).length === 24;
 const clampInt = (v, d, lo, hi) => Math.min(hi, Math.max(lo, Math.floor(Number(v)) || d));
+/** Open right now: switched on, not paused, and inside its hours. The same rule the store list uses. */
+const openNow = (r, at = new Date()) => r.isAcceptingOrders !== false && !pauseStatus(r, at).paused && openingStatus(r, at).open;
+/** Every typed word must be in the product's name or brand (part of a word is enough, any case). Not the category: "atta" would list every dal. */
+const wordFilters = (text) => String(text || '').trim().slice(0, 60).split(/\s+/).filter(Boolean).slice(0, 6)
+    .map((w) => new RegExp(esc(w), 'i')).map((re) => ({ $or: [{ name: re }, { brand: re }] }));
 const slugOf = (s) => String(s || '').trim().toLowerCase().replace(/\s+/g, '-');
 
 const shape = (r, from = null) => {
@@ -89,7 +94,7 @@ export const createPublicRestaurants = ({ now = () => new Date() } = {}) => {
         if (coverage.applies && coverage.outside) {
             return { restaurants: [], serviceable: false, message: OUT_OF_SERVICE_MESSAGE, zoneId: null, pagination: { total: 0, page, limit, pages: 1 } };
         }
-        if (coverage.applies) filter.zoneId = coverage.zoneId;
+        if (coverage.applies) filter.zoneId = { $in: coverage.zoneIds };
         else if (isId(q.zoneId)) filter.zoneId = q.zoneId;
         if (typeof q.search === 'string' && q.search.trim()) {
             const re = new RegExp(esc(q.search.trim().slice(0, 60)), 'i');
@@ -189,11 +194,11 @@ export const createPublicRestaurants = ({ now = () => new Date() } = {}) => {
         const base = { status: 'approved', ...SERVABLE };
         const coverage = await loadCoverage(parseFrom(q));
         if (coverage.applies && coverage.outside) return { restaurants: [], serviceable: false, message: OUT_OF_SERVICE_MESSAGE };
-        if (coverage.applies) base.zoneId = coverage.zoneId;
+        if (coverage.applies) base.zoneId = { $in: coverage.zoneIds };
         else if (isId(q.zoneId)) base.zoneId = q.zoneId;
         const [rests, dishes] = await Promise.all([
             QCSeller.find({ ...base, $or: [{ restaurantName: re }, { cuisines: re }] }).select(PUBLIC_FIELDS).limit(30).lean(),
-            QCItem.find({ name: re, isActive: { $ne: false }, approvalStatus: 'approved', ...(isId(q.categoryId) ? { categoryId: q.categoryId } : {}) }).select('name price image foodType restaurantId isCombo comboComponents isAvailable').limit(60).lean()
+            QCItem.find({ $or: [{ name: re }, { brand: re }], isActive: { $ne: false }, approvalStatus: 'approved', ...(isId(q.categoryId) ? { categoryId: q.categoryId } : {}) }).select('name price image foodType restaurantId isCombo comboComponents isAvailable').limit(60).lean()
                 .then(applyComboVisibility),
         ]);
         const owners = await QCSeller.find({ ...base, _id: { $in: [...new Set(dishes.map((d) => String(d.restaurantId)))] } }).select(PUBLIC_FIELDS).lean();
@@ -207,7 +212,8 @@ export const createPublicRestaurants = ({ now = () => new Date() } = {}) => {
 
     /**
      * GET /public/foods: the cross-restaurant dish feed (home category rails, the 99 store, under-250).
-     *   ?zoneId  ?categorySlug|category (matched on dish and category name)  ?promo=99-store|switch99|store99|under-250  ?limit (1-1000, default 500)
+     *   ?zoneId  ?categorySlug|category (matched on dish and category name)  ?search (every word must be in the name or brand)
+     *   ?promo=99-store|switch99|store99|under-250  ?limit (1-1000, default 500)
      * Only approved, listed dishes of approved restaurants. Out-of-stock dishes are SENT (the app greys them out) and
      * `isAvailableNow` says whether the serving window is open. The 99 store is the admin's flag on the dish capped by the
      * landing page's price ceiling; under-250 is a pure price band. Price is what the customer pays (cheapest size for a
@@ -222,13 +228,15 @@ export const createPublicRestaurants = ({ now = () => new Date() } = {}) => {
         // the customer's delivery point: only products of stores that serve it, exactly as the store list and search judge it
         const coverage = await loadCoverage(parseFrom(q));
         if (coverage.applies && coverage.outside) return { foods: [], total: 0, serviceable: false, message: OUT_OF_SERVICE_MESSAGE };
-        if (coverage.applies) rFilter.zoneId = coverage.zoneId;
+        if (coverage.applies) rFilter.zoneId = { $in: coverage.zoneIds };
         else if (isId(q.zoneId)) rFilter.zoneId = q.zoneId;
-        const rests = (await QCSeller.find(rFilter).select('_id restaurantName zoneId profileImage rating isAcceptingOrders location serviceRadiusKm').lean())
+        const rests = (await QCSeller.find(rFilter).select('_id restaurantName zoneId profileImage rating isAcceptingOrders openingTime closingTime openDays outletTimings pausedUntil location serviceRadiusKm').lean())
             .filter((r) => servesPoint(coverage, r));
         if (!rests.length) return { foods: [], total: 0 };
         const byId = new Map(rests.map((r) => [String(r._id), r]));
         const filter = { restaurantId: { $in: rests.map((r) => r._id) }, approvalStatus: 'approved', isActive: { $ne: false } };
+        const words = wordFilters(typeof q.search === 'string' ? q.search : '');
+        if (words.length) filter.$and = words;
         const raw = String(q.categorySlug || q.category || '').trim().toLowerCase().slice(0, 60);
         if (raw && raw !== 'all') {
             const normal = raw.replace(/&/g, ' and ').replace(/-/g, ' ').trim();
@@ -251,9 +259,11 @@ export const createPublicRestaurants = ({ now = () => new Date() } = {}) => {
             const base = Number(f.basePrice) || 0;
             return {
                 id: String(f._id), _id: f._id, restaurantId: String(f.restaurantId), restaurantName: r?.restaurantName || '',
-                restaurantIsOpen: r?.isAcceptingOrders !== false,
+                restaurantIsOpen: r ? openNow(r, at) : false,
                 categoryId: f.categoryId ? String(f.categoryId) : null, categoryName: f.categoryName || '', category: f.categoryName || '',
-                name: f.name, description: f.description || '', price, basePrice: base || price,
+                name: f.name, brand: f.brand || '', unitLabel: f.unitLabel || '', stockQty: typeof f.stockQty === 'number' ? f.stockQty : null,
+                minOrderQuantity: f.minOrderQuantity || 1, maxOrderQuantity: f.maxOrderQuantity || null,
+                description: f.description || '', price, basePrice: base || price,
                 strikePrice: base > price ? base : null, discountPercent: Number(f.discountPercent) || 0,
                 image: f.image || '', images: photosOf(f), foodType: f.foodType || 'Non-Veg',
                 isAvailable: f.isAvailable !== false, isAvailableNow: f.isAvailable !== false && isQCAvailableNow(f, at),
