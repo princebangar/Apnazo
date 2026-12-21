@@ -1,6 +1,7 @@
 import express from 'express';
 import mongoose from 'mongoose';
 import { z } from 'zod';
+import { statusCounts } from '../../../../platform/db/statusCounts.js';
 import { asyncHandler } from '../../../../platform/http/asyncHandler.js';
 import { ApiError } from '../../../../platform/errors/ApiError.js';
 import { need, zoneScope, zoneAllowed } from '../../../../core/identity/adminGuard.js';
@@ -259,17 +260,15 @@ export const createRestaurantsAdminRouter = () => {
         else if (brand === 'none') filter.brandId = null; // standalone restaurants only
         const scoped = scopedFilter(req, filter);
         // The whole picture, whatever the filter: how many are approved, waiting, rejected, and approved but switched off.
-        const [rows, total, approved, pending, rejected, offline] = await Promise.all([
+        const [rows, total, { approved, pending, rejected, offline }] = await Promise.all([
             FoodRestaurant.find(scoped).select(SECRET_FIELDS).populate('zoneId', 'name zoneName').sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
             FoodRestaurant.countDocuments(scoped),
-            FoodRestaurant.countDocuments(scopedFilter(req, { status: 'approved' })),
-            FoodRestaurant.countDocuments(scopedFilter(req, { status: 'pending' })),
-            FoodRestaurant.countDocuments(scopedFilter(req, { status: 'rejected' })),
-            FoodRestaurant.countDocuments(scopedFilter(req, { status: 'approved', isAcceptingOrders: false })),
+            statusCounts(FoodRestaurant, scopedFilter(req, {})),
         ]);
         const brandIds = [...new Set(rows.map((x) => String(x.brandId || '')).filter(Boolean))];
-        const brandNames = new Map((brandIds.length ? await FoodBrand.find({ _id: { $in: brandIds } }).select('name').lean() : []).map((b) => [String(b._id), b.name]));
-        ok(res, { restaurants: (await withReferrers(rows)).map((x) => ({ ...present(x), brandName: x.brandId ? (brandNames.get(String(x.brandId)) || '') : '' })), total, page, limit, meta: metaOf(total, page, limit), counts: { approved, pending, rejected, offline, all: approved + pending + rejected } });
+        const [brands, withRefs] = await Promise.all([brandIds.length ? FoodBrand.find({ _id: { $in: brandIds } }).select('name').lean() : [], withReferrers(rows)]);
+        const brandNames = new Map(brands.map((b) => [String(b._id), b.name]));
+        ok(res, { restaurants: withRefs.map((x) => ({ ...present(x), brandName: x.brandId ? (brandNames.get(String(x.brandId)) || '') : '' })), total, page, limit, meta: metaOf(total, page, limit), counts: { approved, pending, rejected, offline, all: approved + pending + rejected } });
     }));
 
     r.get('/restaurants/pending', need('restaurants'), asyncHandler(async (req, res) => {

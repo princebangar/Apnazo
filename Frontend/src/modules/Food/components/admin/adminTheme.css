@@ -30,6 +30,19 @@ body.aodo-admin .transition-all {
   transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/*
+ * A plainer panel: cards with one radius and a hairline shadow, column names as written instead of in capitals, and no
+ * wide letter spacing. Menus, dialogs and drawers keep their own shadow.
+ */
+body.aodo-admin main :is(.rounded-2xl, .rounded-3xl) { border-radius: 0.75rem; }
+body.aodo-admin main :is(.shadow-sm, .shadow, .shadow-md, .shadow-lg, .shadow-xl):not(.fixed, .fixed *, .absolute, button) { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04); }
+/* One flat colour instead of a blend; shades that fade over a photo are left alone. */
+body.aodo-admin main :is([class*="bg-gradient-to-"], [class*="bg-linear-to-"]):not([class*="transparent"], [class*="from-black"], [class*="to-black"], .animate-pulse) {
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-from);
+}
+body.aodo-admin main :is(thead th, thead th *) { text-transform: none; letter-spacing: normal; }
+body.aodo-admin main thead th { font-size: 13px; font-weight: 600; }
+
 /* Figures line up in columns everywhere in the panel. */
 body.aodo-admin table,
 body.aodo-admin .tabular-nums {

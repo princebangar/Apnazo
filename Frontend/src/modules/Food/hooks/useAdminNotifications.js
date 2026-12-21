@@ -302,9 +302,11 @@ export default function useAdminNotifications(options = {}) {
   }, []);
 
   useEffect(() => {
-    if (options?.autoload === false) return;
-    loadNotifications();
-  }, [loadNotifications, options?.autoload]);
+    if (options?.autoload === false) return undefined;
+    // The bell makes nine calls. A browser runs six at a time, so they wait until the page has asked for its own data.
+    const t = window.setTimeout(loadNotifications, options?.delay ?? 0);
+    return () => window.clearTimeout(t);
+  }, [loadNotifications, options?.autoload, options?.delay]);
 
   useEffect(() => {
     if (typeof window === "undefined") return undefined;
