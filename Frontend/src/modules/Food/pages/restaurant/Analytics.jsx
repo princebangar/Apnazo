@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from "react"
 import {
   ArrowLeft, TrendingUp, Users, DollarSign, Truck, ShoppingBag,
-  ArrowUpRight, ArrowDownRight, Star, ChevronDown, ChevronUp,
+  Star, ChevronDown, ChevronUp,
   CheckCircle, XCircle, Clock, Package, ExternalLink,
   AlertCircle, Calendar, BarChart2
 } from "lucide-react"
@@ -291,13 +291,9 @@ export default function Analytics() {
     })
   }, [dbOrders, activePeriod])
 
-  const isDemo = dbOrders.length === 0
-
   // ── Compute all metrics ──────────────────────────────────────────────────
   const metrics = useMemo(() => {
-    const orders = isDemo
-      ? generateMockOrders(activePeriod?.start, activePeriod?.end)
-      : periodOrders
+    const orders = periodOrders
 
     const total = orders.length
 
@@ -305,7 +301,7 @@ export default function Analytics() {
     orders.forEach((o) => {
       const s = String(o.orderStatus || o.status || "pending").toLowerCase().replace(/_/g, " ")
       if (s.includes("deliver") && !s.includes("out")) statusBuckets.delivered++
-      else if (s.includes("out")) statusBuckets.outForDelivery++
+      else if (s.includes("out") || s.includes("picked")) statusBuckets.outForDelivery++
       else if (s.includes("prepar") || s.includes("confirm") || s.includes("ready")) statusBuckets.preparing++
       else if (s.includes("cancel")) statusBuckets.cancelled++
       else if (s.includes("reject")) statusBuckets.rejected++
@@ -431,7 +427,7 @@ export default function Analytics() {
       uniqueCustomers, repeatCustomers, newCustomers, repeatRate,
       daysDetails, trendData
     }
-  }, [periodOrders, isDemo, periodType, activePeriod])
+  }, [periodOrders, periodType, activePeriod])
 
   const toggleDay = (d) => setExpandedDay(expandedDay === d ? null : d)
 
@@ -454,13 +450,10 @@ export default function Analytics() {
               <ArrowLeft className="w-5 h-5" />
             </button>
             <div>
-              <h1 className="text-base sm:text-lg font-bold text-gray-900">Outlet Analytics</h1>
+              <h1 className="text-base sm:text-lg font-bold text-gray-900">Performance</h1>
               <p className="text-xs text-gray-500 hidden sm:block">Performance metrics & order insights</p>
             </div>
           </div>
-          <span className={`text-[10px] font-bold px-3 py-1 rounded-full border ${isDemo ? "bg-amber-50 text-amber-700 border-amber-200" : "bg-emerald-50 text-emerald-700 border-emerald-200"}`}>
-            {isDemo ? "Demo Data" : "● Live Analytics"}
-          </span>
         </div>
       </div>
 
@@ -522,10 +515,10 @@ export default function Analytics() {
 
         {/* ── KPI CARDS ───────────────────────────────────────────────────── */}
         <div className="grid grid-cols-2 gap-3">
-          <KPICard icon={DollarSign} iconBg="bg-orange-50" iconColor="text-[#ff6d00]" label="Total Sales" value={fmt(metrics.grossSales)} trend="+12.4%" trendUp />
-          <KPICard icon={ShoppingBag} iconBg="bg-blue-50" iconColor="text-blue-600" label="Orders" value={metrics.total} trend="+8.1%" trendUp />
-          <KPICard icon={TrendingUp} iconBg="bg-purple-50" iconColor="text-purple-600" label="Avg. Order Value" value={fmt(metrics.avgOrderValue)} trend="+3.2%" trendUp />
-          <KPICard icon={Star} iconBg="bg-yellow-50" iconColor="text-yellow-500" label="Net Payout" value={fmt(metrics.netPayout)} trend="+9.7%" trendUp />
+          <KPICard icon={DollarSign} iconBg="bg-orange-50" iconColor="text-[#ff6d00]" label="Total Sales" value={fmt(metrics.grossSales)} />
+          <KPICard icon={ShoppingBag} iconBg="bg-blue-50" iconColor="text-blue-600" label="Orders" value={metrics.total} />
+          <KPICard icon={TrendingUp} iconBg="bg-purple-50" iconColor="text-purple-600" label="Avg. Order Value" value={fmt(metrics.avgOrderValue)} />
+          <KPICard icon={Star} iconBg="bg-yellow-50" iconColor="text-yellow-500" label="Net Payout" value={fmt(metrics.netPayout)} />
         </div>
 
         {/* ── ORDER STATUS ANALYTICS ──────────────────────────────────────── */}
@@ -835,17 +828,13 @@ function SectionHeader({ icon: Icon, title, sub }) {
 }
 
 // ─── KPI card ─────────────────────────────────────────────────────────────────
-function KPICard({ icon: Icon, iconBg, iconColor, label, value, trend, trendUp }) {
+function KPICard({ icon: Icon, iconBg, iconColor, label, value }) {
   return (
     <div className="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm flex flex-col justify-between">
       <div className="flex justify-between items-start mb-2">
         <div className={`p-2 rounded-xl ${iconBg} ${iconColor}`}>
           <Icon className="w-4 h-4" />
         </div>
-        <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full flex items-center gap-0.5 ${trendUp ? "bg-green-50 text-green-600" : "bg-red-50 text-red-600"}`}>
-          {trendUp ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
-          {trend}
-        </span>
       </div>
       <div>
         <p className="text-xs font-semibold text-gray-400">{label}</p>
@@ -889,32 +878,4 @@ function buildTrendData(orders, periodType, activePeriod) {
     months[m] += Number(o.pricing?.total || o.totalPrice || 0)
   })
   return ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"].map((label, i) => ({ label, value: months[i] }))
-}
-
-// ─── Mock data generator ──────────────────────────────────────────────────────
-function generateMockOrders(start, end) {
-  if (!start || !end) return []
-  const days = Math.round((end - start) / 86400000) + 1
-  const orders = []
-  const statuses = ["DELIVERED", "DELIVERED", "DELIVERED", "CANCELLED", "REJECTED", "PREPARING", "OUT_FOR_DELIVERY"]
-
-  for (let d = 0; d < days; d++) {
-    const dayOrderCount = 10 + Math.floor(Math.random() * 30)
-    for (let i = 0; i < dayOrderCount; i++) {
-      const date = new Date(start)
-      date.setDate(start.getDate() + d)
-      date.setHours(8 + Math.floor(Math.random() * 14))
-      const status = statuses[Math.floor(Math.random() * statuses.length)]
-      const total = 80 + Math.floor(Math.random() * 400)
-      orders.push({
-        _id: `mock-${d}-${i}`,
-        createdAt: date.toISOString(),
-        orderStatus: status,
-        pricing: { total, discount: status === "DELIVERED" ? Math.floor(total * 0.05) : 0 },
-        deliveryAddress: Math.random() > 0.2 ? { address: "Some Street" } : null,
-        userId: { _id: `user-${Math.floor(Math.random() * 80)}` },
-      })
-    }
-  }
-  return orders
 }

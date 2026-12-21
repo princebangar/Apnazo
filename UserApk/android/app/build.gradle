@@ -95,6 +95,10 @@ android {
         if (mapsFile.exists()) mapsFile.withInputStream { mapsProps.load(it) }
         manifestPlaceholders = [MAPS_API_KEY: mapsProps.getProperty("MAPS_API_KEY", "")]
     }
+    // Windows: this project's path is long enough to push the C++ object files past the 260 character limit, so they are built in a short folder.
+    if (System.getProperty("os.name").toLowerCase().contains("windows")) {
+        externalNativeBuild { cmake { buildStagingDirectory = file("${System.getProperty('user.home')}/.cxx/user") } }
+    }
     signingConfigs {
         debug {
             storeFile file('debug.keystore')

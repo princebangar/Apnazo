@@ -98,7 +98,7 @@ export default function HubFinance() {
     } else {
       const fetchRestaurantData = async () => {
         try {
-          const response = await restaurantAPI.getRestaurantByOwner()
+          const response = await restaurantAPI.getCurrentRestaurant()
           const data = response?.data?.data?.restaurant || response?.data?.restaurant || response?.data?.data
           if (data) {
             setRestaurantData({

@@ -223,17 +223,17 @@ export default function MapPinPicker({ value, onChange, onAddress, zone }) {
   return (
     <div className="space-y-2">
       <div className="relative">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3" />
         <input
           ref={searchRef}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search your store's address"
-          className="h-11 w-full rounded-xl border border-slate-300 bg-white pl-9 pr-3 text-sm"
+          className="h-11 w-full rounded-xl border border-line-strong bg-white pl-9 pr-3 text-sm"
           autoComplete="off"
         />
         {!googleSearch && osmResults.length > 0 && (
-          <ul className="absolute left-0 right-0 top-full z-20 mt-1 max-h-60 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-lg">
+          <ul className="absolute left-0 right-0 top-full z-20 mt-1 max-h-60 overflow-y-auto rounded-xl border border-line bg-white shadow-lg">
             {osmResults.map((r) => (
               <li key={r.place_id}>
                 <button
@@ -244,7 +244,7 @@ export default function MapPinPicker({ value, onChange, onAddress, zone }) {
                     setQuery(r.display_name || "")
                     setOsmResults([])
                   }}
-                  className="block w-full truncate px-3 py-2 text-left text-sm hover:bg-slate-50"
+                  className="block w-full truncate px-3 py-2 text-left text-sm hover:bg-surface-2"
                 >
                   {r.display_name}
                 </button>
@@ -253,15 +253,15 @@ export default function MapPinPicker({ value, onChange, onAddress, zone }) {
           </ul>
         )}
       </div>
-      <div className="relative overflow-hidden rounded-xl border border-slate-300">
-        <div ref={holder} className="h-[55vh] min-h-[320px] max-h-[560px] w-full bg-slate-100" />
+      <div className="relative overflow-hidden rounded-xl border border-line-strong">
+        <div ref={holder} className="h-[55vh] min-h-[320px] max-h-[560px] w-full bg-surface-2" />
         {status === "loading" && (
-          <div className="absolute inset-0 flex items-center justify-center gap-2 text-sm text-slate-500">
+          <div className="absolute inset-0 flex items-center justify-center gap-2 text-sm text-ink-3">
             <Loader2 className="h-4 w-4 animate-spin" /> Loading map
           </div>
         )}
         {status === "unavailable" && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 p-4 text-center text-sm text-slate-600">
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 p-4 text-center text-sm text-ink-2">
             <MapPin className="h-5 w-5" />
             The map could not load. Use &ldquo;Use my location&rdquo; while standing at the store.
           </div>
@@ -269,13 +269,13 @@ export default function MapPinPicker({ value, onChange, onAddress, zone }) {
         <button
           type="button"
           onClick={useMyLocation}
-          className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 shadow ring-1 ring-slate-200"
+          className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-ink shadow ring-1 ring-slate-200"
         >
           {locating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Crosshair className="h-3.5 w-3.5" />}
           Use my location
         </button>
       </div>
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-ink-3">
         {hasPin
           ? `Pinned at ${value.lat}, ${value.lng}. Drag the pin to the entrance if it is off.`
           : "Tap the map at your store's entrance, or use your location while at the store."}

@@ -1813,6 +1813,11 @@ export default function Inventory() {
         />
       </div>
 
+      <div className="hidden lg:block">
+        <h1 className="font-bold text-ink">Menu &amp; items</h1>
+        <p className="mt-0.5 text-[13px] text-ink-3">Switch items on or off, edit them, and add new ones.</p>
+      </div>
+
       {/* Tabs */}
       <div className="bg-[#f3f5f8] px-4 sm:px-6 pt-4 pb-4">
         <div ref={tabBarRef} className="max-w-6xl mx-auto grid grid-cols-2 gap-3">

@@ -36,7 +36,7 @@ export default function PartnerStatus() {
 
   if (loading) {
     return (
-      <div className="flex items-center gap-2 text-slate-500">
+      <div className="flex items-center gap-2 text-ink-3">
         <Loader2 className="h-4 w-4 animate-spin" /> Checking your application
       </div>
     )
@@ -52,23 +52,23 @@ export default function PartnerStatus() {
       {error && <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">{error}</p>}
 
       {session.state === "approved" && (
-        <section className="rounded-2xl border border-emerald-200 bg-white p-6 shadow-sm">
-          <CheckCircle2 className="h-10 w-10 text-emerald-600" />
+        <section className="rounded-2xl border border-brand bg-white p-6 shadow-sm">
+          <CheckCircle2 className="h-10 w-10 text-brand-text" />
           <h1 className="mt-3 text-2xl font-bold">{app?.restaurantName || label} is live</h1>
-          <p className="mt-1 text-slate-600">
+          <p className="mt-1 text-ink-2">
             Your {label.toLowerCase()} is approved. Take orders, manage stock and see payouts on the dashboard here, or in
             the Apnazo Partner app — sign in with +91 {session.phone}.
           </p>
           <div className="mt-5 flex flex-wrap gap-3">
             <Link
               to={`/partner/login/${session.type}`}
-              className="inline-flex h-12 items-center gap-2 rounded-xl bg-emerald-600 px-5 font-semibold text-white hover:bg-emerald-700"
+              className="inline-flex h-12 items-center gap-2 rounded-xl bg-brand px-5 font-semibold text-white hover:bg-brand-hover"
             >
               Sign in to your dashboard
             </Link>
             <a
               href={PARTNER_APP_URL}
-              className="inline-flex h-12 items-center gap-2 rounded-xl border border-slate-300 px-5 font-semibold text-slate-800"
+              className="inline-flex h-12 items-center gap-2 rounded-xl border border-line-strong px-5 font-semibold text-ink"
             >
               <Smartphone className="h-5 w-5" /> Get the Partner app
             </a>
@@ -77,10 +77,10 @@ export default function PartnerStatus() {
       )}
 
       {session.state === "pending" && (
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <section className="rounded-2xl border border-line bg-white p-6 shadow-sm">
           <Clock className="h-10 w-10 text-amber-500" />
           <h1 className="mt-3 text-2xl font-bold">Application under review</h1>
-          <p className="mt-1 text-slate-600">
+          <p className="mt-1 text-ink-2">
             We&rsquo;re checking the documents for <span className="font-semibold">{app?.restaurantName}</span>. This usually
             takes 1–2 working days. You&rsquo;ll get a notification when it&rsquo;s decided.
           </p>
@@ -96,13 +96,13 @@ export default function PartnerStatus() {
               </ul>
             </div>
           ) : (
-            <p className="mt-4 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+            <p className="mt-4 rounded-xl bg-brand-soft px-4 py-3 text-sm text-brand-text">
               Everything required has been provided.
             </p>
           )}
           <Link
             to={`/partner/apply/${session.type}`}
-            className="mt-5 inline-flex h-11 items-center rounded-xl border border-slate-300 px-4 text-sm font-semibold"
+            className="mt-5 inline-flex h-11 items-center rounded-xl border border-line-strong px-4 text-sm font-semibold"
           >
             {missing.length > 0 ? "Add missing details" : "Review or update details"}
           </Link>
@@ -113,20 +113,20 @@ export default function PartnerStatus() {
         <section className="rounded-2xl border border-rose-200 bg-white p-6 shadow-sm">
           <XCircle className="h-10 w-10 text-rose-600" />
           <h1 className="mt-3 text-2xl font-bold">Application not approved</h1>
-          <p className="mt-1 text-slate-600">Fix the following and resubmit — you don&rsquo;t need to start again.</p>
+          <p className="mt-1 text-ink-2">Fix the following and resubmit — you don&rsquo;t need to start again.</p>
           <p className="mt-4 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-900">
             {app?.rejectionReason || "No reason was given. Contact support for details."}
           </p>
           <Link
             to={`/partner/apply/${session.type}`}
-            className="mt-5 inline-flex h-12 items-center rounded-xl bg-slate-900 px-5 font-semibold text-white"
+            className="mt-5 inline-flex h-12 items-center rounded-xl bg-brand hover:bg-brand-hover px-5 font-semibold text-white"
           >
             Fix and resubmit
           </Link>
         </section>
       )}
 
-      <button type="button" onClick={signOut} className="text-sm text-slate-500 hover:text-slate-800">
+      <button type="button" onClick={signOut} className="text-sm text-ink-3 hover:text-ink">
         Sign out
       </button>
     </div>

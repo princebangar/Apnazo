@@ -11,6 +11,7 @@ import {
   ThumbsUp,
   ThumbsDown,
 } from "lucide-react"
+import { restaurantAPI } from "@food/api"
 import BottomPopup from "@delivery/components/BottomPopup"
 const debugLog = (...args) => {}
 const debugWarn = (...args) => {}
@@ -53,6 +54,18 @@ const accordionItems = [
 ]
 
 export default function RatingsReviews() {
+  // This outlet's real rating; null until it is loaded.
+  const [rating, setRating] = useState(null)
+  useEffect(() => {
+    let live = true
+    restaurantAPI.getCurrentRestaurant()
+      .then((res) => {
+        const r = res?.data?.data?.restaurant || res?.data?.restaurant || {}
+        if (live) setRating({ value: r.rating || 0, count: r.totalRatings || 0 })
+      })
+      .catch(() => { if (live) setRating({ value: 0, count: 0 }) })
+    return () => { live = false }
+  }, [])
   const navigate = useNavigate()
   const goBack = useRestaurantBackNavigation()
   const [expandedItems, setExpandedItems] = useState(new Set())
@@ -123,7 +136,7 @@ export default function RatingsReviews() {
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div>
-            <h1 className="text-base sm:text-lg font-bold text-gray-900">Ratings & Customer Reviews FAQ</h1>
+            <h1 className="text-base sm:text-lg font-bold text-gray-900">Ratings & Reviews</h1>
             <p className="text-xs text-gray-500 hidden sm:block">Customer satisfaction metrics and score calculation policies</p>
           </div>
         </div>
@@ -134,14 +147,14 @@ export default function RatingsReviews() {
         <div className="bg-white rounded-2xl p-6 border border-gray-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <div className="w-14 h-14 rounded-2xl bg-emerald-500 text-white flex flex-col items-center justify-center font-black shadow-md shadow-emerald-500/20">
-              <span className="text-xl leading-none">4.0</span>
+              <span className="text-xl leading-none">{rating?.value ? Number(rating.value).toFixed(1) : "–"}</span>
               <div className="flex text-amber-300 text-[10px] mt-0.5">
                 <Star className="w-3 h-3 fill-white" />
               </div>
             </div>
             <div>
               <h2 className="text-base font-bold text-gray-900">Overall Outlet Rating</h2>
-              <p className="text-xs text-gray-500">Aggregated customer review benchmark</p>
+              <p className="text-xs text-gray-500">{!rating ? "Loading" : rating.count ? `From ${rating.count} customer rating${rating.count === 1 ? "" : "s"}` : "No customer ratings yet"}</p>
             </div>
           </div>
           <button

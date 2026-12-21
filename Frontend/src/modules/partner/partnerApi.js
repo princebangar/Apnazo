@@ -1,3 +1,4 @@
+import { readableError } from "@food/utils/partnerFormErrors"
 import apiClient, { RESTAURANT_VERTICAL_KEY } from "@food/api/axios"
 import { setAuthData } from "@food/utils/auth"
 
@@ -22,13 +23,6 @@ export const partnerApi = {
     apiClient.post("/qc/partner/request-otp", { phone, type, purpose }, ctx()).then(unwrap),
   verifyOtp: (phone, otp, type, purpose) =>
     apiClient.post("/qc/partner/verify-otp", { phone, otp, type, purpose }, ctx()).then(unwrap),
-  /** Web dashboard sign-in: owner email + password; the OTP goes to the phone on file. */
-  webLoginRequestOtp: (email, password, type) =>
-    apiClient.post("/qc/partner/web-login/request-otp", { email, password, type }, ctx()).then(unwrap),
-  webLoginResendOtp: (ticket, email) =>
-    apiClient.post("/qc/partner/web-login/resend-otp", { ticket, email }, ctx()).then(unwrap),
-  webLoginVerifyOtp: (ticket, email, otp, type) =>
-    apiClient.post("/qc/partner/web-login/verify-otp", { ticket, email, otp, type }, ctx()).then(unwrap),
   getApplication: (token) => apiClient.get("/qc/partner/application", ctx(token)).then(unwrap),
   /** Active zones on this trade's map (medical: pharmacies; quick: stores). */
   zones: (vertical) =>
@@ -46,7 +40,7 @@ export const partnerApi = {
 }
 
 export const errorMessage = (error, fallback) =>
-  error?.response?.data?.message || error?.message || fallback
+  readableError(error?.response?.data?.message || error?.message, fallback)
 
 /*
  * Kept for the tab, not longer: the onboarding token lasts a few hours, and a

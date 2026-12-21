@@ -4,7 +4,7 @@ import { AlertTriangle, Copy, Eye, EyeOff, History, Loader2, Plus, Smartphone, T
 import { developerAPI, errText } from "../api"
 import { LoadState, PageHeader, Panel, RefreshButton, useLoad } from "../components/Page"
 
-/** The signing passwords and other keys of the three Android apps. The .jks files are in the repository (keystores/). */
+/** The signing passwords and other keys of the three Android apps. One .jks file holds the keys of all three (keystores/, never committed). */
 
 const FIELDS = [
   { key: "storePassword", label: "Keystore (store) password", secret: true },
@@ -206,7 +206,7 @@ export default function AppKeys() {
     <>
       <PageHeader
         icon={Smartphone} title="Mobile App Keys"
-        description="Signing passwords and keys of the three Android apps, stored encrypted in the database. A replaced or removed value is kept under Old values. The .jks files stay in the repository's keystores folder."
+        description="Signing passwords and keys of the three Android apps, stored encrypted in the database. A replaced or removed value is kept under Old values. One .jks file in the keystores folder holds all three keys. Keep it out of git."
         action={<RefreshButton loading={loading} onClick={reload} />}
       />
       <LoadState {...state}>

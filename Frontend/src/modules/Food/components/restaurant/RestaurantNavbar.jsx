@@ -293,7 +293,7 @@ export default function RestaurantNavbar({
   // Show search input when search is active
   if (isSearchActive) {
     return (
-      <div className="w-full bg-white border-b border-gray-200 px-4 py-3 flex items-center gap-3">
+      <div className="pd-old-navbar w-full bg-white border-b border-gray-200 px-4 py-3 flex items-center gap-3">
         {/* Search Input */}
         <div className="flex-1 relative">
           <input
@@ -319,7 +319,7 @@ export default function RestaurantNavbar({
   }
 
   return (
-    <div className="w-full bg-white/95 backdrop-blur-md border-b border-gray-100 px-4 py-3.5 flex items-center justify-between sticky top-0 z-[60]">
+    <div className="pd-old-navbar w-full bg-white/95 backdrop-blur-md border-b border-gray-100 px-4 py-3.5 flex items-center justify-between sticky top-0 z-[60]">
       {/* Left Side - Restaurant Info */}
       <div className="flex-1 min-w-0 pr-2 flex items-center gap-2.5">
         {(activeLogo || logoUrl) && (

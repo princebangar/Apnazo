@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react"
-import { useNavigate, useSearchParams, useLocation } from "react-router-dom"
+import { Link, useNavigate, useSearchParams, useLocation } from "react-router-dom"
 import { Input } from "@food/components/ui/input"
 import { Button } from "@food/components/ui/button"
 import { Label } from "@food/components/ui/label"
-import { Image as ImageIcon, Upload, Clock, Calendar as CalendarIcon, Sparkles, X, LogOut, AlertCircle } from "lucide-react"
+import { Image as ImageIcon, Upload, Clock, Calendar as CalendarIcon, Sparkles, X, LogOut, AlertCircle, Check } from "lucide-react"
 import { Popover, PopoverContent, PopoverTrigger } from "@food/components/ui/popover"
 import { Calendar } from "@food/components/ui/calendar"
 import {
@@ -22,6 +22,7 @@ import { toast } from "sonner"
 import { useCompanyName } from "@food/hooks/useCompanyName"
 import { getGoogleMapsApiKey } from "@food/utils/googleMapsApiKey"
 import { clearModuleAuth, clearAuthData } from "@food/utils/auth"
+import { readableError } from "@food/utils/partnerFormErrors"
 import { ImageSourcePicker } from "@food/components/ImageSourcePicker"
 import { handlePhoneInput, formatDisplayPhone, extractRawPhone } from "../../../../utils/phone.util"
 const debugLog = (...args) => {}
@@ -38,7 +39,19 @@ const PAN_NUMBER_REGEX = /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/
 const OWNER_NAME_REGEX = /^[a-zA-Z\s]*$/
 
 
-const daysOfWeek = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+// The server stores full day names; the buttons show the short ones.
+const daysOfWeek = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+/** Full names in week order, from full or short ones ("Mon": forms saved on this device before). */
+const toFullDays = (days) => {
+  const short = (Array.isArray(days) ? days : []).map((d) => String(d).trim().slice(0, 3).toLowerCase())
+  return daysOfWeek.filter((d) => short.includes(d.slice(0, 3).toLowerCase()))
+}
+
+const ONBOARDING_STEPS = [
+  { title: "Restaurant and location", body: "Name, owner, contact and address" },
+  { title: "Menu and timings", body: "Menu photos, profile photo, open hours" },
+  { title: "Documents and bank", body: "PAN, GST, FSSAI and payout account" },
+]
 
 const ONBOARDING_STORAGE_KEY = "restaurant_onboarding_data"
 const LOCAL_IMAGE_FILE_ACCEPT = ".jpg,.jpeg,.png,.webp,.heic,.heif"
@@ -971,7 +984,7 @@ export default function RestaurantOnboarding() {
               estimatedDeliveryTime: localData.step2.estimatedDeliveryTime || "",
               openingTime: normalizeTimeValue(localData.step2.openingTime),
               closingTime: normalizeTimeValue(localData.step2.closingTime),
-              openDays: localData.step2.openDays || [],
+              openDays: toFullDays(localData.step2.openDays),
             }))
           }
 
@@ -1160,9 +1173,9 @@ export default function RestaurantOnboarding() {
               closingTime: normalizeTimeValue(deliveryTimings.closingTime || data.closingTime) || prev.closingTime,
               openDays:
                 (step2Data.openDays && step2Data.openDays.length > 0)
-                  ? step2Data.openDays
+                  ? toFullDays(step2Data.openDays)
                   : (data.openDays && data.openDays.length > 0)
-                  ? data.openDays
+                  ? toFullDays(data.openDays)
                   : prev.openDays,
             }))
 
@@ -1512,7 +1525,7 @@ export default function RestaurantOnboarding() {
         err?.response?.data?.error ||
         err?.message ||
         "Failed to save onboarding data"
-      setError(msg)
+      toast.error(readableError(msg))
     } finally {
       setSaving(false)
     }
@@ -1522,11 +1535,12 @@ export default function RestaurantOnboarding() {
 
   const toggleDay = (day) => {
     setStep2((prev) => {
-      const exists = prev.openDays.includes(day)
+      const openDays = toFullDays(prev.openDays)
+      const exists = openDays.includes(day)
       if (exists) {
-        return { ...prev, openDays: prev.openDays.filter((d) => d !== day) }
+        return { ...prev, openDays: openDays.filter((d) => d !== day) }
       }
-      return { ...prev, openDays: [...prev.openDays, day] }
+      return { ...prev, openDays: toFullDays([...openDays, day]) }
     })
   }
 
@@ -1583,7 +1597,7 @@ export default function RestaurantOnboarding() {
         <p className="text-sm text-gray-600 mb-4">
           These details will be used for all business communications and updates.
         </p>
-        <div className="space-y-4">
+        <div className="space-y-4 lg:grid lg:grid-cols-2 lg:gap-x-5 lg:gap-y-4 lg:space-y-0">
           <div>
             <Label className="text-xs text-gray-700">Full name*</Label>
             <Input
@@ -1620,7 +1634,7 @@ export default function RestaurantOnboarding() {
                 onChange={(e) => setStep1({ ...step1, ownerPhone: handleRawPhoneInput(e.target.value) })}
                 readOnly={Boolean(verifiedPhoneNumber)}
                 className="pl-12 bg-white text-sm text-black placeholder-gray-400 w-full animate-none"
-                placeholder="XXXXXXXXXX"
+                placeholder="10-digit number"
                 maxLength={10}
                 disabled={!isEditing}
               />
@@ -1642,7 +1656,7 @@ export default function RestaurantOnboarding() {
                 setStep1({ ...step1, primaryContactNumber: handleRawPhoneInput(e.target.value) })
               }}
               className="pl-12 bg-white text-sm text-black placeholder-gray-400 w-full animate-none"
-              placeholder="XXXXXXXXXX"
+              placeholder="10-digit number"
               maxLength={10}
               disabled={!isEditing}
             />
@@ -1652,7 +1666,7 @@ export default function RestaurantOnboarding() {
             support.
           </p>
         </div>
-        <div className="space-y-3">
+        <div className="space-y-3 lg:grid lg:grid-cols-2 lg:gap-x-5 lg:gap-y-4 lg:space-y-0 [&>p]:col-span-2">
           <p className="text-sm text-gray-700">
             Add your restaurant's location for order pick-up.
           </p>
@@ -1736,7 +1750,7 @@ export default function RestaurantOnboarding() {
           </div>
 
           {/* Pin the exact spot. Searching gets the street; the pin gets the door. */}
-          <div>
+          <div className="lg:col-span-2">
             <div className="flex items-center justify-between gap-2">
               <Label className="text-xs text-gray-700">Pin your exact location</Label>
               <button
@@ -1750,7 +1764,7 @@ export default function RestaurantOnboarding() {
             </div>
 
             <div className="relative mt-1 overflow-hidden rounded-md border border-gray-200">
-              <div ref={mapContainerRef} className="h-[55vh] min-h-[320px] max-h-[560px] w-full bg-gray-100" />
+              <div ref={mapContainerRef} className="h-[55vh] min-h-[320px] max-h-[560px] w-full lg:h-[380px] bg-gray-100" />
 
               {!isMapReady && !mapError && (
                 <div className="absolute inset-0 flex items-center justify-center bg-gray-50/80 text-[11px] text-gray-500">
@@ -1809,84 +1823,105 @@ export default function RestaurantOnboarding() {
               </p>
             )}
           </div>
-          <Input
-            value={step1.location?.addressLine1 || ""}
-            onChange={(e) =>
-              setStep1({
-                ...step1,
-                location: { ...step1.location, addressLine1: e.target.value },
-              })
-            }
-            className="bg-white text-sm"
-            placeholder="Shop no. / building no. (optional)"
-          />
-          <Input
-            value={step1.location?.addressLine2 || ""}
-            onChange={(e) =>
-              setStep1({
-                ...step1,
-                location: { ...step1.location, addressLine2: e.target.value },
-              })
-            }
-            className="bg-white text-sm"
-            placeholder="Floor / tower (optional)"
-          />
-          <Input
-            value={step1.location?.landmark || ""}
-            onChange={(e) =>
-              setStep1({
-                ...step1,
-                location: { ...step1.location, landmark: e.target.value },
-              })
-            }
-            className="bg-white text-sm"
-            placeholder="Nearby landmark (optional)"
-          />
-          <Input
-            value={step1.location?.area || ""}
-            onChange={(e) =>
-              setStep1({
-                ...step1,
-                location: { ...step1.location, area: e.target.value },
-              })
-            }
-            className="bg-white text-sm"
-            placeholder="Area / Sector / Locality*"
-          />
-          <Input
-            value={step1.location?.city || ""}
-            onChange={(e) =>
-              setStep1({
-                ...step1,
-                location: { ...step1.location, city: e.target.value },
-              })
-            }
-            className="bg-white text-sm"
-            placeholder="City"
-          />
+          <div>
+            <Label className="mb-1 block text-xs text-gray-700">Shop or building number</Label>
+            <Input
+              value={step1.location?.addressLine1 || ""}
+              onChange={(e) =>
+                setStep1({
+                  ...step1,
+                  location: { ...step1.location, addressLine1: e.target.value },
+                })
+              }
+              className="bg-white text-sm"
+              placeholder="Optional"
+            />
+          </div>
+          <div>
+            <Label className="mb-1 block text-xs text-gray-700">Floor or tower</Label>
+            <Input
+              value={step1.location?.addressLine2 || ""}
+              onChange={(e) =>
+                setStep1({
+                  ...step1,
+                  location: { ...step1.location, addressLine2: e.target.value },
+                })
+              }
+              className="bg-white text-sm"
+              placeholder="Optional"
+            />
+          </div>
+          <div>
+            <Label className="mb-1 block text-xs text-gray-700">Nearby landmark</Label>
+            <Input
+              value={step1.location?.landmark || ""}
+              onChange={(e) =>
+                setStep1({
+                  ...step1,
+                  location: { ...step1.location, landmark: e.target.value },
+                })
+              }
+              className="bg-white text-sm"
+              placeholder="Optional"
+            />
+          </div>
+          <div>
+            <Label className="mb-1 block text-xs text-gray-700">Area, sector or locality*</Label>
+            <Input
+              value={step1.location?.area || ""}
+              onChange={(e) =>
+                setStep1({
+                  ...step1,
+                  location: { ...step1.location, area: e.target.value },
+                })
+              }
+              className="bg-white text-sm"
+              placeholder=""
+            />
+          </div>
+          <div>
+            <Label className="mb-1 block text-xs text-gray-700">City</Label>
+            <Input
+              value={step1.location?.city || ""}
+              onChange={(e) =>
+                setStep1({
+                  ...step1,
+                  location: { ...step1.location, city: e.target.value },
+                })
+              }
+              className="bg-white text-sm"
+              placeholder=""
+            />
+          </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <Input
-              value={step1.location?.state || ""}
-              onChange={(e) =>
-                setStep1({
-                  ...step1,
-                  location: { ...step1.location, state: e.target.value },
-                })
-              }
-              className="bg-white text-sm"
-              placeholder="State"
-            />
-            <Input
-              value={step1.location?.pincode || ""}
-              onChange={(e) =>
-                setStep1({
-                  ...step1,
-                  location: { ...step1.location, pincode: e.target.value },
-                })
-              }
-              className="bg-white text-sm"
-              placeholder="Pincode"
-            />
+            <div>
+              <Label className="mb-1 block text-xs text-gray-700">State</Label>
+              <Input
+                value={step1.location?.state || ""}
+                onChange={(e) =>
+                  setStep1({
+                    ...step1,
+                    location: { ...step1.location, state: e.target.value },
+                  })
+                }
+                className="bg-white text-sm"
+                placeholder=""
+              />
+            </div>
+            <div>
+              <Label className="mb-1 block text-xs text-gray-700">Pincode</Label>
+              <Input
+                value={step1.location?.pincode || ""}
+                onChange={(e) =>
+                  setStep1({
+                    ...step1,
+                    location: { ...step1.location, pincode: e.target.value },
+                  })
+                }
+                className="bg-white text-sm"
+                placeholder="6 digits"
+              />
+            </div>
           </div>
           <p className="text-[11px] text-gray-500 mt-1">
             Please ensure that this address is the same as mentioned on your FSSAI license.
@@ -2372,14 +2407,14 @@ export default function RestaurantOnboarding() {
               <div className="flex flex-col">
                 <span className="text-xs font-medium text-gray-900">Upload menu images</span>
                 <span className="text-[11px] text-gray-500">
-                  JPG, PNG, WebP ? You can select multiple files
+                  JPG, PNG or WebP. You can select multiple files
                 </span>
               </div>
             </div>
             <Button
               type="button"
               variant="outline"
-              className="w-full text-xs"
+              className="w-full lg:w-auto lg:px-6 text-xs"
               onClick={() =>
                 openImageSourcePicker({
                   title: "Add menu image",
@@ -2519,7 +2554,7 @@ export default function RestaurantOnboarding() {
                 </button>
               )}
             </div>
-            <div className="flex-1 flex-col flex items-center justify-between gap-3">
+            <div className="flex min-w-0 flex-1 flex-col gap-3">
               <div className="flex flex-col">
                 <span className="text-xs font-medium text-gray-900">Upload profile image</span>
                 <span className="text-[11px] text-gray-500">
@@ -2533,7 +2568,7 @@ export default function RestaurantOnboarding() {
           <Button
             type="button"
             variant="outline"
-            className="w-full text-xs"
+            className="w-full lg:w-auto lg:px-6 text-xs"
             onClick={() =>
               openImageSourcePicker({
                 title: "Upload profile image",
@@ -2636,16 +2671,16 @@ export default function RestaurantOnboarding() {
           </p>
           <div className="mt-1 grid grid-cols-7 gap-1.5 sm:gap-2">
             {daysOfWeek.map((day) => {
-              const active = step2.openDays.includes(day)
+              const active = toFullDays(step2.openDays).includes(day)
               return (
                 <button
                   key={day}
                   type="button"
                   onClick={() => toggleDay(day)}
-                  className={`aspect-square flex items-center justify-center rounded-md text-[11px] font-medium ${active ? "bg-black text-white" : "bg-gray-100 text-gray-800"
+                  className={`aspect-square lg:aspect-auto lg:h-11 flex items-center justify-center rounded-md text-[11px] font-medium ${active ? "bg-black text-white" : "bg-gray-100 text-gray-800"
                     }`}
                 >
-                  {day.charAt(0)}
+                  <span className="lg:hidden">{day.charAt(0)}</span><span className="hidden lg:inline">{day.slice(0, 3)}</span>
                 </button>
               )
             })}
@@ -2694,7 +2729,7 @@ export default function RestaurantOnboarding() {
           <Button
             type="button"
             variant="outline"
-            className="mt-2 w-full text-xs"
+            className="mt-2 w-full lg:w-auto lg:px-6 text-xs"
             onClick={() =>
               openImageSourcePicker({
                 title: "Upload PAN image",
@@ -2718,7 +2753,7 @@ export default function RestaurantOnboarding() {
             }}
           />
           {step3.panImage && (
-            <div className="mt-3 relative aspect-4/3 rounded-md overflow-hidden bg-gray-100">
+            <div className="mt-3 relative aspect-4/3 w-full max-w-sm rounded-md overflow-hidden bg-gray-100">
               {getPreviewImageUrl(step3.panImage) ? (
                 <img
                   src={getPreviewImageUrl(step3.panImage)}
@@ -2779,38 +2814,48 @@ export default function RestaurantOnboarding() {
         */}
         {step3.gstRegistered && (
           <div className="space-y-3">
-            <Input
-              value={step3.gstNumber || ""}
-              onChange={(e) =>
-                setStep3({
-                  ...step3,
-                  gstNumber: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 15),
-                })
-              }
-              className="bg-white text-sm"
-              placeholder="GST number (15 characters)"
-            />
-            <Input
-              value={step3.gstLegalName || ""}
-              onChange={(e) =>
-                setStep3({
-                  ...step3,
-                  gstLegalName: e.target.value.replace(/[^A-Za-z ]/g, ""),
-                })
-              }
-              className="bg-white text-sm"
-              placeholder="Legal name"
-            />
-            <Input
-              value={step3.gstAddress || ""}
-              onChange={(e) => setStep3({ ...step3, gstAddress: e.target.value })}
-              className="bg-white text-sm"
-              placeholder="Registered address"
-            />
+            <div>
+              <Label className="mb-1 block text-xs text-gray-700">GST number</Label>
+              <Input
+                value={step3.gstNumber || ""}
+                onChange={(e) =>
+                  setStep3({
+                    ...step3,
+                    gstNumber: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 15),
+                  })
+                }
+                className="bg-white text-sm"
+                placeholder="15 characters"
+              />
+            </div>
+            <div>
+              <Label className="mb-1 block text-xs text-gray-700">Legal name</Label>
+              <Input
+                value={step3.gstLegalName || ""}
+                onChange={(e) =>
+                  setStep3({
+                    ...step3,
+                    gstLegalName: e.target.value.replace(/[^A-Za-z ]/g, ""),
+                  })
+                }
+                className="bg-white text-sm"
+                placeholder="As on the GST certificate"
+              />
+            </div>
+            <div>
+              <Label className="mb-1 block text-xs text-gray-700">Registered address</Label>
+              <Input
+                value={step3.gstAddress || ""}
+                onChange={(e) => setStep3({ ...step3, gstAddress: e.target.value })}
+                className="bg-white text-sm"
+                placeholder="As on the GST certificate"
+              />
+            </div>
+            <Label className="block text-xs text-gray-700">GST certificate image</Label>
             <Button
               type="button"
               variant="outline"
-              className="w-full text-xs"
+              className="w-full lg:w-auto lg:px-6 text-xs"
               onClick={() =>
                 openImageSourcePicker({
                   title: "Upload GST image",
@@ -2834,7 +2879,7 @@ export default function RestaurantOnboarding() {
               }}
             />
             {step3.gstImage && (
-              <div className="mt-3 relative aspect-4/3 rounded-md overflow-hidden bg-gray-100">
+              <div className="mt-3 relative aspect-4/3 w-full max-w-sm rounded-md overflow-hidden bg-gray-100">
                 {getPreviewImageUrl(step3.gstImage) ? (
                   <img
                     src={getPreviewImageUrl(step3.gstImage)}
@@ -2871,14 +2916,17 @@ export default function RestaurantOnboarding() {
       <section className="bg-white p-4 sm:p-6 rounded-md space-y-4">
         <h2 className="text-lg font-semibold text-black">FSSAI details</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Input
-            value={step3.fssaiNumber || ""}
-            onChange={(e) =>
-              setStep3({ ...step3, fssaiNumber: e.target.value.replace(/\D/g, "").slice(0, 14) })
-            }
-            className="bg-white text-sm"
-            placeholder="FSSAI number (14 digits)"
-          />
+          <div>
+            <Label className="mb-1 block text-xs text-gray-700">FSSAI number</Label>
+            <Input
+              value={step3.fssaiNumber || ""}
+              onChange={(e) =>
+                setStep3({ ...step3, fssaiNumber: e.target.value.replace(/\D/g, "").slice(0, 14) })
+              }
+              className="bg-white text-sm"
+              placeholder="14 digits"
+            />
+          </div>
           <div>
             <Label className="text-xs text-gray-700 mb-1 block">FSSAI expiry date</Label>
             <Popover open={isFssaiCalendarOpen} onOpenChange={setIsFssaiCalendarOpen}>
@@ -2923,10 +2971,11 @@ export default function RestaurantOnboarding() {
             </Popover>
           </div>
         </div>
+        <Label className="block text-xs text-gray-700">FSSAI license image</Label>
         <Button
           type="button"
           variant="outline"
-          className="w-full text-xs"
+          className="w-full lg:w-auto lg:px-6 text-xs"
           onClick={() =>
             openImageSourcePicker({
               title: "Upload FSSAI image",
@@ -2950,7 +2999,7 @@ export default function RestaurantOnboarding() {
           }}
         />
         {step3.fssaiImage && (
-          <div className="mt-3 relative aspect-4/3 rounded-md overflow-hidden bg-gray-100">
+          <div className="mt-3 relative aspect-4/3 w-full max-w-sm rounded-md overflow-hidden bg-gray-100">
             {getPreviewImageUrl(step3.fssaiImage) ? (
               <img
                 src={getPreviewImageUrl(step3.fssaiImage)}
@@ -2985,62 +3034,77 @@ export default function RestaurantOnboarding() {
       <section className="bg-white p-4 sm:p-6 rounded-md space-y-4">
         <h2 className="text-lg font-semibold text-black">Bank account details</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Input
-            value={step3.accountNumber || ""}
-            onChange={(e) =>
-              setStep3({ ...step3, accountNumber: e.target.value.replace(/\D/g, "").slice(0, 18) })
-            }
-            className="bg-white text-sm"
-            placeholder="Account number"
-          />
-          <Input
-            value={step3.confirmAccountNumber || ""}
-            onChange={(e) =>
-              setStep3({
-                ...step3,
-                confirmAccountNumber: e.target.value.replace(/\D/g, "").slice(0, 18),
-              })
-            }
-            className="bg-white text-sm"
-            placeholder="Re-enter account number"
-          />
+          <div>
+            <Label className="mb-1 block text-xs text-gray-700">Account number</Label>
+            <Input
+              value={step3.accountNumber || ""}
+              onChange={(e) =>
+                setStep3({ ...step3, accountNumber: e.target.value.replace(/\D/g, "").slice(0, 18) })
+              }
+              className="bg-white text-sm"
+              placeholder="9 to 18 digits"
+            />
+          </div>
+          <div>
+            <Label className="mb-1 block text-xs text-gray-700">Re-enter account number</Label>
+            <Input
+              value={step3.confirmAccountNumber || ""}
+              onChange={(e) =>
+                setStep3({
+                  ...step3,
+                  confirmAccountNumber: e.target.value.replace(/\D/g, "").slice(0, 18),
+                })
+              }
+              className="bg-white text-sm"
+              placeholder="Same number again"
+            />
+          </div>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <Label className="mb-1 block text-xs text-gray-700">IFSC code</Label>
+            <Input
+              value={step3.ifscCode || ""}
+              onChange={(e) =>
+                setStep3({
+                  ...step3,
+                  ifscCode: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 11),
+                })
+              }
+              className="bg-white text-sm"
+              placeholder="HDFC0001234"
+            />
+          </div>
+          <div>
+            <Label className="mb-1 block text-xs text-gray-700">Account type</Label>
+            <Select
+              value={step3.accountType || ""}
+              onValueChange={(value) => setStep3({ ...step3, accountType: value })}
+            >
+              <SelectTrigger className="w-full bg-white text-sm">
+                <SelectValue placeholder="Select account type" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="Saving">Saving</SelectItem>
+                <SelectItem value="Current">Current</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+        <div>
+          <Label className="mb-1 block text-xs text-gray-700">Account holder name</Label>
           <Input
-            value={step3.ifscCode || ""}
+            value={step3.accountHolderName || ""}
             onChange={(e) =>
               setStep3({
                 ...step3,
-                ifscCode: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 11),
+                accountHolderName: e.target.value.replace(/[^A-Za-z ]/g, ""),
               })
             }
             className="bg-white text-sm"
-            placeholder="IFSC code"
+            placeholder="As printed on the passbook"
           />
-          <Select
-            value={step3.accountType || ""}
-            onValueChange={(value) => setStep3({ ...step3, accountType: value })}
-          >
-            <SelectTrigger className="bg-white text-sm">
-              <SelectValue placeholder="Select account type" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="Saving">Saving</SelectItem>
-              <SelectItem value="Current">Current</SelectItem>
-            </SelectContent>
-          </Select>
         </div>
-        <Input
-          value={step3.accountHolderName || ""}
-          onChange={(e) =>
-            setStep3({
-              ...step3,
-              accountHolderName: e.target.value.replace(/[^A-Za-z ]/g, ""),
-            })
-          }
-          className="bg-white text-sm"
-          placeholder="Account holder name"
-        />
       </section>
     </div>
   )
@@ -3073,7 +3137,7 @@ export default function RestaurantOnboarding() {
       formData.append('estimatedDeliveryTime', (step2.estimatedDeliveryTime || '').trim())
       formData.append('openingTime', normalizeTimeValue(step2.openingTime) || '')
       formData.append('closingTime', normalizeTimeValue(step2.closingTime) || '')
-      formData.append('openDays', (step2.openDays || []).join(','))
+      formData.append('openDays', toFullDays(step2.openDays).join(','))
 
       const menuImages = step2.menuImages || []
       const menuFiles = menuImages.filter((file) => isUploadableFile(file))
@@ -3137,7 +3201,7 @@ export default function RestaurantOnboarding() {
       formData.append('accountNumber', step3.accountNumber || '')
       formData.append('ifscCode', (step3.ifscCode || '').toUpperCase())
       formData.append('accountHolderName', step3.accountHolderName || '')
-      formData.append('accountType', step3.accountType || '')
+      formData.append('accountType', step3.accountType === 'Saving' ? 'Savings' : step3.accountType || '')
 
       setRegistrationProcessing(true)
 
@@ -3183,9 +3247,7 @@ export default function RestaurantOnboarding() {
       toast.dismiss()
       setRegistrationProcessing(false)
       setPaymentProcessing(false)
-      const backendError = err?.response?.data?.message || err?.response?.data?.error || err?.message || 'Failed to submit registration'
-      toast.error(backendError)
-      setError(backendError)
+      toast.error(readableError(err?.response?.data?.message || err?.response?.data?.error || err?.message, 'Could not submit the registration. Try again.'))
     }
   }
 
@@ -3198,7 +3260,32 @@ export default function RestaurantOnboarding() {
 
   return (
     <LocalizationProvider dateAdapter={AdapterDateFns}>
-      <div className="min-h-screen bg-gray-100 flex flex-col">
+      <div className="pd-onboard pd-font min-h-[100dvh] bg-canvas lg:flex">
+        <aside className="pd-charcoal sticky top-0 hidden h-screen w-[300px] shrink-0 flex-col overflow-y-auto p-7 lg:flex xl:w-[330px]">
+          <img src="/apnazo-partner-logo.png" alt="Apnazo Partner" className="size-14 rounded-2xl object-contain" />
+          <h1 className="mt-8 text-2xl font-bold leading-tight text-ink">Bring your restaurant online</h1>
+          <p className="mt-2 text-sm leading-relaxed text-ink-2">Three short steps. What you fill in is kept on this device until you submit.</p>
+          <ol className="mt-9 space-y-6">
+            {ONBOARDING_STEPS.map((s, i) => {
+              const n = i + 1
+              const done = n < step
+              const current = n === step
+              return (
+                <li key={s.title} aria-current={current ? "step" : undefined} className="flex gap-3.5">
+                  <span className={`flex size-8 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold ${done ? "bg-brand text-[#0c1a16]" : current ? "bg-brand-soft text-brand-text ring-1 ring-brand" : "bg-surface-3 text-ink-3"}`}>
+                    {done ? <Check className="size-4" /> : n}
+                  </span>
+                  <span>
+                    <span className={`block text-sm font-semibold ${current || done ? "text-ink" : "text-ink-3"}`}>{s.title}</span>
+                    <span className="mt-0.5 block text-[13px] text-ink-3">{s.body}</span>
+                  </span>
+                </li>
+              )
+            })}
+          </ol>
+          <Link to="/support" className="mt-auto pt-8 text-[13px] font-medium text-ink-2 hover:text-ink">Need help?</Link>
+        </aside>
+        <div className="flex min-h-[100dvh] min-w-0 flex-1 flex-col">
         {registrationProcessing && (
           <div className="fixed inset-0 z-[1000] flex flex-col items-center justify-center bg-black/60 backdrop-blur-sm px-6 text-center">
             <div className="bg-white p-8 rounded-2xl shadow-2xl flex flex-col items-center gap-4 max-w-sm">
@@ -3216,7 +3303,7 @@ export default function RestaurantOnboarding() {
             </div>
           </div>
         )}
-        <header className="px-4 py-4 sm:px-6 sm:py-5 bg-white flex items-center justify-between border-b">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-line bg-surface px-4 sm:px-6 lg:px-10">
           <div className="flex items-center gap-3">
             <button
               onClick={() => navigate("/food/restaurant/explore")}
@@ -3225,7 +3312,7 @@ export default function RestaurantOnboarding() {
             >
               <X className="w-5 h-5 text-gray-600" />
             </button>
-            <div className="text-sm font-semibold text-black">Restaurant onboarding</div>
+            <div className="text-[15px] font-semibold text-ink"><span className="lg:hidden">Restaurant onboarding</span><span className="hidden lg:inline">{ONBOARDING_STEPS[step - 1]?.title}</span></div>
           </div>
           <div className="flex items-center gap-3">
             {!loading && !isEditing && (
@@ -3241,7 +3328,7 @@ export default function RestaurantOnboarding() {
               </Button>
             )}
             <div className="flex items-center gap-3">
-              <div className="text-[10px] text-gray-500 font-bold uppercase tracking-wider text-right">
+              <div className="text-right text-[13px] font-medium text-ink-3">
                 Step {step} of 3
               </div>
               <Button
@@ -3258,14 +3345,17 @@ export default function RestaurantOnboarding() {
           </div>
 
         </header>
+        <div className="h-1 bg-line lg:hidden"><div className="h-full bg-brand transition-[width] duration-300" style={{ width: `${(step / 3) * 100}%` }} /></div>
 
         <main
-          className="flex-1 px-4 sm:px-6 py-4 space-y-4"
+          className="w-full flex-1 space-y-4 px-4 py-4 sm:px-6 sm:py-6 lg:mx-auto lg:max-w-[960px] lg:px-10 lg:py-8"
           style={{ paddingBottom: keyboardInset ? `${keyboardInset + 20}px` : undefined }}
           onFocusCapture={(e) => {
             const target = e.target
             if (!(target instanceof HTMLElement)) return
             if (!target.matches("input, textarea, select")) return
+            // Only a phone keyboard covers the field; on a computer the page must not jump.
+            if (window.innerWidth >= 1024) return
             window.setTimeout(() => {
               target.scrollIntoView({ behavior: "smooth", block: "center" })
             }, 250)
@@ -3301,25 +3391,25 @@ export default function RestaurantOnboarding() {
         />
 
         {error && (
-          <div className="px-4 sm:px-6 pb-2 text-xs text-red-600">
+          <div role="alert" className="w-full px-4 pb-3 text-[13px] font-medium text-danger sm:px-6 lg:mx-auto lg:max-w-[960px] lg:px-10">
             {error}
           </div>
         )}
 
-        <footer className={`px-4 sm:px-6 py-3 bg-white ${keyboardInset ? "hidden" : ""}`}>
-          <div className="flex justify-between items-center">
+        <footer className={`sticky bottom-0 z-20 border-t border-line bg-surface px-4 py-3 sm:px-6 lg:px-10 ${keyboardInset ? "hidden" : ""}`}>
+          <div className="flex items-center justify-between lg:mx-auto lg:max-w-[880px]">
             <Button
               variant="ghost"
               disabled={step === 1 || saving}
-              onClick={() => { setStep((s) => Math.max(1, s - 1)); window.scrollTo({ top: 0, behavior: "instant" }) }}
-              className="text-sm text-gray-700 bg-transparent"
+              onClick={() => { setError(""); setStep((s) => Math.max(1, s - 1)); window.scrollTo({ top: 0, behavior: "instant" }) }}
+              className="h-11 px-5 text-sm font-medium text-ink-2 bg-transparent"
             >
               Back
             </Button>
             <Button
               onClick={handleNext}
               disabled={saving || paymentProcessing || (step === 3 && !isEditing) || Object.values(uploadingAttachments).some(Boolean)}
-              className={`text-sm bg-black text-white px-6 ${(saving || paymentProcessing || (step === 3 && !isEditing) || Object.values(uploadingAttachments).some(Boolean)) ? "opacity-50 cursor-not-allowed" : ""}`}
+              className={`h-11 min-w-32 rounded-xl px-7 text-sm font-semibold bg-brand hover:bg-brand-hover text-white ${(saving || paymentProcessing || (step === 3 && !isEditing) || Object.values(uploadingAttachments).some(Boolean)) ? "opacity-50 cursor-not-allowed" : ""}`}
             >
               {Object.values(uploadingAttachments).some(Boolean) 
                 ? "Uploading..." 
@@ -3327,6 +3417,7 @@ export default function RestaurantOnboarding() {
             </Button>
           </div>
         </footer>
+        </div>
       </div>
     </LocalizationProvider>
   )

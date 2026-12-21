@@ -1,170 +1,139 @@
-import { useEffect, useMemo, useState } from "react"
+import { useMemo } from "react"
 import { useLocation, useNavigate } from "react-router-dom"
-import { BarChart3, Boxes, Building2, ChevronLeft, ChevronRight, Clock, Compass, Copy, Download, FileText, Gift, Landmark, LifeBuoy, Map, Package, Star, Store, Tag, UserRound, Utensils, Wallet } from "lucide-react"
+import { BarChart3, Bell, Boxes, Building2, ChevronsLeft, ChevronsRight, CalendarCheck, ClipboardList, Clock, Compass, Copy, Download, FileText, Gift, Landmark, Layers, LayoutDashboard, LifeBuoy, MapPinned, Package, ReceiptText, ShieldCheck, Star, Store, Tag, UserRound, UtensilsCrossed, Wallet } from "lucide-react"
+import { cx, isQcStore } from "./ui/PartnerUi"
 
 /**
- * Desktop sidebar for the restaurant dashboard.
- * Mirrors the Food admin shell (fixed dark rail, collapsible) so both
- * dashboards read as one product. Hidden below `lg` — mobile keeps the
- * existing bottom nav.
+ * Desktop sidebar of the partner panel: a charcoal rail with grouped links, collapsible to icons.
+ * Hidden below `lg`, where the pages keep their own navbar and bottom nav.
  */
-
-const isQcStore = () => {
-  try { return localStorage.getItem("restaurant_vertical") === "qc" } catch { return false }
-}
-
-const getNavSections = (base) => [
+const getNavSections = (base, qc) => [
   {
-    label: "OPERATIONS",
+    label: "Overview",
     items: [
-      { label: "Orders", path: `${base}`, icon: FileText, exact: true },
-      { label: "All orders", path: `${base}/orders/all`, icon: Clock },
-      { label: "Inventory", path: `${base}/inventory`, icon: Package },
-      // Stores and medical stores count stock per size; restaurants do not.
-      ...(isQcStore() ? [{ label: "Stock", path: `${base}/stock`, icon: Boxes }] : []),
-      { label: "Menu categories", path: `${base}/menu-categories`, icon: Utensils },
-      { label: "Reservations", path: `${base}/reservations`, icon: Store },
+      { label: "Dashboard", path: `${base}/dashboard`, icon: LayoutDashboard },
+      { label: "Live orders", path: `${base}`, icon: ClipboardList, exact: true, badge: "orders" },
+      { label: "All orders", path: `${base}/orders/all`, icon: ReceiptText },
+      { label: "Notifications", path: `${base}/notifications`, icon: Bell, badge: "inbox" },
     ],
   },
   {
-    label: "GROWTH",
+    label: qc ? "Catalog" : "Menu",
+    items: [
+      { label: qc ? "Products" : "Menu & items", path: `${base}/inventory`, icon: qc ? Package : UtensilsCrossed },
+      // Stores count stock per size; restaurants do not.
+      ...(qc ? [{ label: "Stock", path: `${base}/stock`, icon: Boxes }] : []),
+      { label: "Categories", path: `${base}/menu-categories`, icon: Layers },
+      { label: "Combos", path: `${base}/combos`, icon: Boxes },
+    ],
+  },
+  {
+    label: "Business",
+    items: [
+      { label: qc ? "Store info" : "Outlet info", path: `${base}/outlet-info`, icon: Building2 },
+      { label: qc ? "My store" : "My outlets", path: `${base}/manage-outlets`, icon: Store },
+      { label: "Operating hours", path: `${base}/outlet-timings`, icon: Clock },
+      { label: "Delivery zones", path: `${base}/zone-setup`, icon: MapPinned },
+      { label: "Documents", path: `${base}/documents`, icon: ShieldCheck },
+      { label: "Owner & login number", path: `${base}/edit-owner`, icon: UserRound },
+      ...(qc ? [] : [{ label: "Reservations", path: `${base}/reservations`, icon: CalendarCheck }]),
+    ],
+  },
+  {
+    label: "Growth",
     items: [
       { label: "Coupons", path: `${base}/coupon`, icon: Tag },
-      { label: "Free item offers", path: `${base}/free-item-offers`, icon: Gift },
       { label: "Buy one get one", path: `${base}/bogo-offers`, icon: Copy },
-      { label: "Combos", path: `${base}/combos`, icon: Boxes },
-      { label: "Analytics", path: `${base}/analytics`, icon: BarChart3 },
+      { label: "Free item offers", path: `${base}/free-item-offers`, icon: Gift },
       { label: "Ratings & reviews", path: `${base}/ratings-reviews`, icon: Star },
-      { label: "Explore", path: `${base}/explore`, icon: Compass },
     ],
   },
   {
-    label: "FINANCE",
+    label: "Finance",
     items: [
       { label: "Earnings", path: `${base}/earnings`, icon: BarChart3 },
       { label: "Payouts", path: `${base}/hub-finance`, icon: Wallet },
       { label: "Withdrawals", path: `${base}/withdrawal-history`, icon: Landmark },
+      { label: "Performance", path: `${base}/analytics`, icon: FileText },
       { label: "Reports", path: `${base}/download-report`, icon: Download },
     ],
   },
   {
-    label: "OUTLET",
+    label: "Help",
     items: [
-      { label: "Outlet info", path: `${base}/outlet-info`, icon: Building2 },
-      { label: "Owner & login number", path: `${base}/edit-owner`, icon: UserRound },
-      { label: "Documents", path: `${base}/documents`, icon: FileText },
-      { label: "Timings", path: `${base}/outlet-timings`, icon: Clock },
-      { label: "Zones", path: `${base}/zone-setup`, icon: Map },
-      { label: "Manage outlets", path: `${base}/manage-outlets`, icon: Store },
-      { label: "Help centre", path: `${base}/help-centre/support`, icon: LifeBuoy },
+      { label: "Support", path: `${base}/help-centre/support`, icon: LifeBuoy },
+      { label: "More", path: `${base}/explore`, icon: Compass },
     ],
   },
 ]
 
-/** Fired after the outlet's name or photo is saved, so the sidebar re-reads them. */
+/** Fired after the outlet's name or photo is saved, so the panel re-reads them. */
 export const RESTAURANT_PROFILE_UPDATED = "restaurantProfileUpdated"
 
-/** The photo arrives as a bare URL on some responses and as `{ url }` on others. */
-const photoOf = (restaurant) => {
-  const candidate = restaurant?.profileImage
-  if (!candidate) return ""
-  return String(typeof candidate === "string" ? candidate : candidate.url || "").trim()
-}
+/** Is this path one the sidebar links to? Such a page needs no back arrow. */
+export const isSidebarPath = (pathname) => getNavSections("/food/restaurant", isQcStore()).some((s) => s.items.some((i) => i.path === pathname.replace(/\/+$/, "")))
 
-export default function RestaurantSidebar({ collapsed, onToggleCollapse, restaurant = null }) {
+export default function RestaurantSidebar({ collapsed, onToggleCollapse, counts = {} }) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
-
   const base = pathname.startsWith("/food/restaurant") ? "/food/restaurant" : "/restaurant"
-  const sections = useMemo(() => getNavSections(base), [base])
+  const qc = isQcStore()
+  const sections = useMemo(() => getNavSections(base, qc), [base, qc])
 
-  const name = String(restaurant?.restaurantName || restaurant?.name || "").trim()
-  const photo = photoOf(restaurant)
-  // A photo that fails to load falls back to the icon rather than a broken image.
-  const [photoFailed, setPhotoFailed] = useState(false)
-  useEffect(() => setPhotoFailed(false), [photo])
-
-  const isActive = (item) =>
-    item.exact
-      ? pathname === item.path
-      : pathname === item.path || pathname.startsWith(`${item.path}/`)
+  const isActive = (item) => (item.exact ? pathname === item.path : pathname === item.path || pathname.startsWith(`${item.path}/`))
 
   return (
-    <aside
-      className={`hidden lg:flex fixed left-0 top-0 bottom-0 z-40 flex-col overflow-hidden border-r border-neutral-800/60 bg-neutral-950 transition-[width] duration-300 ${
-        collapsed ? "w-20" : "w-72"
-      }`}
-    >
-      <div className="flex h-16 shrink-0 items-center gap-3 border-b border-neutral-800/60 px-4">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white">
-          {photo && !photoFailed ? (
-            <img
-              src={photo}
-              alt={name ? `${name} logo` : "Restaurant logo"}
-              className="h-full w-full object-cover"
-              onError={() => setPhotoFailed(true)}
-            />
-          ) : (
-            <Store className="h-5 w-5 text-black" />
-          )}
-        </div>
+    <aside className={cx("pd-charcoal pd-font fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-line transition-[width] duration-200 lg:flex", collapsed ? "w-[68px]" : "w-[252px]")}>
+      <div className={cx("flex h-16 shrink-0 items-center gap-2.5 border-b border-line", collapsed ? "justify-center" : "px-4")}>
+        <img src="/apnazo-partner-logo.png" alt="" className="size-10 shrink-0 rounded-xl object-contain" />
         {!collapsed && (
-          <div className="min-w-0">
-            <p className="h-5 truncate text-sm font-semibold text-white" title={name || undefined}>
-              {name}
-            </p>
-            <p className="truncate text-[11px] text-neutral-500">Partner dashboard</p>
-          </div>
+          <span className="min-w-0 leading-tight">
+            <span className="pd-display block truncate text-[15px] font-bold text-ink">Apnazo Partner</span>
+            <span className="block truncate text-[11px] text-ink-3">{qc ? "Store dashboard" : "Restaurant dashboard"}</span>
+          </span>
         )}
       </div>
 
-      <nav className="flex-1 overflow-y-auto px-3 py-4">
+      <nav aria-label="Partner panel" className="flex-1 overflow-y-auto px-3 py-4 [scrollbar-color:var(--pd-line-strong)_transparent] [scrollbar-width:thin]">
         {sections.map((section) => (
           <div key={section.label} className="mb-5">
-            {!collapsed && (
-              <p className="mb-2 px-3 text-[10px] font-semibold tracking-wider text-neutral-600">
-                {section.label}
-              </p>
-            )}
-            <div className="space-y-1">
+            {collapsed ? <div className="mx-auto mb-2 h-px w-6 bg-line" /> : <p className="mb-1.5 px-2.5 text-[11px] font-semibold uppercase tracking-wider text-ink-3">{section.label}</p>}
+            <ul className="space-y-0.5">
               {section.items.map((item) => {
                 const Icon = item.icon
                 const active = isActive(item)
+                const n = Number(item.badge ? counts[item.badge] : 0) || 0
                 return (
-                  <button
-                    key={item.path}
-                    type="button"
-                    onClick={() => navigate(item.path)}
-                    title={collapsed ? item.label : undefined}
-                    className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
-                      active
-                        ? "bg-white text-black shadow-[0_4px_12px_rgba(255,255,255,0.15)]"
-                        : "text-neutral-400 hover:bg-neutral-900 hover:text-white"
-                    } ${collapsed ? "justify-center" : ""}`}
-                  >
-                    <Icon className="h-[18px] w-[18px] shrink-0" />
-                    {!collapsed && <span className="truncate">{item.label}</span>}
-                  </button>
+                  <li key={item.path}>
+                    <button
+                      type="button"
+                      onClick={() => navigate(item.path)}
+                      title={collapsed ? item.label : undefined}
+                      aria-label={collapsed ? item.label : undefined}
+                      aria-current={active ? "page" : undefined}
+                      className={cx(
+                        "relative flex h-9 w-full items-center gap-2.5 rounded-lg text-[13.5px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-brand",
+                        collapsed ? "justify-center" : "px-2.5",
+                        active ? "bg-brand-soft text-brand-text" : "text-ink-2 hover:bg-surface-3 hover:text-ink",
+                      )}
+                    >
+                      {active && !collapsed && <span className="absolute -left-3 h-5 w-[3px] rounded-r-full bg-brand" />}
+                      <Icon className="size-[18px] shrink-0" strokeWidth={active ? 2.2 : 1.8} />
+                      {!collapsed && <span className="flex-1 truncate text-left">{item.label}</span>}
+                      {n > 0 && (collapsed
+                        ? <span className="absolute right-2 top-1.5 size-2 rounded-full bg-danger" />
+                        : <span className="min-w-5 rounded-full bg-danger px-1.5 text-center text-[11px] font-bold leading-5 tabular-nums text-white">{n > 99 ? "99+" : n}</span>)}
+                    </button>
+                  </li>
                 )
               })}
-            </div>
+            </ul>
           </div>
         ))}
       </nav>
 
-      <button
-        type="button"
-        onClick={onToggleCollapse}
-        className="flex h-12 shrink-0 items-center justify-center gap-2 border-t border-neutral-800/60 text-xs font-medium text-neutral-500 transition-colors hover:bg-neutral-900 hover:text-white"
-      >
-        {collapsed ? (
-          <ChevronRight className="h-4 w-4" />
-        ) : (
-          <>
-            <ChevronLeft className="h-4 w-4" />
-            <span>Collapse</span>
-          </>
-        )}
+      <button type="button" onClick={onToggleCollapse} aria-label={collapsed ? "Expand menu" : undefined} className="flex h-11 shrink-0 items-center justify-center gap-2 border-t border-line text-xs font-medium text-ink-3 hover:text-ink">
+        {collapsed ? <ChevronsRight className="size-4" /> : <><ChevronsLeft className="size-4" />Collapse</>}
       </button>
     </aside>
   )

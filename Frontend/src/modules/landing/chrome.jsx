@@ -75,11 +75,12 @@ export function scrollToId(id) {
 
 /* ---------- small pieces ---------- */
 
-export function Logo({ size = 32 }) {
+/** The logo picture already spells the name, so the header shows it alone (withName: false). */
+export function Logo({ size = 32, withName = true }) {
   return (
-    <span className="ao-logo">
+    <span className={`ao-logo ${withName ? '' : 'ao-logo--mark'}`}>
       <img src="/landing/apnazo-logo.webp" width={size} height={size} alt="" />
-      <span>Apnazo</span>
+      {withName && <span>Apnazo</span>}
     </span>
   )
 }
@@ -168,9 +169,12 @@ const PARTNER_LINKS = [
   { to: '/delivery-partner', icon: Bike, title: 'Delivery partners', body: 'Deliver on your own schedule' },
 ]
 
+const LIGHT_SECTIONS = '.ao-paper, .ao-paper-alt, .ao-worlds'
+
 export function SiteNav({ scrolled, tone = 'dark' }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [partnersOpen, setPartnersOpen] = useState(false)
+  const [overLight, setOverLight] = useState(false)
   const location = useLocation()
   const navigate = useNavigate()
   const ddRef = useRef(null)
@@ -186,6 +190,27 @@ export function SiteNav({ scrolled, tone = 'dark' }) {
     return () => { document.removeEventListener('pointerdown', close); document.removeEventListener('keydown', esc) }
   }, [partnersOpen])
 
+  // Over the light sections the bar turns green; over the dark ones it keeps their colour.
+  useEffect(() => {
+    let frame = 0
+    const check = () => {
+      frame = 0
+      setOverLight([...document.querySelectorAll(LIGHT_SECTIONS)].some((el) => {
+        const { top, bottom } = el.getBoundingClientRect()
+        return top <= 36 && bottom > 36
+      }))
+    }
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(check) }
+    check()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+    }
+  }, [location.pathname])
+
   // On the home page these scroll; elsewhere they go home and scroll there
   const section = (id) => (e) => {
     e.preventDefault()
@@ -197,10 +222,10 @@ export function SiteNav({ scrolled, tone = 'dark' }) {
   const solid = scrolled || menuOpen
 
   return (
-    <header className={`ao-nav ao-nav--${tone} ${solid ? 'is-solid' : ''}`}>
+    <header className={`ao-nav ao-nav--${tone} ${solid ? 'is-solid' : ''} ${overLight ? 'is-over-light' : ''}`}>
       <div className="ao-wrap ao-nav__row">
         <Link to="/" aria-label="Apnazo home" onClick={(e) => { if (!onHome) return; e.preventDefault(); const l = getLenis(); if (l) l.scrollTo(0); else window.scrollTo({ top: 0, behavior: 'smooth' }) }}>
-          <Logo />
+          <Logo size={48} withName={false} />
         </Link>
 
         <nav className="ao-nav__links" aria-label="Main">

@@ -1,17 +1,22 @@
-import { useEffect, useState } from "react"
-import { Outlet } from "react-router-dom"
-import RestaurantSidebar, { RESTAURANT_PROFILE_UPDATED } from "./RestaurantSidebar"
+import { useCallback, useEffect, useState } from "react"
+import { Outlet, useLocation } from "react-router-dom"
+import RestaurantSidebar, { isSidebarPath, RESTAURANT_PROFILE_UPDATED } from "./RestaurantSidebar"
+import RestaurantTopbar from "./RestaurantTopbar"
 import { restaurantAPI } from "@food/api"
 import { getModuleToken } from "@food/utils/auth"
+import useNotificationInbox from "@food/hooks/useNotificationInbox"
 
 const SIDEBAR_STATE_KEY = "restaurant_sidebar_state"
+const REFRESH_MS = 45_000
+
+const restaurantOf = (response) =>
+  response?.data?.data?.restaurant || response?.data?.restaurant || response?.data?.data?.user || response?.data?.user || null
 
 /**
- * Desktop shell for the restaurant dashboard.
+ * The partner panel's frame: sidebar and top bar on desktop, one look for every page inside.
  *
- * The sidebar only appears for an APPROVED restaurant at `lg` and up — an
- * outlet still being onboarded or verified gets the plain page. Below `lg`
- * every page renders exactly as before, with its own navbar and bottom nav.
+ * It appears only for an APPROVED restaurant or store: one still being onboarded or verified gets the plain page.
+ * Below `lg` the pages keep their own navbar and bottom nav.
  */
 export default function RestaurantLayout() {
   const [collapsed, setCollapsed] = useState(false)
@@ -32,38 +37,28 @@ export default function RestaurantLayout() {
     }
   }, [])
 
-  useEffect(() => {
-    let cancelled = false
-
-    const checkApproval = async () => {
-      if (!getModuleToken("restaurant")) return
-      try {
-        const response = await restaurantAPI.getCurrentRestaurant()
-        const restaurant =
-          response?.data?.data?.restaurant ||
-          response?.data?.restaurant ||
-          response?.data?.data?.user ||
-          response?.data?.user
-        if (cancelled) return
-        setIsApproved(String(restaurant?.status || "").toLowerCase() === "approved")
-        // The sidebar shows this outlet's own name and photo, from the same
-        // response rather than a second request.
-        setRestaurant(restaurant || null)
-      } catch {
-        // Status unknown — stay on the plain layout rather than showing nav
-        // an unapproved outlet shouldn't have.
-      }
-    }
-
-    checkApproval()
-    // Outlet info fires this after the name or photo changes, so the sidebar
-    // does not keep showing the old ones until a reload.
-    window.addEventListener(RESTAURANT_PROFILE_UPDATED, checkApproval)
-    return () => {
-      cancelled = true
-      window.removeEventListener(RESTAURANT_PROFILE_UPDATED, checkApproval)
+  const loadRestaurant = useCallback(async () => {
+    if (!getModuleToken("restaurant")) return
+    try {
+      const current = restaurantOf(await restaurantAPI.getCurrentRestaurant())
+      setIsApproved(String(current?.status || "").toLowerCase() === "approved")
+      setRestaurant(current)
+    } catch {
+      // Status unknown — stay on the plain layout rather than showing nav
+      // an unapproved outlet shouldn't have.
     }
   }, [])
+
+  useEffect(() => {
+    loadRestaurant()
+    // Outlet info fires the first after the name or photo changes, the status page the second.
+    window.addEventListener(RESTAURANT_PROFILE_UPDATED, loadRestaurant)
+    window.addEventListener("restaurantStatusChanged", loadRestaurant)
+    return () => {
+      window.removeEventListener(RESTAURANT_PROFILE_UPDATED, loadRestaurant)
+      window.removeEventListener("restaurantStatusChanged", loadRestaurant)
+    }
+  }, [loadRestaurant])
 
   function handleToggleCollapse() {
     setCollapsed((prev) => {
@@ -77,23 +72,53 @@ export default function RestaurantLayout() {
     })
   }
 
-  if (!isApproved) {
+  if (!isApproved || !restaurant) {
     return <Outlet />
   }
 
   return (
-    <div className="min-h-screen bg-neutral-100">
-      <RestaurantSidebar collapsed={collapsed} onToggleCollapse={handleToggleCollapse} restaurant={restaurant} />
+    <PartnerFrame restaurant={restaurant} collapsed={collapsed} onToggleCollapse={handleToggleCollapse} onRestaurantChanged={loadRestaurant} />
+  )
+}
 
-      <div
-        className={`min-h-screen transition-[margin] duration-300 ${
-          collapsed ? "lg:ml-20" : "lg:ml-72"
-        }`}
-      >
-        {/* Desktop pages sit in an elegant spacious container */}
-        <div className="mx-auto w-full lg:max-w-7xl lg:px-6 lg:py-6">
-          <Outlet />
-        </div>
+function PartnerFrame({ restaurant, collapsed, onToggleCollapse, onRestaurantChanged }) {
+  const { pathname } = useLocation()
+  const [outlets, setOutlets] = useState([])
+  const inbox = useNotificationInbox("restaurant", { limit: 6, pollMs: 60_000 })
+
+  // The panel's colours, on <body> so dialogs rendered in portals get them too (see partner-ui.css).
+  useEffect(() => {
+    document.body.classList.add("partner-ui")
+    return () => document.body.classList.remove("partner-ui")
+  }, [])
+
+  // Every outlet of this owner, with the orders each has open: the switcher and the count beside "Live orders".
+  useEffect(() => {
+    let live = true
+    const load = async () => {
+      if (document.visibilityState === "hidden") return
+      try {
+        const res = await restaurantAPI.getMyOutletsSummary()
+        if (live) setOutlets(res?.data?.data?.outlets || [])
+      } catch {
+        // Keep what is shown; the pages report their own errors.
+      }
+    }
+    load()
+    const timer = window.setInterval(load, REFRESH_MS)
+    return () => { live = false; window.clearInterval(timer) }
+  }, [])
+
+  const counts = { orders: outlets.find((o) => o.current)?.waiting || 0, inbox: inbox.unreadCount }
+
+  return (
+    <div className="min-h-screen bg-canvas">
+      <RestaurantSidebar collapsed={collapsed} onToggleCollapse={onToggleCollapse} counts={counts} />
+      <div className={`min-h-screen transition-[margin] duration-200 ${collapsed ? "lg:ml-[68px]" : "lg:ml-[252px]"}`}>
+        <RestaurantTopbar restaurant={restaurant} outlets={outlets} inbox={inbox} onRestaurantChanged={onRestaurantChanged} />
+        <main className={`pd-page pd-font mx-auto w-full lg:max-w-[1440px] lg:px-8 lg:py-6 ${isSidebarPath(pathname) ? "pd-top-page" : ""}`}>
+          <Outlet context={{ restaurant, outlets }} />
+        </main>
       </div>
     </div>
   )

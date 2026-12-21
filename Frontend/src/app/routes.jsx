@@ -142,6 +142,8 @@ const AppRoutes = () => {
 
     const getModule = (path) => {
       if (path.startsWith('/taxi')) return 'taxi'
+      // The partner chooser, sign-in and panel are one journey: no loader between them.
+      if (/^\/(partner|food\/restaurant)(\/|$)/.test(path)) return 'partner'
       if (path.startsWith('/food') || path.startsWith('/admin')) return 'food'
       return 'other'
     }

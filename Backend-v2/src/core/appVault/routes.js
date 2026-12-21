@@ -8,7 +8,7 @@ import { encrypt, decrypt, hasEncryptionKey } from '../envSettings/encryption.js
 
 /**
  * Developer panel > Mobile App Keys (mounted inside /developer, so only a developer session gets here): the signing
- * passwords and other keys of the three Android apps. The .jks files themselves are in the repository (keystores/).
+ * passwords and other keys of the three Android apps. One .jks file holds the keys of all three (keystores/, never committed).
  *
  *   GET  /developer/apps                 each app with its saved values
  *   PUT  /developer/apps/:app            { fields: { key: value }, custom: [{ label, value }] }
@@ -18,9 +18,9 @@ import { encrypt, decrypt, hasEncryptionKey } from '../envSettings/encryption.js
  * deleted. The audit log records which values changed, never the values.
  */
 export const APPS = [
-    { id: 'user', name: 'User app', packageName: 'com.apnazo.user', keystore: 'apnazo-user-upload.jks', prefix: 'APNAZO_USER' },
-    { id: 'driver', name: 'Driver app', packageName: 'com.apnazo.rider', keystore: 'apnazo-rider-upload.jks', prefix: 'APNAZO_RIDER' },
-    { id: 'partner', name: 'Partner app', packageName: 'com.apnazo.partner', keystore: 'apnazo-partner-upload.jks', prefix: 'APNAZO_PARTNER' },
+    { id: 'user', name: 'User app', packageName: 'com.apnazo.user', keystore: 'apnazo-upload.jks', prefix: 'APNAZO_USER' },
+    { id: 'driver', name: 'Driver app', packageName: 'com.apnazo.rider', keystore: 'apnazo-upload.jks', prefix: 'APNAZO_RIDER' },
+    { id: 'partner', name: 'Partner app', packageName: 'com.apnazo.partner', keystore: 'apnazo-upload.jks', prefix: 'APNAZO_PARTNER' },
 ];
 
 const schema = new mongoose.Schema(

@@ -18,6 +18,7 @@ import api, { restaurantAPI } from "@food/api"
 import { useRestaurantNotifications } from "@food/hooks/useRestaurantNotifications"
 import { printZomatoInvoice } from "@food/utils/printZomatoInvoice"
 import { Download } from "lucide-react"
+import { OrderDrawer, OrdersTable } from "@food/components/restaurant/OrderViews"
 const debugLog = (...args) => { }
 const debugWarn = (...args) => { }
 const debugError = (...args) => { }
@@ -120,6 +121,8 @@ const filterOptions = {
 }
 
 export default function AllOrdersPage() {
+  const [openOrder, setOpenOrder] = useState(null)
+  const closeOrder = useCallback(() => setOpenOrder(null), [])
   const navigate = useNavigate()
   const location = useLocation()
   const goBack = useRestaurantBackNavigation()
@@ -216,7 +219,8 @@ export default function AllOrdersPage() {
     }))
 
     // Determine status (backend: orderStatus)
-    let status = (order.orderStatus || order.status || "created").toUpperCase()
+    // `status` is the list's own short form (ready, out_for_delivery, cancelled); a live event carries only `orderStatus`.
+    let status = (order.status || order.orderStatus || "created").toUpperCase()
     if (status === 'CANCELLED') status = 'CANCELLED'
     else if (status === 'REJECTED') status = 'REJECTED'
     else if (status === 'DELIVERED') status = 'DELIVERED'
@@ -523,6 +527,7 @@ export default function AllOrdersPage() {
 
   return (
     <div className="min-h-screen bg-gray-100">
+      <OrderDrawer order={openOrder} onClose={closeOrder} onInvoice={handleDownloadInvoice} />
       {/* Header */}
       <div className="bg-white border-b border-gray-200 px-4 py-3 sticky top-0 z-50">
         <div className="flex items-center gap-3">
@@ -534,13 +539,8 @@ export default function AllOrdersPage() {
             <ArrowLeft className="w-6 h-6 text-gray-900" />
           </button>
           <div className="flex-1">
-            <p className="text-sm text-gray-600">Showing order history for</p>
-            <div className="flex items-center gap-2">
-              <h1 className="text-base font-bold text-gray-900">
-                {restaurantData?.name || 'Restaurant'}
-              </h1>
-              <ChevronDown className="w-4 h-4 text-gray-600" />
-            </div>
+            <h1 className="text-lg font-bold text-gray-900">All orders</h1>
+            <p className="text-sm text-gray-600">Every order of {restaurantData?.name || 'your outlet'}, with its bill and status</p>
           </div>
           <button
             className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
@@ -642,7 +642,12 @@ export default function AllOrdersPage() {
           </div>
         )}
 
+        {!loading && !error && filteredOrders.length > 0 && (
+          <div className="hidden lg:block"><OrdersTable orders={filteredOrders} onOpen={setOpenOrder} onInvoice={handleDownloadInvoice} /></div>
+        )}
+
         {!loading && !error && (
+          <div className={`space-y-3 ${filteredOrders.length > 0 ? "lg:hidden" : ""}`}>
           <AnimatePresence mode="popLayout">
             {filteredOrders.length === 0 ? (
               <div className="text-center py-12 bg-white rounded-lg border border-gray-200">
@@ -665,7 +670,7 @@ export default function AllOrdersPage() {
                   delay: Math.min(index * 0.05, 0.3),
                   layout: { duration: 0.3 }
                 }}
-                onClick={() => navigate(`/restaurant/orders/${order.id}`)}
+                onClick={() => setOpenOrder(order)}
                 className="bg-white border border-gray-200 rounded-lg p-4 cursor-pointer hover:shadow-md transition-shadow"
               >
                 {/* Status and Order ID Row */}
@@ -746,6 +751,7 @@ export default function AllOrdersPage() {
               </motion.div>
             ))}
           </AnimatePresence>
+          </div>
         )}
       </div>
 

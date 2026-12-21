@@ -6,6 +6,7 @@ import RestaurantLayout from "@food/components/restaurant/RestaurantLayout"
 
 // Lazy Loading Components
 const AllOrdersPage = lazy(() => import("@food/pages/restaurant/AllOrdersPage"))
+const Dashboard = lazy(() => import("@food/pages/restaurant/Dashboard"))
 const OrdersMain = lazy(() => import("@food/pages/restaurant/OrdersMain"))
 const RestaurantNotifications = lazy(() => import("@food/pages/restaurant/Notifications"))
 const RestaurantOnboarding = lazy(() => import("@food/pages/restaurant/Onboarding"))
@@ -53,9 +54,7 @@ const ExploreMore = lazy(() => import("@food/pages/restaurant/ExploreMore"))
 const Analytics = lazy(() => import("@food/pages/restaurant/Analytics"))
 
 const Welcome = lazy(() => import("@food/pages/restaurant/auth/Welcome"))
-const Login = lazy(() => import("@food/pages/restaurant/auth/Login"))
-const OTP = lazy(() => import("@food/pages/restaurant/auth/OTP"))
-const Signup = lazy(() => import("@food/pages/restaurant/auth/Signup"))
+const RestaurantAuth = lazy(() => import("@food/pages/restaurant/auth/RestaurantAuth"))
 const ForgotPassword = lazy(() => import("@food/pages/restaurant/auth/ForgotPassword"))
 const VerificationPending = lazy(() => import("@food/pages/restaurant/auth/VerificationPending"))
 
@@ -65,9 +64,9 @@ export default function RestaurantRouter() {
       <Routes>
         {/* Auth Routes */}
         <Route path="welcome" element={<Welcome />} />
-        <Route path="login" element={<Login />} />
-        <Route path="otp" element={<OTP />} />
-        <Route path="signup" element={<Signup />} />
+        <Route path="login" element={<RestaurantAuth page="login" />} />
+        <Route path="otp" element={<RestaurantAuth page="otp" />} />
+        <Route path="signup" element={<RestaurantAuth page="signup" />} />
         <Route path="forgot-password" element={<ForgotPassword />} />
         <Route path="pending-verification" element={<VerificationPending />} />
         <Route path="onboarding" element={<RestaurantOnboarding />} />
@@ -75,6 +74,7 @@ export default function RestaurantRouter() {
         {/* Protected Routes — wrapped in the desktop shell (sidebar at lg+) */}
         <Route element={<RestaurantLayout />}>
         <Route element={<ProtectedRoute requiredRole="restaurant" loginPath="/food/restaurant/login"><OrdersMain /></ProtectedRoute>} path="" />
+        <Route element={<ProtectedRoute requiredRole="restaurant" loginPath="/food/restaurant/login"><Dashboard /></ProtectedRoute>} path="dashboard" />
         <Route element={<ProtectedRoute requiredRole="restaurant" loginPath="/food/restaurant/login"><RestaurantNotifications /></ProtectedRoute>} path="notifications" />
         <Route element={<ProtectedRoute requiredRole="restaurant" loginPath="/food/restaurant/login"><AllOrdersPage /></ProtectedRoute>} path="orders/all" />
         <Route element={<ProtectedRoute requiredRole="restaurant" loginPath="/food/restaurant/login"><CouponListPage /></ProtectedRoute>} path="coupon" />

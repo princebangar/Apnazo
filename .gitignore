@@ -6,10 +6,9 @@ node_modules
 *.keystore
 !debug.keystore
 *.jks
-# the upload keystores are kept in git; nothing else in that folder (never a password file)
+# the upload keystores stay on this machine: the GitHub repository is public. Only the README is tracked.
 keystores/*
 !keystores/README.md
-!keystores/*.jks
 
 # local data, logs, builds
 Backend-v2/uploads/

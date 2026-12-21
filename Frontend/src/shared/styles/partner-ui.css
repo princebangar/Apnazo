@@ -1,0 +1,148 @@
+/*
+ * The partner panel's look (restaurant + store): sidebar, top bar, dashboard, sign-in.
+ *
+ * Tokens: every new partner screen uses the utilities built on them (bg-surface, text-ink, border-line, bg-brand ...).
+ * To change the panel's colour, change --pd-brand, --pd-brand-hover, --pd-brand-soft and --pd-brand-text here.
+ *
+ * `body.partner-ui` is set by RestaurantLayout while an approved partner is inside the panel. The rules under it give the
+ * older pages the same colours and page frame without touching their code; dialogs rendered in portals get them too.
+ */
+:root {
+  --pd-bg: #eceee9;
+  --pd-surface: #ffffff;
+  --pd-surface-2: #f6f7f4;
+  --pd-surface-3: #e8ebe5;
+  --pd-line: #d3d8d0;
+  --pd-line-strong: #b4bbb1;
+  --pd-ink: #121714;
+  --pd-ink-2: #424c47;
+  --pd-ink-3: #6b756f;
+  --pd-brand: #0e7c66;
+  --pd-brand-hover: #0b6654;
+  --pd-brand-soft: #e3f2ee;
+  --pd-brand-text: #0b6654;
+  --pd-on-brand: #ffffff;
+  --pd-success: #15803d;
+  --pd-success-soft: #e6f4ea;
+  --pd-warning: #b45309;
+  --pd-warning-soft: #fdf1e1;
+  --pd-danger: #be123c;
+  --pd-danger-soft: #fce8ec;
+  --pd-info: #1d4ed8;
+  --pd-info-soft: #e6edfc;
+  --pd-grid: rgba(20, 30, 25, 0.07);
+}
+
+/* The sidebar: the same tokens pointed at a charcoal palette. */
+.pd-charcoal {
+  --pd-surface: #1c1f1e;
+  --pd-surface-2: #222624;
+  --pd-surface-3: #2a2f2d;
+  --pd-line: #2d3230;
+  --pd-line-strong: #3e4542;
+  --pd-ink: #f3f5f4;
+  --pd-ink-2: #b9c1bd;
+  --pd-ink-3: #858e8a;
+  --pd-brand: #2bb896;
+  --pd-brand-soft: rgba(43, 184, 150, 0.16);
+  --pd-brand-text: #63d6b8;
+  --pd-danger: #f43f5e;
+  color-scheme: dark;
+  background-color: var(--pd-surface);
+  color: var(--pd-ink);
+}
+
+@theme inline {
+  --color-canvas: var(--pd-bg);
+  --color-surface: var(--pd-surface);
+  --color-surface-2: var(--pd-surface-2);
+  --color-surface-3: var(--pd-surface-3);
+  --color-line: var(--pd-line);
+  --color-line-strong: var(--pd-line-strong);
+  --color-ink: var(--pd-ink);
+  --color-ink-2: var(--pd-ink-2);
+  --color-ink-3: var(--pd-ink-3);
+  --color-brand: var(--pd-brand);
+  --color-brand-hover: var(--pd-brand-hover);
+  --color-brand-soft: var(--pd-brand-soft);
+  --color-brand-text: var(--pd-brand-text);
+  --color-on-brand: var(--pd-on-brand);
+  --color-success: var(--pd-success);
+  --color-success-soft: var(--pd-success-soft);
+  --color-warning: var(--pd-warning);
+  --color-warning-soft: var(--pd-warning-soft);
+  --color-danger: var(--pd-danger);
+  --color-danger-soft: var(--pd-danger-soft);
+  --color-info: var(--pd-info);
+  --color-info-soft: var(--pd-info-soft);
+  --shadow-panel: 0 1px 3px rgba(16, 24, 20, 0.08), 0 6px 16px -8px rgba(16, 24, 20, 0.14);
+  --shadow-pop: 0 12px 40px -12px rgba(16, 24, 20, 0.25);
+}
+
+.pd-font { font-family: 'Inter', ui-sans-serif, system-ui, sans-serif; }
+.pd-font h1, .pd-font h2, .pd-font h3, .pd-display { font-family: 'Manrope', 'Inter', ui-sans-serif, system-ui, sans-serif; letter-spacing: -0.015em; }
+.pd-grid {
+  background-image: linear-gradient(var(--pd-grid) 1px, transparent 1px), linear-gradient(90deg, var(--pd-grid) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+@keyframes pd-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.pd-in { animation: pd-in 0.18s ease-out; }
+@media (prefers-reduced-motion: reduce) { .pd-in { animation: none; } }
+
+/* ------------------------------------------------------------------ the older pages inside the panel */
+body.partner-ui, .pd-onboard {
+  background: var(--pd-bg);
+  color: var(--pd-ink);
+  --primary-color: var(--pd-brand);
+  --accent-color: var(--pd-brand);
+  /* warm-green neutrals in place of the cold greys */
+  --color-gray-50: #f6f7f4; --color-gray-100: #eef0ec; --color-gray-200: #dfe3dc; --color-gray-300: #c6ccc3; --color-gray-400: #8b948e;
+  --color-gray-500: #6b756f; --color-gray-600: #55605a; --color-gray-700: #424c47; --color-gray-800: #26302b; --color-gray-900: #121714;
+  --color-neutral-50: #f6f7f4; --color-neutral-100: #eef0ec; --color-neutral-200: #dfe3dc; --color-neutral-300: #c6ccc3; --color-neutral-400: #8b948e;
+  --color-neutral-500: #6b756f; --color-neutral-600: #55605a; --color-neutral-700: #424c47; --color-neutral-800: #26302b; --color-neutral-900: #121714;
+  --color-slate-50: #f6f7f4; --color-slate-100: #eef0ec; --color-slate-200: #dfe3dc; --color-slate-300: #c6ccc3; --color-slate-400: #8b948e;
+  --color-slate-500: #6b756f; --color-slate-600: #55605a; --color-slate-700: #424c47; --color-slate-800: #26302b; --color-slate-900: #121714;
+  /* the old orange accent */
+  --color-orange-50: var(--pd-brand-soft); --color-orange-100: #cfe9e2; --color-orange-200: #a5d5c8; --color-orange-400: #3a9c86;
+  --color-orange-500: var(--pd-brand); --color-orange-600: var(--pd-brand-hover); --color-orange-700: var(--pd-brand-text);
+}
+:is(body.partner-ui, .pd-onboard) :is(.bg-black, .bg-gray-900, .bg-neutral-900, .bg-neutral-950, .bg-slate-900, .bg-slate-950, .bg-\[\#ff6d00\]):not(.pd-charcoal, .pd-charcoal *) { background-color: var(--pd-brand); }
+:is(body.partner-ui, .pd-onboard) :is(.hover\:bg-black, .hover\:bg-gray-800, .hover\:bg-gray-900, .hover\:bg-neutral-800, .hover\:bg-neutral-900, .hover\:bg-slate-800, .hover\:bg-slate-900):hover:not(.pd-charcoal *) { background-color: var(--pd-brand-hover); }
+:is(body.partner-ui, .pd-onboard) :is(.border-black, .border-gray-900, .border-neutral-900, .border-slate-900, .border-\[\#ff6d00\]) { border-color: var(--pd-brand); }
+body.partner-ui .text-\[\#ff6d00\] { color: var(--pd-brand-text); }
+
+/* Desktop: the panel has its own top bar, so the pages lose theirs and sit straight on the canvas. */
+@media (min-width: 1024px) {
+  body.partner-ui .pd-old-navbar { display: none; }
+  body.partner-ui .pd-page .min-h-screen { min-height: 0; background: transparent; }
+  /* a page's own sticky title bar becomes the page heading */
+  body.partner-ui .pd-page .sticky.top-0:not(.fixed *, thead, th) {
+    position: static; background: transparent; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+  body.partner-ui .pd-page .sticky.top-\[56px\]:not(.fixed *) { top: 64px; border-radius: 0.875rem; border: 1px solid var(--pd-line); }
+  body.partner-ui .pd-page .bg-\[\#f3f5f8\] { background: transparent; }
+  /* every page starts at the same left edge; the wide ones use the full width */
+  body.partner-ui .pd-page :is(.max-w-2xl, .max-w-3xl, .max-w-4xl, .max-w-5xl, .max-w-6xl, .max-w-7xl).mx-auto:not(.fixed *) { margin-inline: 0; padding-inline: 0; }
+  body.partner-ui .pd-page :is(.max-w-5xl, .max-w-6xl, .max-w-7xl).mx-auto:not(.fixed *) { max-width: none; }
+  body.partner-ui .pd-page > .min-h-screen > :is(.px-4, .px-6):not(.fixed) { padding-inline: 0; }
+  body.partner-ui .pd-page h1:not(.fixed *) { font-size: 1.375rem; line-height: 1.75rem; }
+  /* a page the sidebar links to needs no way back */
+  body.partner-ui .pd-top-page button:is([aria-label="Go back"], [aria-label="Back"], [aria-label="back"]):not(.fixed *) { display: none; }
+  /* the phone's bottom sheets open as a dialog */
+  body.partner-ui .pd-page .fixed.bottom-0.left-0.right-0:is(.rounded-t-2xl, .rounded-t-3xl) { bottom: auto; top: 12vh; margin-inline: auto; max-width: 560px; max-height: 76vh; overflow-y: auto; border-radius: 1rem; }
+}
+
+/* ------------------------------------------------------------------ restaurant sign-up steps (Onboarding.jsx) */
+.pd-onboard main section { border: 1px solid var(--pd-line); border-radius: 16px; background: var(--pd-surface); box-shadow: 0 1px 3px rgba(16, 24, 20, 0.05); }
+.pd-onboard main :is(input:not([type='file'], .MuiInputBase-input), select, [data-slot='select-trigger'], button[aria-haspopup='dialog']) {
+  height: 44px; border: 1px solid var(--pd-line-strong); border-radius: 10px; font-family: inherit; font-size: 15px; color: var(--pd-ink); box-shadow: none; transition: border-color 0.15s, box-shadow 0.15s;
+}
+.pd-onboard main :is(input:not([type='file'], .MuiInputBase-input), select):focus { outline: none; border-color: var(--pd-brand); box-shadow: 0 0 0 4px rgba(14, 124, 102, 0.1); }
+.pd-onboard main input::placeholder { color: var(--pd-ink-3); -webkit-text-fill-color: var(--pd-ink-3); opacity: 0.85; }
+.pd-onboard main label { font-family: inherit; font-size: 13px; font-weight: 500; color: var(--pd-ink-2); }
+/* time pickers fill their box; upload buttons read as buttons */
+.pd-onboard main .MuiFormControl-root { width: 100%; }
+.pd-onboard main button[data-slot='button'].border-input { height: 42px; border: 1px solid var(--pd-line-strong); border-radius: 10px; font-size: 13px; font-weight: 600; color: var(--pd-ink); }
+@media (min-width: 1024px) {
+  .pd-onboard main section { padding: 28px; }
+}

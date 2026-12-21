@@ -33,7 +33,7 @@ const todayYMD = () => new Date().toISOString().split("T")[0]
 
 const EMPTY = {
   restaurantName: "", logo: null, description: "", storeType: DEFAULT_STORE_TYPE,
-  ownerName: "", ownerEmail: "", ownerPhone: "", primaryContactNumber: "", portalPassword: "",
+  ownerName: "", ownerEmail: "", ownerPhone: "", primaryContactNumber: "",
   panNumber: "", nameOnPan: "", panImage: null,
   gstRegistered: false, gstNumber: "", gstImage: null,
   fssaiNumber: "", fssaiExpiry: "", fssaiImage: null,
@@ -124,9 +124,6 @@ export default function AddRestaurant() {
       if (!PHONE_REGEX.test(f.ownerPhone.trim())) e.push("Owner mobile must be a valid 10-digit number")
       if (!PHONE_REGEX.test(f.primaryContactNumber.trim())) e.push(`${Noun} contact number must be a valid 10-digit number`)
       if (f.description.length > 500) e.push("Description is too long (500 characters at most)")
-      if (f.portalPassword && (f.portalPassword.length < 8 || !/[A-Za-z]/.test(f.portalPassword) || !/\d/.test(f.portalPassword))) {
-        e.push("Portal password must be at least 8 characters with a letter and a number")
-      }
     } else if (n === 2) {
       if (!PAN_REGEX.test(f.panNumber.trim())) e.push("PAN number looks wrong (like ABCDE1234F)")
       if (f.nameOnPan.trim().length < 2 || !NAME_REGEX.test(f.nameOnPan.trim())) e.push("Name on PAN is required")
@@ -180,7 +177,6 @@ export default function AddRestaurant() {
         ownerEmail: t(f.ownerEmail),
         ownerPhone: t(f.ownerPhone),
         primaryContactNumber: t(f.primaryContactNumber),
-        ...(f.portalPassword ? { password: f.portalPassword } : {}),
         panNumber: t(f.panNumber),
         nameOnPan: t(f.nameOnPan),
         panImage,
@@ -266,9 +262,6 @@ export default function AddRestaurant() {
           </Field>
           <Field label={`${Noun} contact number*`}>
             <Input value={f.primaryContactNumber} inputMode="numeric" maxLength={10} onChange={(e) => set("primaryContactNumber", digits(e.target.value).slice(0, 10))} placeholder="10-digit contact number" className="bg-white text-sm" />
-          </Field>
-          <Field label="Portal password (optional)">
-            <Input type="password" value={f.portalPassword} onChange={(e) => set("portalPassword", e.target.value)} placeholder="At least 8 characters, with a letter and a number" className="bg-white text-sm" autoComplete="new-password" />
           </Field>
         </div>
       </Card>
