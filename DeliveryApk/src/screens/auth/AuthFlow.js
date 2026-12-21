@@ -59,7 +59,7 @@ export default function AuthFlow() {
     setPhone(p);
     // Food and Quick Commerce both switched off: there is no delivery account to sign in to, only rides: straight to the vehicle, then the taxi sign-in.
     if (deliveryOff()) { setStep('vehicle'); return; }
-    openOtp(false);
+    openOtp(true); // the code screen opens at once and asks for the code while it is on screen
   }, [openOtp, phone]);
 
   const onResult = useCallback(async r => {

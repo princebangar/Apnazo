@@ -9,6 +9,7 @@ import {
   Platform,
   Keyboard,
   Dimensions,
+  Image,
   ImageBackground,
   ActivityIndicator,
 } from 'react-native';
@@ -28,6 +29,7 @@ import { TextInput as PaperInput } from 'react-native-paper';
 import { useAuth } from '../navigation/AuthContext';
 import { requestOtp, verifyOtp } from '../api/auth';
 import { updateProfile } from '../api/commerce';
+import { HeroGradient } from '../components/Premium';
 
 const OTP_LEN = 4;
 /** A message under a field or a step: error (red), info (brand) or success (green). Read out by screen readers when it appears. */
@@ -78,27 +80,31 @@ const darken = (hex, k = 0.82) => '#' + [1, 3, 5].map(i => Math.round(parseInt(h
 
 /**
  * The log in / sign up screens wear the admin's colours (Master settings > Customer app): the brand colour for links, the active field and
- * highlights, and a gradient for the button. Nothing set = the app's own colours. Everything inside reads them through the usual theme.
+ * highlights, and a gradient for the button. Nothing set = the red of the Food home, so the screen matches the app it opens over.
+ * Everything inside reads them through the usual theme.
  */
 export function AuthThemeScope({ children }) {
   const { auth } = useAppConfig();
+  const { colors, isDark } = useTheme();
+  const [bright, deep] = colors.verticals.food.hero;
   const brand = React.useMemo(() => {
     const p = HEX.test(auth?.primaryColor || '') ? auth.primaryColor : '';
     const from = HEX.test(auth?.buttonFrom || '') ? auth.buttonFrom : '';
     const to = HEX.test(auth?.buttonTo || '') ? auth.buttonTo : '';
-    if (!p && !from && !to) return null;
+    // the brighter red on dark, where the deep one is hard to read as text
+    if (!p && !from && !to) return { primary: isDark ? bright : deep, dark: darken(deep), light: rgba(deep, 0.12), glow: rgba(deep, 0.25), gradient: [bright, deep] };
     const b = {};
     if (p) Object.assign(b, { primary: p, dark: darken(p), light: rgba(p, 0.12), glow: rgba(p, 0.25) });
     const g0 = from || to || p;
     const g1 = to || from || p;
     if (g0 && g1) b.gradient = [g0, g1];
     return b;
-  }, [auth]);
+  }, [auth, bright, deep, isDark]);
   return <ThemeOverride brand={brand}>{children}</ThemeOverride>;
 }
 
-/** The mandatory Terms / Privacy tick. The pages open in a sheet; a page the admin has not written is plain text, not a link. */
-function LegalCheck({ checked, onChange, error }) {
+/** "By continuing, you agree to ...", under the button. The pages open in a sheet; a page the admin has not written is plain text, not a link. */
+function LegalLine() {
   const s = useThemedStyles(makeAuthStyles);
   const { colors } = useTheme();
   const { legal } = useAppConfig();
@@ -126,23 +132,10 @@ function LegalCheck({ checked, onChange, error }) {
       <Text style={s.legalPlain}>{label}</Text>
     );
   return (
-    <View style={{ marginTop: 18 }}>
-      <View style={s.checkRow}>
-        <Press
-          onPress={() => onChange(!checked)}
-          hitSlop={10}
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked }}
-          accessibilityLabel="I agree to the Terms and Conditions and the Privacy Policy"
-          style={[s.checkBox, checked && s.checkBoxOn, !!error && !checked && s.checkBoxErr]}
-        >
-          {checked ? <Check size={15} color={colors.onPrimary} strokeWidth={3.2} /> : null}
-        </Press>
-        <Text style={s.checkText}>
-          I agree to the {doc('terms', 'Terms & Conditions')} and the {doc('privacy', 'Privacy Policy')}
-        </Text>
-      </View>
-      {!!error && !checked && <Notice kind="error" text={error} style={{ marginTop: 8 }} />}
+    <View style={{ marginTop: 22 }}>
+      <Text style={s.legal}>
+        By continuing, you agree to our {doc('terms', 'Terms & Conditions')} and {doc('privacy', 'Privacy Policy')}
+      </Text>
       <BottomSheet
         visible={!!open}
         onClose={() => setOpen(null)}
@@ -206,19 +199,23 @@ export function Shell({ title, sub, back, children, mode = 'login', verify = fal
           source={image ? { uri: image } : undefined}
           resizeMode="cover"
           resizeMethod="resize"
-          style={[s.hero, { paddingTop: insets.top + 10, backgroundColor: '#111317', minHeight: Math.round(Dimensions.get('window').height * 0.3) }]}
+          style={[s.hero, { paddingTop: insets.top + 10, backgroundColor: colors.verticals.food.dark, minHeight: Math.round(Dimensions.get('window').height * 0.3) }]}
         >
-          {/* the admin's picture gets a dark wash so the title stays readable; without one, the dark gradient with soft glows */}
-          <LinearGradient
-            colors={image ? ['rgba(0,0,0,0.3)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0)'] : ['#1A1C23', '#111317', '#0A0B0E']}
-            locations={image ? [0, 0.4, 1] : undefined}
-            style={StyleSheet.absoluteFill}
-            pointerEvents="none"
-          />
-          {!image ? <View style={s.glowTopRight} pointerEvents="none" /> : null}
-          {!image ? <View style={s.glowBottomLeft} pointerEvents="none" /> : null}
+          {/* the admin's picture gets a dark wash so the title stays readable; without one, the banner of the Food home with the logo on it */}
+          {image ? (
+            <LinearGradient colors={['rgba(0,0,0,0.3)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0)']} locations={[0, 0.4, 1]} style={StyleSheet.absoluteFill} pointerEvents="none" />
+          ) : (
+            <>
+              <HeroGradient service="food" />
+              <View style={s.glowTopRight} pointerEvents="none" />
+              <View style={s.glowBottomLeft} pointerEvents="none" />
+              <View style={[StyleSheet.absoluteFill, s.heroLogoWrap, { paddingTop: insets.top }]} pointerEvents="none">
+                <Image source={require('../assets/logo.png')} style={s.heroLogo} resizeMode="contain" fadeDuration={0} />
+              </View>
+            </>
+          )}
 
-          {/* the back button on top; no logo or badge, so the picture is what you see */}
+          {/* the back button on top */}
           <View style={s.topBar}>
             {back ? (
               <Press onPress={back} style={s.back} accessibilityRole="button" accessibilityLabel="Back">
@@ -469,16 +466,13 @@ function LoginBody() {
   const [phone, setPhone] = useState('');
   const [step, setStep] = useState('phone');
   const [err, setErr] = useState('');
-  const [agreed, setAgreed] = useState(false);
-  const [needAgree, setNeedAgree] = useState('');
   const flow = useSignIn({});
   const send = async () => {
     if (flow.busy) return;
     // every problem is shown at once, each next to what it is about
     const pm = phoneMsg(phone);
     setErr(pm);
-    setNeedAgree(agreed ? '' : AGREE_MSG);
-    if (pm || !agreed) return;
+    if (pm) return;
     if (await flow.sendCode(phone)) setStep('otp');
   };
   const toPhone = () => {
@@ -490,7 +484,6 @@ function LoginBody() {
     () =>
       nav.addListener('blur', () => {
         setErr('');
-        setNeedAgree('');
         flow.setError('');
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -536,7 +529,6 @@ function LoginBody() {
             maxLength={10}
             error={err}
           />
-          <LegalCheck checked={agreed} error={needAgree} onChange={v => { setAgreed(v); if (v) setNeedAgree(''); }} />
           <Notice kind="error" text={flow.error} style={{ marginTop: 14 }} />
           <Press
             onPress={send}
@@ -549,7 +541,7 @@ function LoginBody() {
               end={{ x: 1, y: 0 }}
               style={s.ctaGradient}
             >
-              <Text style={s.ctaText}>{flow.busy ? 'Sending...' : 'Send OTP'}</Text>
+              <Text style={s.ctaText}>{flow.busy ? 'Please wait...' : 'Continue'}</Text>
             </LinearGradient>
           </Press>
           <View style={s.rowCenter}>
@@ -558,6 +550,7 @@ function LoginBody() {
               <Text style={s.link}>Create account</Text>
             </Press>
           </View>
+          <LegalLine />
         </>
       ) : (
         <OtpStep
@@ -583,8 +576,6 @@ function SignupBody() {
   const [invite, setInvite] = useState('');
   const [step, setStep] = useState('form');
   const [errs, setErrs] = useState({ name: '', phone: '', email: '', invite: '' });
-  const [agreed, setAgreed] = useState(false);
-  const [needAgree, setNeedAgree] = useState('');
   const flow = useSignIn({ name: name.trim(), ref: invite.trim().toUpperCase() });
   const inName = !!flow.fresh;
   const toForm = () => {
@@ -598,7 +589,6 @@ function SignupBody() {
     () =>
       nav.addListener('blur', () => {
         setErrs({ name: '', phone: '', email: '', invite: '' });
-        setNeedAgree('');
         flow.setError('');
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -614,8 +604,7 @@ function SignupBody() {
     // every problem is shown at once, each next to what it is about
     const e = { name: nameMsg(name), phone: phoneMsg(phone), email: emailMsg(email), invite: refMsg(invite) };
     setErrs(e);
-    setNeedAgree(agreed ? '' : AGREE_MSG);
-    if (e.name || e.phone || e.email || e.invite || !agreed) return;
+    if (e.name || e.phone || e.email || e.invite) return;
     if (await flow.sendCode(phone)) setStep('otp');
   };
   return (
@@ -681,7 +670,6 @@ function SignupBody() {
             autoCorrect={false}
             error={errs.invite}
           />
-          <LegalCheck checked={agreed} error={needAgree} onChange={v => { setAgreed(v); if (v) setNeedAgree(''); }} />
           <Notice kind="error" text={flow.error} style={{ marginTop: 14 }} />
           <Press
             onPress={next}
@@ -694,7 +682,7 @@ function SignupBody() {
               end={{ x: 1, y: 0 }}
               style={s.ctaGradient}
             >
-              <Text style={s.ctaText}>{flow.busy ? 'Sending...' : 'Continue'}</Text>
+              <Text style={s.ctaText}>{flow.busy ? 'Please wait...' : 'Continue'}</Text>
             </LinearGradient>
           </Press>
           <View style={s.rowCenter}>
@@ -703,6 +691,7 @@ function SignupBody() {
               <Text style={s.link}>Log in</Text>
             </Press>
           </View>
+          <LegalLine />
         </>
       ) : (
         <OtpStep
@@ -718,7 +707,6 @@ function SignupBody() {
     </Shell>
   );
 }
-const AGREE_MSG = 'Please accept the Terms & Conditions and the Privacy Policy to continue';
 export const LoginScreen = () => (
   <AuthThemeScope>
     <LoginBody />
@@ -761,7 +749,7 @@ export const makeAuthStyles = colors => StyleSheet.create({
     width: 200,
     height: 200,
     borderRadius: 100,
-    backgroundColor: 'rgba(255, 107, 0, 0.14)',
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
   },
   glowBottomLeft: {
     position: 'absolute',
@@ -900,19 +888,11 @@ export const makeAuthStyles = colors => StyleSheet.create({
   },
   ctaOff: { opacity: 0.45 },
   ctaText: { color: colors.onPrimary, fontSize: 16, fontWeight: '600' },
-  legal: {
-    fontSize: 11,
-    color: colors.muted,
-    textAlign: 'center',
-    marginTop: 14,
-  },
-  checkRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  checkBox: { width: 24, height: 24, borderRadius: 7, borderWidth: 2, borderColor: colors.border, backgroundColor: colors.inputBg, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
-  checkBoxOn: { backgroundColor: colors.primary, borderColor: colors.primary },
-  checkBoxErr: { borderColor: colors.danger },
-  checkText: { flex: 1, fontSize: 13, lineHeight: 20, color: colors.textSecondary },
-  legalLink: { fontSize: 13, fontWeight: '600', color: colors.primary, textDecorationLine: 'underline' },
-  legalPlain: { fontSize: 13, fontWeight: '600', color: colors.text },
+  heroLogoWrap: { alignItems: 'center', justifyContent: 'center', paddingBottom: 40 },
+  heroLogo: { width: 112, height: 112 },
+  legal: { fontSize: 12, lineHeight: 18, color: colors.muted, textAlign: 'center' },
+  legalLink: { fontWeight: '600', color: colors.textSecondary, textDecorationLine: 'underline' },
+  legalPlain: { fontWeight: '600', color: colors.textSecondary },
   legalBody: { fontSize: 14, lineHeight: 22, color: colors.textSecondary, paddingVertical: 8 },
   rowCenter: {
     flexDirection: 'row',

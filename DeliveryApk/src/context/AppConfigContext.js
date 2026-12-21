@@ -10,10 +10,10 @@ const KEY = 'delivery.appConfig.v1';
 const EMPTY = { loginImageUrl: '', verifyImageUrl: '', welcomeImageUrl: '', primaryColor: '', headerColorFrom: '', headerColorTo: '', tagline: '', requestSoundUrl: '', rideSoundUrl: '', mapsApiKey: '', welcomeTitle: '', welcomeSubtitle: '', welcomePerks: [], brandName: '', legal: {}, ready: false };
 const Ctx = createContext(EMPTY);
 
-// How long the splash may wait for the admin's settings and pictures. After that the app opens anyway (offline, slow network)
-// with the last saved look; a picture that is still missing is simply not shown.
-const CONFIG_WAIT_MS = 4000;
-const IMAGES_WAIT_MS = 5000;
+// How long the first start may wait for the admin's settings and pictures; after that the app opens anyway (offline, slow network) and a
+// picture that is still missing is simply not shown. Every later start opens at once with the saved look and takes a change in when it arrives.
+const CONFIG_WAIT_MS = 2500;
+const IMAGES_WAIT_MS = 1500;
 const within = (promise, ms) => Promise.race([promise, new Promise(resolve => setTimeout(resolve, ms))]);
 
 const preloadImages = cfg =>
@@ -35,7 +35,11 @@ export function AppConfigProvider({ children }) {
       let current = EMPTY;
       try {
         const raw = await AsyncStorage.getItem(KEY);
-        if (raw) current = { ...EMPTY, ...JSON.parse(raw) };
+        if (raw) {
+          current = { ...EMPTY, ...JSON.parse(raw) };
+          if (live) { setConfig(current); setReady(true); }
+          preloadImages(current).catch(() => {});
+        }
       } catch { /* a bad cache just means the default look */ }
       try {
         const fresh = await within(fetchAppConfig(), CONFIG_WAIT_MS);

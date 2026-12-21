@@ -5,7 +5,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider } from './src/theme';
 import { PaperThemeProvider } from './src/theme/PaperTheme';
 import { AppConfigProvider, useAppConfig } from './src/context/AppConfigContext';
-import AnimatedSplash from './src/components/AnimatedSplash';
+import AnimatedSplash, { SPLASH_BG } from './src/components/AnimatedSplash';
 import { AlertHost } from './src/components/AppAlert';
 import { ToastProvider } from './src/context/ToastContext';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
@@ -21,10 +21,10 @@ function Root() {
   const { ready } = useAppConfig();
   const [done, setDone] = useState(false);
   const [covered, setCovered] = useState(false);
-  // The navigator (the heavy first render) mounts once the blob has filled the screen, so the animation never stutters.
+  // The navigator (the heavy first render) mounts once the splash scene is complete, so the entrance never stutters.
   return (
     <>
-      {covered ? <AppNavigator /> : <View style={{ flex: 1, backgroundColor: '#FFFFFF' }} />}
+      {covered ? <AppNavigator /> : <View style={{ flex: 1, backgroundColor: SPLASH_BG }} />}
       <AlertHost />
       {done ? null : <AnimatedSplash ready={covered && stage !== 'loading' && ready} onCovered={() => setCovered(true)} onDone={() => setDone(true)} />}
     </>

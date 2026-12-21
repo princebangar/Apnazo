@@ -1,5 +1,5 @@
 import { api, publicApi, verticalPublic, saveSession, clearSessions, getSessions, hasSession, logoutPathOf } from './client';
-import { pushTokenForSignIn } from '../utils/push';
+import { pushTokenForSignIn, pushAllowed } from '../utils/push';
 
 /**
  * Sign-in is by phone code on ONE business first (food), then the other business is linked with no second code.
@@ -11,8 +11,22 @@ import { pushTokenForSignIn } from '../utils/push';
  */
 export const requestOtp = (phone, vertical = 'food') => verticalPublic(vertical, '/auth/delivery/request-otp', { method: 'POST', body: { phone } });
 
+/**
+ * The phone's push token takes Firebase a few seconds (the old one is dropped, a new one made). It used to be fetched after the code was
+ * typed, and the rider watched a loader for it. It is now made while they type; the check of the code waits for it only a moment more.
+ */
+let pushToken = null;
+export async function prepareSignIn() {
+  if (!pushToken && (await pushAllowed())) pushToken = pushTokenForSignIn(); // not allowed yet: the question comes with the code check, not over the keyboard
+}
+const TOKEN_WAIT_MS = 2500;
+
 export async function verifyOtp(phone, otp, vertical = 'food') {
-  const fcmToken = await pushTokenForSignIn();
+  const ready = pushToken || pushTokenForSignIn();
+  pushToken = null;
+  const asked = await pushAllowed();
+  // while the permission question is open the wait is the rider's own; after that the token gets TOKEN_WAIT_MS and no more
+  const fcmToken = asked ? await Promise.race([ready, new Promise(done => setTimeout(() => done(''), TOKEN_WAIT_MS))]) : await ready;
   return verticalPublic(vertical, '/auth/delivery/verify-otp', { method: 'POST', body: { phone, otp, ...(fcmToken ? { fcmToken } : {}) } });
 }
 

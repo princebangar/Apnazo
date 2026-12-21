@@ -124,15 +124,20 @@ export function AuthProvider({ children }) {
     })();
   }, [loadProfiles, askTaxi]);
 
-  /** A first business signed the rider in. Store its session, then quietly ask the other business for its session too. */
+  /** A first business signed the rider in: open the app as soon as its account is read. The other business and rides are asked for meanwhile. */
   const signIn = useCallback(async (vertical, tokens) => {
     await saveSession(vertical, tokens);
     const other = vertical === 'food' ? 'qc' : 'food';
-    if (featureOn(other)) try {
-      const r = await linkSession(vertical, other);
-      setLinkNote(n => ({ ...n, [other]: r?.linked ? undefined : r?.reason || 'not_registered' }));
-    } catch { /* the other business can be linked later from Profile */ }
-    await askTaxi();
+    (async () => {
+      let linked = false;
+      if (featureOn(other)) try {
+        const r = await linkSession(vertical, other);
+        linked = Boolean(r?.linked);
+        setLinkNote(n => ({ ...n, [other]: r?.linked ? undefined : r?.reason || 'not_registered' }));
+      } catch { /* the other business can be linked later from Profile */ }
+      await askTaxi();
+      if (linked && live.current) await loadProfiles();
+    })().catch(() => {});
     await loadProfiles();
     setStage('in');
   }, [loadProfiles, askTaxi]);

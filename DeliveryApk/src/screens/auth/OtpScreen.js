@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { TextInput, View } from 'react-native';
-import { requestOtp, verifyOtp } from '../../api/auth';
+import { prepareSignIn, requestOtp, verifyOtp } from '../../api/auth';
 import { entryVertical } from '../../utils/features';
 import { digitsOnly, LIMITS } from '../../utils/inputRules';
 import { radius, space, TOUCH, useTheme } from '../../theme';
@@ -80,20 +80,23 @@ export default function OtpScreen({ phone, sendOnMount, onBack, onResult }) {
     return () => clearTimeout(t);
   }, [left]);
 
-  const send = useCallback(async () => {
+  const send = useCallback(async first => {
     setResending(true); setError(''); setInfo('');
     try {
       await requestOtp(phone, entryVertical());
       if (!alive.current) return;
-      setCode(''); setLeft(RESEND_SECONDS); setInfo('A new code is on its way.');
+      setCode(''); setLeft(RESEND_SECONDS); setInfo(first === true ? 'Code sent.' : 'A new code is on its way.');
     } catch (e) {
-      if (alive.current) { setError(errorText(e, 'Could not send a new code.')); toast({ type: 'error', title: 'Code not sent', error: e, fallback: 'Could not send a new code.' }); }
+      if (alive.current) { setLeft(0); setError(errorText(e, 'Could not send the code.')); toast({ type: 'error', title: 'Code not sent', error: e, fallback: 'Could not send the code.' }); }
     } finally {
       if (alive.current) setResending(false);
     }
   }, [phone]);
 
-  useEffect(() => { if (sendOnMount) send(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    prepareSignIn(); // this phone's push token, ready by the time the code is typed
+    if (sendOnMount) send(true);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const verify = useCallback(async c => {
     if (lock.current || c.length !== LIMITS.otp) return;
@@ -126,17 +129,17 @@ export default function OtpScreen({ phone, sendOnMount, onBack, onResult }) {
     <AuthScreen
       hero={{ imageUrl: verifyImageUrl, title: 'Verify Your Number', subtitle: 'One quick step and you are in.', compact: true }}
       onBack={() => { if (!busy) onBack(); }}
-      bottom={<Button title="Verify" onPress={() => verify(code)} loading={busy} disabled={code.length !== LIMITS.otp} />}
     >
       <Heading title="Enter the 6-digit code" subtitle={`Sent to +91 ${phone.slice(0, 5)} ${phone.slice(5)}`} style={{ marginBottom: space.lg }} />
       <ErrorBanner message={error} />
       <CodeBoxes value={code} onChange={onChange} editable={!busy} hasError={Boolean(error)} />
       {info ? <AppText variant="small" color="success" style={{ marginBottom: space.md }}>{info}</AppText> : null}
-      <View style={{ alignItems: 'center', marginTop: space.sm }}>
+      <Button title="Continue" onPress={() => verify(code)} loadingTitle="Checking…" loading={busy} disabled={code.length !== LIMITS.otp} />
+      <View style={{ alignItems: 'center', marginTop: space.md }}>
         {left > 0 ? (
           <AppText variant="small" color="textSecondary">Resend code in {left}s</AppText>
         ) : (
-          <Button title="Resend code" variant="ghost" size="md" full={false} onPress={send} loadingTitle="Sending…" loading={resending} disabled={busy} />
+          <Button title="Resend code" variant="ghost" size="md" full={false} onPress={() => send()} loadingTitle="Sending…" loading={resending} disabled={busy} />
         )}
         <Button title="Change number" variant="ghost" size="md" full={false} onPress={onBack} disabled={busy} style={{ marginTop: space.xs }} />
       </View>
