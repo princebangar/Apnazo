@@ -2,61 +2,69 @@ import { Suspense, lazy } from "react"
 import { Routes, Route } from "react-router-dom"
 import ProtectedRoute from "@food/components/ProtectedRoute"
 import Loader from "@food/components/Loader"
+import BrandSplash from "@/shared/components/BrandSplash"
+import { lazyWithPreload } from "@/shared/utils/lazyPreload"
 import RestaurantLayout from "@food/components/restaurant/RestaurantLayout"
 
-// Lazy Loading Components
-const AllOrdersPage = lazy(() => import("@food/pages/restaurant/AllOrdersPage"))
-const Dashboard = lazy(() => import("@food/pages/restaurant/Dashboard"))
-const OrdersMain = lazy(() => import("@food/pages/restaurant/OrdersMain"))
-const RestaurantNotifications = lazy(() => import("@food/pages/restaurant/Notifications"))
-const RestaurantOnboarding = lazy(() => import("@food/pages/restaurant/Onboarding"))
-const CouponListPage = lazy(() => import("@food/pages/restaurant/CouponListPage"))
-const FreebieOffersPage = lazy(() => import("@food/pages/restaurant/FreebieOffersPage"))
-const BogoOffersPage = lazy(() => import("@food/pages/restaurant/BogoOffersPage"))
-const CombosPage = lazy(() => import("@food/pages/restaurant/CombosPage"))
-const AddCouponPage = lazy(() => import("@food/pages/restaurant/AddCouponPage"))
-const EditCouponPage = lazy(() => import("@food/pages/restaurant/EditCouponPage"))
-const MenuCategoriesPage = lazy(() => import("@food/pages/restaurant/MenuCategoriesPage"))
-const DeliverySettings = lazy(() => import("@food/pages/restaurant/DeliverySettings"))
-const GstSettings = lazy(() => import("@food/pages/restaurant/GstSettings"))
-const DeliveryRadius = lazy(() => import("@food/pages/restaurant/DeliveryRadius"))
-const RushHour = lazy(() => import("@food/pages/restaurant/RushHour"))
-const OutletTimings = lazy(() => import("@food/pages/restaurant/OutletTimings"))
-const DaySlots = lazy(() => import("@food/pages/restaurant/DaySlots"))
-const OutletInfo = lazy(() => import("@food/pages/restaurant/OutletInfo"))
-const RatingsReviews = lazy(() => import("@food/pages/restaurant/RatingsReviews"))
-const EditOwner = lazy(() => import("@food/pages/restaurant/EditOwner"))
-const EditCuisines = lazy(() => import("@food/pages/restaurant/EditCuisines"))
-const EditRestaurantAddress = lazy(() => import("@food/pages/restaurant/EditRestaurantAddress"))
-const Inventory = lazy(() => import("@food/pages/restaurant/Inventory"))
-const StockManager = lazy(() => import("@food/pages/shared/StockManager"))
-const Feedback = lazy(() => import("@food/pages/restaurant/Feedback"))
-const ShareFeedback = lazy(() => import("@food/pages/restaurant/ShareFeedback"))
-const DishRatings = lazy(() => import("@food/pages/restaurant/DishRatings"))
-const RestaurantSupport = lazy(() => import("@food/pages/restaurant/RestaurantSupport"))
-const FssaiDetails = lazy(() => import("@food/pages/restaurant/FssaiDetails"))
-const FssaiUpdate = lazy(() => import("@food/pages/restaurant/FssaiUpdate"))
-const Hyperpure = lazy(() => import("@food/pages/restaurant/Hyperpure"))
-const ItemDetailsPage = lazy(() => import("@food/pages/restaurant/ItemDetailsPage"))
-const HubFinance = lazy(() => import("@food/pages/restaurant/HubFinance"))
-const Earnings = lazy(() => import("@food/pages/restaurant/Earnings"))
-const Documents = lazy(() => import("@food/pages/restaurant/Documents"))
-const FinanceDetailsPage = lazy(() => import("@food/pages/restaurant/FinanceDetailsPage"))
-const WithdrawalHistoryPage = lazy(() => import("@food/pages/restaurant/WithdrawalHistoryPage"))
-const PhoneNumbersPage = lazy(() => import("@food/pages/restaurant/PhoneNumbersPage"))
-const DownloadReport = lazy(() => import("@food/pages/restaurant/DownloadReport"))
-const ManageOutlets = lazy(() => import("@food/pages/restaurant/ManageOutlets"))
-const UpdateBankDetails = lazy(() => import("@food/pages/restaurant/UpdateBankDetails"))
-const ZoneSetup = lazy(() => import("@food/pages/restaurant/ZoneSetup"))
-const DiningReservations = lazy(() => import("@food/pages/restaurant/DiningReservations"))
-const RestaurantStatus = lazy(() => import("@food/pages/restaurant/RestaurantStatus"))
-const ExploreMore = lazy(() => import("@food/pages/restaurant/ExploreMore"))
-const Analytics = lazy(() => import("@food/pages/restaurant/Analytics"))
+// The panel's pages: each loads on its own, and all of them load in the background once the panel is open
+// (PANEL_PAGES, see RestaurantLayout), so a click in the sidebar or the top bar opens its page with no wait.
+const panelPage = (name, factory) => lazyWithPreload(`panel:${name}`, factory)
+const AllOrdersPage = panelPage("AllOrdersPage", () => import("@food/pages/restaurant/AllOrdersPage"))
+const Dashboard = panelPage("Dashboard", () => import("@food/pages/restaurant/Dashboard"))
+const OrdersMain = panelPage("OrdersMain", () => import("@food/pages/restaurant/OrdersMain"))
+const RestaurantNotifications = panelPage("RestaurantNotifications", () => import("@food/pages/restaurant/Notifications"))
+const RestaurantOnboarding = panelPage("RestaurantOnboarding", () => import("@food/pages/restaurant/Onboarding"))
+const CouponListPage = panelPage("CouponListPage", () => import("@food/pages/restaurant/CouponListPage"))
+const FreebieOffersPage = panelPage("FreebieOffersPage", () => import("@food/pages/restaurant/FreebieOffersPage"))
+const BogoOffersPage = panelPage("BogoOffersPage", () => import("@food/pages/restaurant/BogoOffersPage"))
+const CombosPage = panelPage("CombosPage", () => import("@food/pages/restaurant/CombosPage"))
+const AddCouponPage = panelPage("AddCouponPage", () => import("@food/pages/restaurant/AddCouponPage"))
+const EditCouponPage = panelPage("EditCouponPage", () => import("@food/pages/restaurant/EditCouponPage"))
+const MenuCategoriesPage = panelPage("MenuCategoriesPage", () => import("@food/pages/restaurant/MenuCategoriesPage"))
+const DeliverySettings = panelPage("DeliverySettings", () => import("@food/pages/restaurant/DeliverySettings"))
+const GstSettings = panelPage("GstSettings", () => import("@food/pages/restaurant/GstSettings"))
+const DeliveryRadius = panelPage("DeliveryRadius", () => import("@food/pages/restaurant/DeliveryRadius"))
+const RushHour = panelPage("RushHour", () => import("@food/pages/restaurant/RushHour"))
+const OutletTimings = panelPage("OutletTimings", () => import("@food/pages/restaurant/OutletTimings"))
+const DaySlots = panelPage("DaySlots", () => import("@food/pages/restaurant/DaySlots"))
+const OutletInfo = panelPage("OutletInfo", () => import("@food/pages/restaurant/OutletInfo"))
+const RatingsReviews = panelPage("RatingsReviews", () => import("@food/pages/restaurant/RatingsReviews"))
+const EditOwner = panelPage("EditOwner", () => import("@food/pages/restaurant/EditOwner"))
+const EditCuisines = panelPage("EditCuisines", () => import("@food/pages/restaurant/EditCuisines"))
+const EditRestaurantAddress = panelPage("EditRestaurantAddress", () => import("@food/pages/restaurant/EditRestaurantAddress"))
+const Inventory = panelPage("Inventory", () => import("@food/pages/restaurant/Inventory"))
+const StockManager = panelPage("StockManager", () => import("@food/pages/shared/StockManager"))
+const Feedback = panelPage("Feedback", () => import("@food/pages/restaurant/Feedback"))
+const ShareFeedback = panelPage("ShareFeedback", () => import("@food/pages/restaurant/ShareFeedback"))
+const DishRatings = panelPage("DishRatings", () => import("@food/pages/restaurant/DishRatings"))
+const RestaurantSupport = panelPage("RestaurantSupport", () => import("@food/pages/restaurant/RestaurantSupport"))
+const FssaiDetails = panelPage("FssaiDetails", () => import("@food/pages/restaurant/FssaiDetails"))
+const FssaiUpdate = panelPage("FssaiUpdate", () => import("@food/pages/restaurant/FssaiUpdate"))
+const Hyperpure = panelPage("Hyperpure", () => import("@food/pages/restaurant/Hyperpure"))
+const ItemDetailsPage = panelPage("ItemDetailsPage", () => import("@food/pages/restaurant/ItemDetailsPage"))
+const HubFinance = panelPage("HubFinance", () => import("@food/pages/restaurant/HubFinance"))
+const Earnings = panelPage("Earnings", () => import("@food/pages/restaurant/Earnings"))
+const Documents = panelPage("Documents", () => import("@food/pages/restaurant/Documents"))
+const FinanceDetailsPage = panelPage("FinanceDetailsPage", () => import("@food/pages/restaurant/FinanceDetailsPage"))
+const WithdrawalHistoryPage = panelPage("WithdrawalHistoryPage", () => import("@food/pages/restaurant/WithdrawalHistoryPage"))
+const PhoneNumbersPage = panelPage("PhoneNumbersPage", () => import("@food/pages/restaurant/PhoneNumbersPage"))
+const DownloadReport = panelPage("DownloadReport", () => import("@food/pages/restaurant/DownloadReport"))
+const ManageOutlets = panelPage("ManageOutlets", () => import("@food/pages/restaurant/ManageOutlets"))
+const UpdateBankDetails = panelPage("UpdateBankDetails", () => import("@food/pages/restaurant/UpdateBankDetails"))
+const ZoneSetup = panelPage("ZoneSetup", () => import("@food/pages/restaurant/ZoneSetup"))
+const DiningReservations = panelPage("DiningReservations", () => import("@food/pages/restaurant/DiningReservations"))
+const RestaurantStatus = panelPage("RestaurantStatus", () => import("@food/pages/restaurant/RestaurantStatus"))
+const ExploreMore = panelPage("ExploreMore", () => import("@food/pages/restaurant/ExploreMore"))
+const Analytics = panelPage("Analytics", () => import("@food/pages/restaurant/Analytics"))
 
 const Welcome = lazy(() => import("@food/pages/restaurant/auth/Welcome"))
-const RestaurantAuth = lazy(() => import("@food/pages/restaurant/auth/RestaurantAuth"))
+const RestaurantAuth = lazyWithPreload("restaurant-auth", () => import("@food/pages/restaurant/auth/RestaurantAuth"))
+const authPage = (page) => <Suspense fallback={<BrandSplash partner />}><RestaurantAuth page={page} /></Suspense>
 const ForgotPassword = lazy(() => import("@food/pages/restaurant/auth/ForgotPassword"))
 const VerificationPending = lazy(() => import("@food/pages/restaurant/auth/VerificationPending"))
+
+/** Preload keys, the pages used most first. */
+export const PANEL_PAGES = ["OrdersMain", "Dashboard", "RestaurantNotifications", "AllOrdersPage", "Inventory", "StockManager", "Earnings", "HubFinance", "CouponListPage", "Analytics", "OutletInfo", "RestaurantSupport", "RatingsReviews", "RestaurantOnboarding", "FreebieOffersPage", "BogoOffersPage", "CombosPage", "AddCouponPage", "EditCouponPage", "MenuCategoriesPage", "DeliverySettings", "GstSettings", "DeliveryRadius", "RushHour", "OutletTimings", "DaySlots", "EditOwner", "EditCuisines", "EditRestaurantAddress", "Feedback", "ShareFeedback", "DishRatings", "FssaiDetails", "FssaiUpdate", "Hyperpure", "ItemDetailsPage", "Documents", "FinanceDetailsPage", "WithdrawalHistoryPage", "PhoneNumbersPage", "DownloadReport", "ManageOutlets", "UpdateBankDetails", "ZoneSetup", "DiningReservations", "RestaurantStatus", "ExploreMore"].map((n) => `panel:${n}`)
 
 export default function RestaurantRouter() {
   return (
@@ -64,15 +72,15 @@ export default function RestaurantRouter() {
       <Routes>
         {/* Auth Routes */}
         <Route path="welcome" element={<Welcome />} />
-        <Route path="login" element={<RestaurantAuth page="login" />} />
-        <Route path="otp" element={<RestaurantAuth page="otp" />} />
-        <Route path="signup" element={<RestaurantAuth page="signup" />} />
+        <Route path="login" element={authPage("login")} />
+        <Route path="otp" element={authPage("otp")} />
+        <Route path="signup" element={authPage("signup")} />
         <Route path="forgot-password" element={<ForgotPassword />} />
         <Route path="pending-verification" element={<VerificationPending />} />
         <Route path="onboarding" element={<RestaurantOnboarding />} />
 
         {/* Protected Routes — wrapped in the desktop shell (sidebar at lg+) */}
-        <Route element={<RestaurantLayout />}>
+        <Route element={<RestaurantLayout preload={PANEL_PAGES} />}>
         <Route element={<ProtectedRoute requiredRole="restaurant" loginPath="/food/restaurant/login"><OrdersMain /></ProtectedRoute>} path="" />
         <Route element={<ProtectedRoute requiredRole="restaurant" loginPath="/food/restaurant/login"><Dashboard /></ProtectedRoute>} path="dashboard" />
         <Route element={<ProtectedRoute requiredRole="restaurant" loginPath="/food/restaurant/login"><RestaurantNotifications /></ProtectedRoute>} path="notifications" />

@@ -95,7 +95,7 @@ export function OrderDrawer({ order, onClose, onInvoice }) {
           </div>
           <button type="button" onClick={onClose} aria-label="Close" className="rounded-lg p-2 text-ink-3 hover:bg-surface-3 hover:text-ink"><X className="size-5" /></button>
         </div>
-        <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5">
+        <div data-lenis-prevent className="flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 py-5">
           <div className="flex flex-wrap gap-2"><PdBadge tone={tone}>{label}</PdBadge>{payLabel(raw) && <PdBadge>{payLabel(raw)}</PdBadge>}</div>
           {step !== undefined && (
             <ol className="grid grid-cols-5 gap-1.5">

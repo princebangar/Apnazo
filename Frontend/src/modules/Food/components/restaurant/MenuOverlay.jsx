@@ -122,7 +122,7 @@ export default function MenuOverlay({ showMenu, setShowMenu }) {
             </motion.div>
 
             {/* Menu Grid - Improved Layout */}
-            <div className="px-4 pb-20 md:pb-6 pt-2 overflow-y-auto max-h-[calc(90vh-60px)] scrollbar-hide scroll-smooth">
+            <div data-lenis-prevent className="px-4 pb-20 md:pb-6 pt-2 overflow-y-auto overscroll-contain max-h-[calc(90vh-60px)] scrollbar-hide scroll-smooth">
               <motion.div 
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}

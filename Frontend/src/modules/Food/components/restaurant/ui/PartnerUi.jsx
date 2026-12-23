@@ -8,7 +8,7 @@ import { Inbox, Loader2, Store } from "lucide-react"
 export const cx = clsx
 
 const BTN = {
-  primary: "bg-brand text-on-brand hover:bg-brand-hover shadow-sm",
+  primary: "bg-brand text-on-brand hover:bg-brand-hover shadow-[0_8px_18px_-10px_rgba(239,95,18,0.8)]",
   secondary: "border border-line bg-surface text-ink shadow-sm hover:border-line-strong hover:bg-surface-2",
   soft: "bg-brand-soft text-brand-text hover:brightness-95",
 }
@@ -18,7 +18,7 @@ export function PdButton({ variant = "primary", size = "md", icon: Icon, loading
       type="button"
       disabled={loading}
       className={cx(
-        "inline-flex select-none items-center justify-center whitespace-nowrap rounded-lg font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:pointer-events-none disabled:opacity-50",
+        "inline-flex select-none items-center justify-center whitespace-nowrap rounded-xl font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:pointer-events-none disabled:opacity-50",
         size === "sm" ? "h-8 gap-1.5 px-3 text-[13px]" : "h-10 gap-2 px-4 text-sm",
         BTN[variant],
         className,
@@ -32,14 +32,14 @@ export function PdButton({ variant = "primary", size = "md", icon: Icon, loading
 }
 
 export function PdCard({ className, padded = true, children }) {
-  return <section className={cx("rounded-2xl border border-line bg-surface shadow-panel", padded && "p-5", className)}>{children}</section>
+  return <section className={cx("rounded-[20px] border border-line bg-surface shadow-panel", padded && "p-5", className)}>{children}</section>
 }
 
 export function PdCardHeader({ title, subtitle, icon: Icon, action, className }) {
   return (
     <div className={cx("mb-4 flex items-start justify-between gap-3", className)}>
       <div className="flex min-w-0 items-start gap-3">
-        {Icon && <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface-3 text-ink-2"><Icon className="size-[18px]" /></span>}
+        {Icon && <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-text"><Icon className="size-[18px]" /></span>}
         <div className="min-w-0">
           <h2 className="text-[15px] font-bold text-ink">{title}</h2>
           {subtitle && <p className="mt-0.5 text-[13px] text-ink-3">{subtitle}</p>}
@@ -71,12 +71,12 @@ export function PdBadge({ tone = "neutral", children, className }) {
 /** One figure. `delta` is a percentage against the figure before it; leave it out when there is nothing to compare with. */
 export function PdStat({ label, value, icon: Icon, tone = "brand", delta, sub }) {
   return (
-    <PdCard className="p-4 sm:p-5">
+    <PdCard className="p-4 transition-shadow hover:shadow-pop sm:p-5">
       <div className="flex items-start justify-between gap-2">
-        <p className="text-[13px] font-medium text-ink-3">{label}</p>
-        <span className={cx("flex size-8 shrink-0 items-center justify-center rounded-lg", TONE[tone])}><Icon className="size-4" /></span>
+        <p className="text-[13px] font-semibold text-ink-3">{label}</p>
+        <span className={cx("flex size-10 shrink-0 items-center justify-center rounded-xl", TONE[tone])}><Icon className="size-[18px]" /></span>
       </div>
-      <p className="pd-display mt-2 truncate text-2xl font-bold tabular-nums text-ink">{value}</p>
+      <p className="pd-display mt-2 truncate text-[26px] font-extrabold tabular-nums text-ink">{value}</p>
       <div className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-ink-3">
         {Number.isFinite(delta) && <span className={cx("font-semibold tabular-nums", delta >= 0 ? "text-success" : "text-danger")}>{delta >= 0 ? "+" : ""}{delta}%</span>}
         {sub && <span className="truncate">{sub}</span>}

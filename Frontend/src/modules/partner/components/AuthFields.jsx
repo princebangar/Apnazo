@@ -40,7 +40,7 @@ export function AuthButton({ busy = false, busyText, disabled = false, type = "s
       className={`flex h-[52px] w-full items-center justify-center gap-2 rounded-xl text-[15px] font-semibold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/25 ${
         disabled && !busy
           ? "cursor-not-allowed bg-brand/20 text-brand-text/70"
-          : "bg-brand text-white shadow-[0_8px_20px_-8px_rgba(14,124,102,0.6)] hover:bg-brand-hover disabled:cursor-wait"
+          : "bg-brand text-white shadow-[0_10px_22px_-10px_var(--pd-brand)] hover:bg-brand-hover disabled:cursor-wait"
       } ${className}`}
       {...rest}
     >

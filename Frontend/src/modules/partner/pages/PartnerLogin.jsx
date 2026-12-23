@@ -7,7 +7,7 @@ import { isSellerApp, SELLER_APP_READY_EVENT } from "@food/utils/sellerApp"
 import { clearModuleAuth } from "@food/utils/auth"
 import PartnerAuthFrame, { AUTH_CARD } from "../components/PartnerAuthFrame"
 import { AuthButton, CODE_LENGTH, OtpBoxes, PhoneField, codeErrorText, emptyCode } from "../components/AuthFields"
-import loginArt from "@food/assets/partner/login_grocery.webp"
+import loginArt from "@food/assets/partner/login_store.webp"
 
 /*
  * Signing in and registering are separate pages:
@@ -39,6 +39,17 @@ export default function PartnerLogin({ mode = "login" }) {
     const t = setTimeout(() => setCooldown((c) => c - 1), 1000)
     return () => clearTimeout(t)
   }, [cooldown])
+
+  // The code step is a step of this page, not a page: the browser's back button returns to the number, not out of sign-in.
+  useEffect(() => {
+    if (step !== "otp") return undefined
+    if (!window.history.state?.pdOtp) window.history.pushState({ ...(window.history.state || {}), pdOtp: true }, "")
+    const onPop = () => { setStep("phone"); setOtp(emptyCode()); setCodeWrong(false); setError("") }
+    window.addEventListener("popstate", onPop)
+    return () => window.removeEventListener("popstate", onPop)
+  }, [step])
+  // "Change number" goes back through that history entry, so the browser's back and this link do the same thing
+  const backToPhone = () => { if (window.history.state?.pdOtp) window.history.back(); else goTo("phone") }
 
   useEffect(() => {
     const onBridgeReady = () => setInApp(true)
@@ -135,15 +146,22 @@ export default function PartnerLogin({ mode = "login" }) {
 
   return (
     <PartnerAuthFrame
+      kind="store"
       image={loginArt}
       title="Your store, always stocked and selling"
       subtitle="Manage products and stock, take orders and get paid, from one screen."
       points={["Live order alerts", "Stock per size", "Offers and coupons", "Payouts to your bank"]}
     >
     <div className="space-y-6">
-      <Link to="/partner" className="inline-flex items-center gap-1.5 text-[13px] font-medium text-ink-3 hover:text-ink">
-        <ArrowLeft className="h-4 w-4" /> Change partner type
-      </Link>
+      {step === "otp" ? (
+        <button type="button" onClick={backToPhone} className="inline-flex w-fit items-center gap-1.5 text-[13px] font-medium text-ink-3 hover:text-ink">
+          <ArrowLeft className="h-4 w-4" /> Change number
+        </button>
+      ) : (
+        <Link to="/partner" className="inline-flex items-center gap-1.5 text-[13px] font-medium text-ink-3 hover:text-ink">
+          <ArrowLeft className="h-4 w-4" /> Change partner type
+        </Link>
+      )}
       <div>
         <h1 className="text-[28px] font-bold leading-tight">
           {isRegister ? `Register your ${label.toLowerCase()}` : `${label} partner sign in`}
@@ -172,7 +190,7 @@ export default function PartnerLogin({ mode = "login" }) {
           <form onSubmit={(e) => { e.preventDefault(); verify() }} className="space-y-5">
             <p className="text-sm text-ink-2">
               Enter the code sent to <span className="font-semibold text-ink">+91 {digits}</span>{" "}
-              <button type="button" onClick={() => goTo("phone")} className="font-medium text-brand-text hover:underline">Change</button>
+              <button type="button" onClick={backToPhone} className="font-medium text-brand-text hover:underline">Change</button>
             </p>
             <OtpBoxes
               digits={otp}

@@ -1089,6 +1089,7 @@ export default function OrdersMain() {
       duration: 1.2,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
+      allowNestedScroll: true, // menus, lists and dialogs that scroll on their own keep the wheel
     });
 
     function raf(time) {
@@ -1993,13 +1994,20 @@ export default function OrdersMain() {
         Any click clears it, including this one.
       */}
       {audioBlocked && (
-        <button
-          type="button"
-          onClick={() => { }}
-          className="w-full bg-amber-500 px-4 py-2.5 text-left text-sm font-medium text-white"
-        >
-          Sound is blocked by your browser — new orders will not ring. Tap anywhere to enable it.
-        </button>
+        <div role="alert" className="pd-in mx-4 mb-3 mt-3 flex items-center gap-3 rounded-2xl border border-warning/30 bg-warning-soft p-3 shadow-panel lg:mx-0 lg:mt-0">
+          <span className="relative flex size-11 shrink-0 items-center justify-center rounded-xl bg-warning text-white">
+            <VolumeX className="size-5" />
+            <span className="absolute -right-0.5 -top-0.5 size-3 animate-ping rounded-full bg-warning/60" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[14px] font-bold text-ink">Order sound is off</span>
+            <span className="block text-[12.5px] leading-snug text-ink-2">Your browser blocked it, so new orders will not ring. Tap anywhere to turn it on.</span>
+          </span>
+          {/* any click turns the sound on (see above); this one just gives it an obvious place */}
+          <button type="button" onClick={() => { }} className="shrink-0 rounded-xl bg-ink px-4 py-2.5 text-[13px] font-bold text-surface transition hover:opacity-90">
+            Turn on sound
+          </button>
+        </div>
       )}
 
       {/* Top Filter Bar - Sticky below navbar */}

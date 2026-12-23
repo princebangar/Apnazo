@@ -161,14 +161,22 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-5 p-4 pb-28 lg:p-0 lg:pb-8">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-sm text-ink-3">{[greeting(), String(restaurant.ownerName || "").split(" ")[0]].filter(Boolean).join(", ")}</p>
-          <h1 className="mt-0.5 text-2xl font-bold text-ink">{restaurant.restaurantName || restaurant.name}</h1>
-        </div>
-        <div className="flex gap-2">
-          <PdButton variant="secondary" icon={RefreshCw} loading={loading} onClick={load}>Refresh</PdButton>
-          <PdButton icon={Plus} onClick={() => navigate(`${BASE}/inventory`)}>{qc ? "Add product" : "Add item"}</PdButton>
+      <div className="pd-hero-banner relative overflow-hidden rounded-3xl border border-[#ffd9bd] bg-[radial-gradient(120%_160%_at_0%_0%,#ffe2cb_0%,#fff3e9_50%,#fffaf5_100%)] p-5 sm:p-6">
+        <div aria-hidden className="pd-hero-blob pointer-events-none absolute -right-10 -top-16 size-52 rounded-full bg-[#ffd0ad]/45" />
+        <div aria-hidden className="pd-hero-blob pointer-events-none absolute -bottom-20 right-40 size-44 rounded-full bg-[#d8efe4]/70" />
+        <div className="relative flex flex-wrap items-center justify-between gap-4">
+          <div className="flex min-w-0 items-center gap-4">
+            <PdAvatar src={restaurant.profileImage} name={restaurant.restaurantName || restaurant.name} size={56} className="rounded-2xl ring-4 ring-white" />
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-brand-text">{[greeting(), String(restaurant.ownerName || "").split(" ")[0]].filter(Boolean).join(", ")}</p>
+              <h1 className="mt-0.5 truncate text-2xl font-extrabold text-ink">{restaurant.restaurantName || restaurant.name}</h1>
+              <p className="mt-0.5 text-[13px] text-ink-3">{qc ? "Here is how your store is doing today." : "Here is how your kitchen is doing today."}</p>
+            </div>
+          </div>
+          <div className="flex gap-2">
+            <PdButton variant="secondary" icon={RefreshCw} loading={loading} onClick={load}>Refresh</PdButton>
+            <PdButton icon={Plus} onClick={() => navigate(`${BASE}/inventory`)}>{qc ? "Add product" : "Add item"}</PdButton>
+          </div>
         </div>
       </div>
 
@@ -197,13 +205,13 @@ export default function Dashboard() {
             <ResponsiveContainer width="100%" height={250}>
               <AreaChart data={trend} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                 <defs>
-                  <linearGradient id="pd-sales" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#0e7c66" stopOpacity={0.22} /><stop offset="100%" stopColor="#0e7c66" stopOpacity={0} /></linearGradient>
+                  <linearGradient id="pd-sales" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#ef5f12" stopOpacity={0.22} /><stop offset="100%" stopColor="#ef5f12" stopOpacity={0} /></linearGradient>
                 </defs>
                 <CartesianGrid vertical={false} stroke="var(--pd-line)" strokeDasharray="3 3" />
                 <XAxis dataKey="label" {...AXIS} minTickGap={24} />
                 <YAxis {...AXIS} width={52} tickFormatter={compact} />
                 <Tooltip content={<ChartTip money />} />
-                <Area type="monotone" dataKey="sales" name="Sales" stroke="#0e7c66" strokeWidth={2} fill="url(#pd-sales)" />
+                <Area type="monotone" dataKey="sales" name="Sales" stroke="#ef5f12" strokeWidth={2} fill="url(#pd-sales)" />
                 <Area type="monotone" dataKey="earnings" name="You earned" stroke="#d97706" strokeWidth={2} fill="none" />
               </AreaChart>
             </ResponsiveContainer>
@@ -237,7 +245,7 @@ export default function Dashboard() {
                 <XAxis dataKey="label" {...AXIS} minTickGap={12} />
                 <YAxis {...AXIS} width={26} allowDecimals={false} />
                 <Tooltip cursor={{ fill: "var(--pd-surface-3)" }} content={<ChartTip />} />
-                <Bar dataKey="orders" name="Orders" radius={[4, 4, 0, 0]}>{hours.map((h) => <Cell key={h.label} fill={h.orders === busiest ? "#0e7c66" : "#a5d5c8"} />)}</Bar>
+                <Bar dataKey="orders" name="Orders" radius={[4, 4, 0, 0]}>{hours.map((h) => <Cell key={h.label} fill={h.orders === busiest ? "#ef5f12" : "#ffc49c"} />)}</Bar>
               </BarChart>
             </ResponsiveContainer>
           ) : <PdEmpty icon={Clock} title="No orders yet" />}

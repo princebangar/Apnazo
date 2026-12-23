@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&family=JetBrains+Mono:wght@400;500&family=Outfit:wght@400;500;600;700;800;900&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Manrope:wght@600;700;800&family=JetBrains+Mono:wght@400;500&family=Outfit:wght@400;500;600;700;800;900&display=swap"
     rel="stylesheet">
   <title>Apnazo</title>
   <link rel="icon" type="image/png" href="/super-app-logo.png" />
@@ -16,10 +16,26 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=Outfit:wght@300;400;500;600;700;800&display=swap"
     rel="stylesheet">
+  <!-- the brand splash (boot splash below and BrandSplash.jsx share these styles) -->
+  <style id="apz-splash-css">.apz-splash{position:fixed;inset:0;z-index:60;display:grid;place-items:center;overflow:hidden;font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;background:radial-gradient(70% 60% at 50% 40%,#ff9a52 0%,#f26a1b 45%,#d4500c 80%,#b8430a 100%)}.apz-splash::before{content:'';position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.22) 1.2px,transparent 1.5px);background-size:22px 22px;-webkit-mask-image:radial-gradient(55% 55% at 50% 45%,#000,transparent 80%);mask-image:radial-gradient(55% 55% at 50% 45%,#000,transparent 80%)}.apz-splash::after{content:'';position:absolute;width:70vmax;height:70vmax;left:-25vmax;bottom:-35vmax;border-radius:50%;background:radial-gradient(closest-side,rgba(255,214,170,.35),transparent);box-shadow:110vmax -60vmax 0 -10vmax rgba(255,255,255,.08)}.apz-splash__box{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center}.apz-splash__mark{position:relative;display:grid;place-items:center;width:96px;height:96px;border-radius:28px;background:#fff;animation:apz-glow 1.6s ease-out infinite}.apz-splash__mark::before{content:'';position:absolute;inset:-18px;border-radius:50%;padding:3px;background:conic-gradient(from 0deg,rgba(255,255,255,0) 0 45%,rgba(255,255,255,.55) 75%,#fff 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:apz-spin 1s linear infinite}.apz-splash__mark img{width:66px;height:66px;object-fit:contain}.apz-splash__name{margin-top:34px;display:flex;align-items:center;gap:8px;color:#fff;font-size:23px;font-weight:800;letter-spacing:-.02em;text-shadow:0 2px 12px rgba(120,40,0,.35)}.apz-splash__name em{font-style:normal;padding:4px 9px;border-radius:999px;background:#fff;color:#d4500c;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;text-shadow:none}.apz-splash__bar{position:relative;margin-top:16px;width:150px;height:4px;border-radius:99px;background:rgba(255,255,255,.28);overflow:hidden}.apz-splash__bar::after{content:'';position:absolute;top:0;bottom:0;left:0;width:40%;border-radius:inherit;background:#fff;animation:apz-load 1.15s ease-in-out infinite}@keyframes apz-spin{to{transform:rotate(360deg)}}@keyframes apz-glow{0%{box-shadow:0 0 0 0 rgba(255,255,255,.55),0 24px 50px -18px rgba(110,35,0,.6)}100%{box-shadow:0 0 0 20px rgba(255,255,255,0),0 24px 50px -18px rgba(110,35,0,.6)}}@keyframes apz-load{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}@media (prefers-reduced-motion:reduce){.apz-splash__mark,.apz-splash__mark::before,.apz-splash__bar::after{animation:none}}</style>
 </head>
 
 <body>
   <div id="root"></div>
+  <script>
+    // Public site and partner pages: the orange brand splash until React takes over #root (no white or navy flash,
+    // also when a sign-in opens in a new tab). The same markup as BrandSplash.jsx. Every other part of the app starts as before.
+    (function () {
+      var p = location.pathname
+      if (!/^\/($|restaurant-partner|delivery-partner|partner(\/|$)|food\/restaurant(\/|$))/.test(p)) return
+      var partner = /^\/(partner|food\/restaurant)/.test(p)
+      document.getElementById('root').innerHTML =
+        '<div class="apz-splash"><div class="apz-splash__box">' +
+        '<span class="apz-splash__mark"><img src="' + (partner ? '/apnazo-partner-logo.png' : '/landing/apnazo-logo.webp') + '" width="66" height="66" alt=""></span>' +
+        '<span class="apz-splash__name">Apnazo' + (partner ? '<em>Partner</em>' : '') + '</span>' +
+        '<span class="apz-splash__bar"></span></div></div>'
+    })()
+  </script>
   <script type="module" src="/src/index.jsx"></script>
 </body>
 

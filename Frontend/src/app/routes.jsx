@@ -11,11 +11,13 @@ const AuthApp = lazy(() => import('../modules/auth/routes'))
 const HelpSupportPage = lazy(() => import('../modules/auth/pages/HelpSupportPage'))
 const TermsPage = lazy(() => import('../modules/auth/pages/TermsPage'))
 const PrivacyPage = lazy(() => import('../modules/auth/pages/PrivacyPage'))
-const PartnerApp = lazy(() => import('../modules/partner/PartnerApp'))
+const PartnerApp = lazyWithPreload('partner-app', () => import('../modules/partner/PartnerApp'))
 const DeveloperApp = lazy(() => import('../modules/Developer/DeveloperApp'))
 const LandingPage = lazy(() => import('../modules/landing/LandingPage'))
 const PartnerPage = lazy(() => import('../modules/landing/PartnerPage'))
 import ProtectedRoute from '@food/components/ProtectedRoute'
+import BrandSplash from '../shared/components/BrandSplash'
+import { lazyWithPreload } from '../shared/utils/lazyPreload'
 import { useFeatureFlags } from '../config/featureFlags'
 
 const PageLoader = () => (
@@ -58,7 +60,7 @@ const FoodAppWrapper = () => {
     return <Navigate to="/" replace />
   }
   return (
-    <Suspense fallback={<PageLoader />}>
+    <Suspense fallback={inRestaurant ? <BrandSplash partner /> : <PageLoader />}>
       <FoodApp />
     </Suspense>
   )
@@ -167,15 +169,15 @@ const AppRoutes = () => {
     <>
       <Routes>
         {/* Root → public landing page (Food and Daily needs only) */}
-        <Route path="/" element={<Suspense fallback={<div style={{ position: 'fixed', inset: 0, background: '#050916' }} />}><LandingPage /></Suspense>} />
-        <Route path="/restaurant-partner" element={<Suspense fallback={<div style={{ position: 'fixed', inset: 0, background: '#050916' }} />}><PartnerPage kind="restaurant" /></Suspense>} />
-        <Route path="/delivery-partner" element={<Suspense fallback={<div style={{ position: 'fixed', inset: 0, background: '#050916' }} />}><PartnerPage kind="delivery" /></Suspense>} />
+        <Route path="/" element={<Suspense fallback={<BrandSplash />}><LandingPage /></Suspense>} />
+        <Route path="/restaurant-partner" element={<Suspense fallback={<BrandSplash />}><PartnerPage kind="restaurant" /></Suspense>} />
+        <Route path="/delivery-partner" element={<Suspense fallback={<BrandSplash />}><PartnerPage kind="delivery" /></Suspense>} />
 
         {/* Auth Module */}
         <Route path="/login/*" element={<Suspense fallback={<PageLoader />}><AuthApp /></Suspense>} />
 
         {/* Partner sign-in and registration: restaurant, store, medical store */}
-        <Route path="/partner/*" element={<Suspense fallback={<PageLoader />}><PartnerApp /></Suspense>} />
+        <Route path="/partner/*" element={<Suspense fallback={<BrandSplash partner />}><PartnerApp /></Suspense>} />
 
         {/* Developer panel: its own sign-in and session, linked from nowhere else */}
         <Route path="/developer/*" element={<Suspense fallback={<PageLoader />}><DeveloperApp /></Suspense>} />

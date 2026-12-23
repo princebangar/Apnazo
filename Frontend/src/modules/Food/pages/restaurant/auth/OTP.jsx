@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react"
 import { useNavigate } from "react-router-dom"
 import { toast } from "sonner"
-import { AlertCircle, ShieldCheck } from "lucide-react"
+import { AlertCircle, ShieldCheck, ArrowLeft } from "lucide-react"
 import { Button } from "@food/components/ui/button"
 import { restaurantAPI } from "@food/api"
 import {
@@ -14,6 +14,7 @@ import { motion, AnimatePresence } from "framer-motion"
 import { AUTH_CARD } from "../../../../partner/components/PartnerAuthFrame"
 import { AuthButton, OtpBoxes, codeErrorText, emptyCode } from "../../../../partner/components/AuthFields"
 import { formatDisplayPhone } from "../../../../../utils/phone.util"
+import { preloadPages } from "@/shared/utils/lazyPreload"
 
 const readAuthData = () => {
   try { return JSON.parse(sessionStorage.getItem("restaurantAuthData")) } catch { return null }
@@ -45,6 +46,9 @@ export default function RestaurantOTP() {
       navigate("/food/restaurant/login", { replace: true })
     }
   }, [navigate, authData])
+
+  // The panel's first pages load while the code is typed, so the panel opens straight after it.
+  useEffect(() => { preloadPages("panel:OrdersMain", "panel:Dashboard") }, [])
 
   // Counts down after the first code and after every resend.
   useEffect(() => {
@@ -122,6 +126,7 @@ export default function RestaurantOTP() {
 
       if (accessToken && restaurant) {
         setRestaurantAuthData("restaurant", accessToken, restaurant, refreshToken)
+        try { sessionStorage.removeItem("restaurant_panel_approved") } catch { /* no storage */ }
         window.dispatchEvent(new Event("restaurantAuthChanged"))
         sessionStorage.removeItem("restaurantAuthData")
         sessionStorage.removeItem("restaurantLoginPhone")
@@ -141,7 +146,7 @@ export default function RestaurantOTP() {
               navigate("/food/restaurant", { replace: true })
             } catch (err) { navigate("/food/restaurant", { replace: true }) }
           }
-        }, 500)
+        }, 0)
       }
     } catch (err) {
       const message = err?.response?.data?.message || err?.response?.data?.error || err?.message || "Invalid OTP."
@@ -192,10 +197,13 @@ export default function RestaurantOTP() {
         <div className="flex w-full flex-col">
           {!pendingMessage && (
             <div className="mb-6">
+              <button type="button" onClick={() => navigate(authData.isSignUp ? "/food/restaurant/signup" : "/food/restaurant/login", { replace: true })} className="mb-4 inline-flex items-center gap-1.5 text-[13px] font-medium text-ink-3 hover:text-ink">
+                <ArrowLeft className="size-4" /> Change number
+              </button>
               <h1 className="text-[28px] font-bold leading-tight text-ink">Enter the code</h1>
               <p className="mt-1.5 text-[15px] text-ink-2">
                 Sent to <span className="font-semibold text-ink">{contactInfo}</span>{" "}
-                <button type="button" onClick={() => navigate(authData.isSignUp ? "/food/restaurant/signup" : "/food/restaurant/login")} className="font-medium text-brand-text hover:underline">Change</button>
+                <button type="button" onClick={() => navigate(authData.isSignUp ? "/food/restaurant/signup" : "/food/restaurant/login", { replace: true })} className="font-medium text-brand-text hover:underline">Change</button>
               </p>
             </div>
           )}

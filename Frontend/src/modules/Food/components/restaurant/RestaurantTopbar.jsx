@@ -1,10 +1,11 @@
 import { useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { toast } from "sonner"
-import { Bell, Check, ChevronDown, CircleHelp, Compass, LogOut, Pause, Play, UserRound, Zap } from "lucide-react"
+import { Bell, Check, ChevronDown, CircleHelp, Compass, LogOut, Moon, Pause, Play, Sun, UserRound, Zap } from "lucide-react"
 import { restaurantAPI } from "@food/api"
 import { clearModuleAuth, setAuthData } from "@food/utils/auth"
 import { cx, isQcStore, PdAvatar, PdBadge, PdMenu, timeAgo } from "./ui/PartnerUi"
+import { readPanelDark, togglePanelDark } from "./ui/panelTheme"
 
 const BASE = "/food/restaurant"
 const ROW = "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] text-ink-2 hover:bg-surface-3 hover:text-ink"
@@ -54,7 +55,7 @@ function OutletSwitcher({ restaurant, outlets }) {
       </button>
     )}>
       <p className="border-b border-line px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-ink-3">Switch outlet</p>
-      <div className="max-h-72 overflow-y-auto p-1.5">
+      <div data-lenis-prevent className="max-h-72 overflow-y-auto overscroll-contain p-1.5">
         {outlets.map((o) => (
           <button key={o.id} type="button" disabled={Boolean(busy) || (!o.current && !o.canSwitch)} onClick={() => switchTo(o)} className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left hover:bg-surface-3 disabled:opacity-50">
             <PdAvatar src={o.profileImage || o.image} name={o.name} size={30} className="rounded-md" />
@@ -132,7 +133,7 @@ function Notifications({ items, unread, onOpen }) {
       </button>
     )}>
       <p className="border-b border-line px-4 py-3 text-sm font-semibold text-ink">Notifications</p>
-      <div className="max-h-96 overflow-y-auto">
+      <div data-lenis-prevent className="max-h-96 overflow-y-auto overscroll-contain">
         {items.length ? items.map((n) => (
           <button key={n.id} type="button" data-close onClick={() => navigate(`${BASE}/notifications`)} className="flex w-full gap-3 border-b border-line px-4 py-3 text-left last:border-0 hover:bg-surface-2">
             <span className={cx("mt-1.5 size-2 shrink-0 rounded-full", n.read ? "bg-transparent" : "bg-brand")} />
@@ -184,15 +185,33 @@ function ProfileMenu({ restaurant }) {
   )
 }
 
-/** The bar over every page of the panel (desktop): outlet, online status, notifications, account. */
+/** Sun / moon: shows the mode you switch to. */
+function ThemeToggle() {
+  const [dark, setDark] = useState(readPanelDark)
+  const flip = (e) => {
+    const r = e.currentTarget.getBoundingClientRect()
+    setDark(togglePanelDark(r.left + r.width / 2, r.top + r.height / 2))
+  }
+  return (
+    <button type="button" onClick={flip} aria-label={dark ? "Switch to light mode" : "Switch to dark mode"} title={dark ? "Light mode" : "Dark mode"}
+      className="relative flex size-10 items-center justify-center overflow-hidden rounded-xl text-ink-2 hover:bg-surface-3 hover:text-ink">
+      <Sun className={cx("absolute size-[19px] transition-all duration-500", dark ? "rotate-0 scale-100 opacity-100" : "rotate-90 scale-0 opacity-0")} />
+      <Moon className={cx("absolute size-[19px] transition-all duration-500", dark ? "-rotate-90 scale-0 opacity-0" : "rotate-0 scale-100 opacity-100")} />
+    </button>
+  )
+}
+
+/** The bar over every page of the panel (desktop): outlet, online status, theme, notifications, account. */
 export default function RestaurantTopbar({ restaurant, outlets, inbox, onRestaurantChanged }) {
   return (
-    <header className="pd-font sticky top-0 z-[45] hidden h-16 items-center justify-between gap-4 border-b border-line bg-surface/90 px-6 backdrop-blur lg:flex">
+    <header className="pd-font sticky top-0 z-[45] hidden h-[68px] items-center justify-between gap-4 border-b border-line bg-surface/90 px-6 backdrop-blur lg:flex">
       <div className="flex min-w-0 items-center gap-3">
         <OutletSwitcher restaurant={restaurant} outlets={outlets} />
         <StatusControl restaurant={restaurant} onChanged={onRestaurantChanged} />
       </div>
       <div className="flex shrink-0 items-center gap-1">
+        <span className="mr-2 hidden text-[12.5px] font-medium text-ink-3 xl:block">{new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}</span>
+        <ThemeToggle />
         <Notifications items={inbox.items} unread={inbox.unreadCount} onOpen={inbox.refresh} />
         <div className="mx-2 h-6 w-px bg-line" />
         <ProfileMenu restaurant={restaurant} />

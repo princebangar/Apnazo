@@ -75,11 +75,11 @@ export const partnerSession = {
 export const PARTNER_TYPES = {
   restaurant: {
     label: "Restaurant",
-    blurb: "Cloud kitchens, cafés and restaurants delivering food.",
+    blurb: "Restaurants delivering food.",
   },
   store: {
     label: "Store",
-    blurb: "Grocery, kirana, supermarket and daily essentials.",
+    blurb: "Grocery stores and supermarkets on Quick.",
   },
   medical: {
     label: "Medical store",
@@ -98,6 +98,8 @@ export const openSellerDashboard = (session, navigate) => {
   setAuthData("restaurant", session.accessToken, session.user || null, session.refreshToken || null)
   try {
     localStorage.setItem(RESTAURANT_VERTICAL_KEY, "qc")
+    // approved by this sign-in: the panel opens at once, its own status check runs in the background
+    sessionStorage.setItem("restaurant_panel_approved", "1")
   } catch {
     // Without storage there is no session to keep either.
   }
