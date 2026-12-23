@@ -1,5 +1,7 @@
 import { Routes, Route, Navigate, useLocation, useNavigate } from "react-router-dom"
 import { useEffect, Suspense, lazy } from "react"
+import BrandSplash from "@/shared/components/BrandSplash"
+import { lazyWithPreload } from "@/shared/utils/lazyPreload"
 import ProtectedRoute from "@food/components/ProtectedRoute"
 import AuthRedirect from "@food/components/AuthRedirect"
 import Loader from "@food/components/Loader"
@@ -13,7 +15,7 @@ import { useRestaurantNotifications } from "@food/hooks/useRestaurantNotificatio
 const UserRouter = lazy(() => import("@food/components/user/UserRouter"))
 
 // Restaurant Module
-const RestaurantRouter = lazy(() => import("@food/components/restaurant/RestaurantRouter"))
+const RestaurantRouter = lazyWithPreload("restaurant-router", () => import("@food/components/restaurant/RestaurantRouter"))
 
 // Admin Module
 const AdminRouter = lazy(() => import("@food/components/admin/AdminRouter"))
@@ -103,7 +105,9 @@ export default function App() {
           <Route
             path="restaurant/*"
             element={
-              <RestaurantRouter />
+              <Suspense fallback={<BrandSplash partner />}>
+                <RestaurantRouter />
+              </Suspense>
             }
           />
 

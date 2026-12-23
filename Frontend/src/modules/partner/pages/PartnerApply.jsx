@@ -475,7 +475,7 @@ export default function PartnerApply() {
               <UploadField label="FSSAI licence" required={isRequired("fssaiImage")} value={form.fssaiImage} onChange={set("fssaiImage")} token={token} />
             )}
             <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={form.gstRegistered} onChange={(e) => set("gstRegistered")(e.target.checked)} className="h-4 w-4 accent-emerald-600" />
+              <input type="checkbox" checked={form.gstRegistered} onChange={(e) => set("gstRegistered")(e.target.checked)} className="h-4 w-4 accent-[#ef5f12]" />
               My business is GST registered
             </label>
             {form.gstRegistered && (

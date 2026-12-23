@@ -66,12 +66,14 @@ export default function PartnerStatus() {
             >
               Sign in to your dashboard
             </Link>
-            <a
-              href={PARTNER_APP_URL}
-              className="inline-flex h-12 items-center gap-2 rounded-xl border border-line-strong px-5 font-semibold text-ink"
+            {/* the Partner app is not on Google Play yet */}
+            <span
+              aria-disabled="true"
+              title={`Coming soon on Google Play (${PARTNER_APP_URL})`}
+              className="inline-flex h-12 cursor-not-allowed items-center gap-2 rounded-xl border border-dashed border-line-strong px-5 font-semibold text-ink-3"
             >
-              <Smartphone className="h-5 w-5" /> Get the Partner app
-            </a>
+              <Smartphone className="h-5 w-5" /> Partner app coming soon
+            </span>
           </div>
         </section>
       )}

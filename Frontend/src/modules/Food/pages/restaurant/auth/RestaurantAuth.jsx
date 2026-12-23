@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import PartnerAuthFrame from "../../../../partner/components/PartnerAuthFrame"
-import frameArt from "@food/assets/partner/login_restaurant.webp"
+import frameArt from "@food/assets/partner/login_restaurant_v2.webp"
 import Login from "./Login"
 import OTP from "./OTP"
 import Signup from "./Signup"
@@ -37,6 +37,7 @@ export default function RestaurantAuth({ page }) {
 
   return (
     <PartnerAuthFrame
+      kind="restaurant"
       image={frameArt}
       title={isSignup ? "Bring your restaurant online" : "Run your kitchen from one screen"}
       subtitle={isSignup

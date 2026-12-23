@@ -1,21 +1,23 @@
 // Copy and data for the public site (home, restaurant partner, delivery partner).
-// Kept out of the lazily loaded WebGL modules so importing it never pulls Three.js into the main bundle.
 // Every claim here is a feature that exists in the apps today. No numbers, no cities, by request.
 
 // Android listings, from the applicationId in each app's android/app/build.gradle
+// The apps are not on Google Play yet: every store button shows "Coming soon" and links nowhere.
+// Set to true on launch day and the buttons turn back into links to the URLs below.
+export const APP_LIVE = false
 export const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.apnazo.user'
 export const RIDER_PLAY_URL = 'https://play.google.com/store/apps/details?id=com.apnazo.rider'
 export const PARTNER_PLAY_URL = 'https://play.google.com/store/apps/details?id=com.apnazo.partner'
 
-export const INTRO_KEY = 'aodo_intro_seen'
+export const INTRO_KEY = 'apnazo_intro_v2'
 
 export const FONT_HREF =
-  'https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600&family=Figtree:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap'
+  'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap'
 
-export const HERO_SHAPES = [
-  { key: 'brand', label: 'Apnazo' },
-  { key: 'food', label: 'Food' },
-  { key: 'daily', label: 'Quick' },
+// The services on the home page. Add a module here (live: true once it is on) and it gets its own card.
+export const MODULES = [
+  { key: 'food', live: true, title: 'Food delivery', body: 'Hot meals from the best restaurants near you.', img: '/landing/photos/mod-food.webp', tone: 'night' },
+  { key: 'quick', live: true, title: 'Quick', body: 'Fruit, vegetables, dairy and home basics in minutes.', img: '/landing/photos/mod-quick.webp', tone: 'day' },
 ]
 
 export const STATEMENT =
@@ -48,19 +50,18 @@ export const TRACK_STEPS = [
   ['Delivered', 'Enjoy your meal'],
 ]
 
-// Cards on the cylinder, cropped from the app's own banner art
+// The moving strip under the hero: real photos (Pexels, free licence) in public/landing/photos
 export const ITEMS = [
   { id: 'biryani', name: 'Chicken biryani', world: 'Food' },
   { id: 'milk', name: 'Milk and dairy', world: 'Quick' },
-  { id: 'paneer', name: 'Paneer curry', world: 'Food' },
-  { id: 'tomatoes', name: 'Fresh vegetables', world: 'Quick' },
+  { id: 'paneer', name: 'Paneer butter masala', world: 'Food' },
+  { id: 'tomatoes', name: 'Fresh tomatoes', world: 'Quick' },
   { id: 'dal', name: 'Dal tadka', world: 'Food' },
-  { id: 'apple', name: 'Fruit', world: 'Quick' },
+  { id: 'fruit', name: 'Fresh fruit', world: 'Quick' },
   { id: 'naan', name: 'Butter naan', world: 'Food' },
   { id: 'eggs', name: 'Eggs', world: 'Quick' },
-  { id: 'raita', name: 'Raita', world: 'Food' },
-  { id: 'greens', name: 'Greens and herbs', world: 'Quick' },
-].map((it) => ({ ...it, src: `/landing/items/${it.id}.webp` }))
+  { id: 'veggies', name: 'Vegetables', world: 'Quick' },
+].map((it) => ({ ...it, src: `/landing/photos/item-${it.id}.webp` }))
 
 // The small things, each one pinned to a line of the receipt beside it
 export const THINGS = [
@@ -79,7 +80,7 @@ export const STOPS = [
 ]
 
 export const HOME_FAQ = [
-  ['What can I order on Apnazo?', 'Meals from restaurants, cafés and cloud kitchens near you, and everyday essentials on Quick, like fruit, vegetables, dairy, bread, eggs, snacks and household essentials from stores nearby.'],
+  ['What can I order on Apnazo?', 'Meals from restaurants near you, and everyday essentials on Quick, like fruit, vegetables, dairy, bread, eggs, snacks and household essentials from stores nearby.'],
   ['How do I pay?', 'Pay online at checkout, or choose cash on delivery and pay the rider when your order arrives. You can also apply a coupon before you pay.'],
   ['Can I see where my order is?', 'Yes. Once your order is accepted you can follow it in the app, and when it is picked up you can watch your rider on the map until they reach your door.'],
   ['Where do I get the app?', 'Apnazo is on Google Play for Android phones. Install it, sign in with your phone number and set your delivery address.'],
@@ -97,8 +98,8 @@ export const PARTNER_PAGES = {
     primary: { label: 'Register your business', to: '/partner' },
     secondary: { label: 'Get the partner app', href: PARTNER_PLAY_URL },
     audience: [
-      ['Restaurants, cafés and cloud kitchens', 'Delivering cooked food, from a single outlet to several.'],
-      ['Grocery, kirana and supermarkets', 'Selling fruit, vegetables, dairy and daily essentials.'],
+      ['Restaurants', 'Delivering cooked food, from a single outlet to several.'],
+      ['Grocery & Supermarkets', 'Quick commerce: fruit, vegetables, dairy and daily essentials, delivered in minutes.'],
     ],
     stepsTitle: 'From sign-up to your first order',
     steps: [
@@ -117,7 +118,7 @@ export const PARTNER_PAGES = {
       ['wallet', 'Earnings and reports', 'Track earnings, download reports and withdraw to your bank account.'],
     ],
     faq: [
-      ['Who can partner with Apnazo?', 'Restaurants, cafés and cloud kitchens that deliver food, and grocery, kirana and supermarket stores that sell daily essentials.'],
+      ['Who can partner with Apnazo?', 'Restaurants that deliver food, and grocery stores and supermarkets that sell daily essentials on Quick.'],
       ['What documents do I need?', 'Keep your FSSAI licence, GST details, PAN and bank account details handy. The form tells you exactly what to upload.'],
       ['How long does approval take?', 'Once you submit, our team reviews your application. You can check its status any time from the partner page.'],
       ['How do I manage orders?', 'Use the partner panel on the web or the Apnazo partner app to accept orders, update your menu and track earnings.'],
@@ -162,14 +163,3 @@ export const PARTNER_PAGES = {
 
 export const reducedMotion = () =>
   typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-
-export const isSmall = () => typeof window !== 'undefined' && window.matchMedia?.('(max-width: 860px)').matches
-
-export const hasWebGL = () => {
-  try {
-    const c = document.createElement('canvas')
-    return !!(c.getContext('webgl2') || c.getContext('webgl'))
-  } catch {
-    return false
-  }
-}
