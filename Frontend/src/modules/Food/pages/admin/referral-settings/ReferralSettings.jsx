@@ -6,18 +6,26 @@ import { toast } from "sonner"
 
 const debugError = (...args) => {}
 
+const NUMBER_KEYS = [
+  "referralRewardUser", "referralRewardFriend", "referralRewardDelivery", "referralLimitUser",
+  "referralLimitDelivery", "referralRewardRestaurant", "referralLimitRestaurant",
+]
+/** Server values -> form state. The rider rule defaults to the old behaviour (paid when the admin approves). */
+const toForm = (s = {}) => ({
+  ...Object.fromEntries(NUMBER_KEYS.map((k) => [k, s[k] ?? ""])),
+  referralDeliveryRewardOn: s.referralDeliveryRewardOn === "delivery" ? "delivery" : "approval",
+  referralDeliveriesRequired: String(s.referralDeliveriesRequired ?? 1),
+})
+
+const RIDER_RULES = [
+  { value: "approval", title: "On registration", hint: "Paid when you approve the new rider" },
+  { value: "delivery", title: "On first order", hint: "Paid when the new rider completes deliveries" },
+]
+
 export default function ReferralSettings() {
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
-  const [settings, setSettings] = useState({
-    referralRewardUser: "",
-    referralRewardFriend: "",
-    referralRewardDelivery: "",
-    referralLimitUser: "",
-    referralLimitDelivery: "",
-    referralRewardRestaurant: "",
-    referralLimitRestaurant: "",
-  })
+  const [settings, setSettings] = useState(toForm())
 
   const fetchSettings = async () => {
     try {
@@ -25,25 +33,9 @@ export default function ReferralSettings() {
       const res = await adminAPI.getReferralSettings()
       const s = res?.data?.data?.referralSettings
       if (res?.data?.success && s) {
-        setSettings({
-          referralRewardUser: s.referralRewardUser ?? "",
-          referralRewardFriend: s.referralRewardFriend ?? "",
-          referralRewardDelivery: s.referralRewardDelivery ?? "",
-          referralLimitUser: s.referralLimitUser ?? "",
-          referralLimitDelivery: s.referralLimitDelivery ?? "",
-          referralRewardRestaurant: s.referralRewardRestaurant ?? "",
-          referralLimitRestaurant: s.referralLimitRestaurant ?? "",
-        })
+        setSettings(toForm(s))
       } else {
-        setSettings({
-          referralRewardUser: "",
-          referralRewardFriend: "",
-          referralRewardDelivery: "",
-          referralLimitUser: "",
-          referralLimitDelivery: "",
-          referralRewardRestaurant: "",
-          referralLimitRestaurant: "",
-        })
+        setSettings(toForm())
       }
     } catch (e) {
       debugError("Error fetching referral settings:", e)
@@ -68,6 +60,8 @@ export default function ReferralSettings() {
         referralLimitDelivery: settings.referralLimitDelivery === "" ? 0 : Number(settings.referralLimitDelivery),
         referralRewardRestaurant: settings.referralRewardRestaurant === "" ? 0 : Number(settings.referralRewardRestaurant),
         referralLimitRestaurant: settings.referralLimitRestaurant === "" ? 0 : Number(settings.referralLimitRestaurant),
+        referralDeliveryRewardOn: settings.referralDeliveryRewardOn,
+        referralDeliveriesRequired: Math.min(100, Math.max(1, Math.floor(Number(settings.referralDeliveriesRequired) || 1))),
         isActive: true,
       }
       const res = await adminAPI.createOrUpdateReferralSettings(body)
@@ -75,15 +69,7 @@ export default function ReferralSettings() {
         toast.success("Referral settings saved successfully")
         const saved = res?.data?.data?.referralSettings
         if (saved) {
-          setSettings({
-            referralRewardUser: saved.referralRewardUser ?? "",
-            referralRewardFriend: saved.referralRewardFriend ?? "",
-            referralRewardDelivery: saved.referralRewardDelivery ?? "",
-            referralLimitUser: saved.referralLimitUser ?? "",
-            referralLimitDelivery: saved.referralLimitDelivery ?? "",
-            referralRewardRestaurant: saved.referralRewardRestaurant ?? "",
-            referralLimitRestaurant: saved.referralLimitRestaurant ?? "",
-          })
+          setSettings(toForm(saved))
         }
       } else {
         toast.error(res?.data?.message || "Failed to save referral settings")
@@ -197,6 +183,42 @@ export default function ReferralSettings() {
                   className="w-full border border-slate-200 rounded-lg px-3 py-2"
                   placeholder="e.g. 5"
                 />
+                <span className="block text-sm text-slate-600 mb-1 mt-3" id="rider-reward-on">When is the referrer paid?</span>
+                <div role="radiogroup" aria-labelledby="rider-reward-on" className="grid grid-cols-2 gap-2">
+                  {RIDER_RULES.map((r) => {
+                    const on = settings.referralDeliveryRewardOn === r.value
+                    return (
+                      <button
+                        key={r.value}
+                        type="button"
+                        role="radio"
+                        aria-checked={on}
+                        onClick={() => setSettings((prev) => ({ ...prev, referralDeliveryRewardOn: r.value }))}
+                        className={`text-left rounded-lg border px-3 py-2 transition-colors ${on ? "border-accent-orange bg-orange-50 ring-1 ring-accent-orange" : "border-slate-200 hover:border-slate-300"}`}
+                      >
+                        <span className="block text-sm font-semibold text-slate-900">{r.title}</span>
+                        <span className="block text-xs text-slate-500 mt-0.5">{r.hint}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+                {settings.referralDeliveryRewardOn === "delivery" && (
+                  <>
+                    <label className="block text-sm text-slate-600 mb-1 mt-3">Deliveries the new rider must complete</label>
+                    <input
+                      value={settings.referralDeliveriesRequired}
+                      onChange={(e) => setSettings((prev) => ({ ...prev, referralDeliveriesRequired: String(e.target.value ?? "").replace(/\D/g, "").slice(0, 3) }))}
+                      inputMode="numeric"
+                      className="w-full border border-slate-200 rounded-lg px-3 py-2"
+                      placeholder="1 = first delivery"
+                    />
+                  </>
+                )}
+                <p className="text-xs text-slate-500 mt-2">
+                  {settings.referralDeliveryRewardOn === "delivery"
+                    ? `The referrer is paid after the new rider's ${Number(settings.referralDeliveriesRequired) > 1 ? `${settings.referralDeliveriesRequired} completed deliveries` : "first completed delivery"}. Riders already approved and still waiting are paid under the rule in force at that time.`
+                    : "The referrer is paid as soon as you approve the new rider's application."}
+                </p>
               </div>
 
               <div className="border border-slate-200 rounded-xl p-4">

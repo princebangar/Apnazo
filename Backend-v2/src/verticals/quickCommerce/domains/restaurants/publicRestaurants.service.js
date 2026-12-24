@@ -181,7 +181,7 @@ export const createPublicRestaurants = ({ now = () => new Date() } = {}) => {
     const deals = async () => {
         const at = now();
         const rows = await QCOffer.find({
-            status: 'active', showInCart: { $ne: false },
+            status: 'active', showInCart: { $ne: false }, occasion: { $nin: ['birthday', 'anniversary'] }, // occasion coupons are personal
             $and: [{ $or: [{ startDate: null }, { startDate: { $exists: false } }, { startDate: { $lte: at } }] }, { $or: [{ endDate: null }, { endDate: { $exists: false } }, { endDate: { $gte: at } }] }],
         }).select('couponCode discountType discountValue customerScope restaurantScope restaurantId minOrderValue maxDiscount endDate showInCart').lean();
         return { allOffers: rows.map((o) => ({ ...o, id: String(o._id) })) };

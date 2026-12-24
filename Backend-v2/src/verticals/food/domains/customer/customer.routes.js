@@ -14,6 +14,8 @@ import { firebaseWebConfig } from '../../../../core/settings/firebaseWebConfig.j
 import { PlatformProfile } from '../../../../core/settings/platformProfile.model.js';
 import { getFeatureFlags } from '../../../../core/settings/featureFlags.js';
 import { ttlMemo } from '../../../../platform/cache/ttlMemo.js';
+import { Customer } from '../../../../core/customers/customer.model.js';
+import { occasionOffersFor } from '../../../../core/promotions/occasions.js';
 
 const str = (v, max = 300) => (typeof v === 'string' ? v.slice(0, max) : '');
 const roleOfRefresh = (token) => { try { return String(verifyRefreshToken(String(token || '')).role).toUpperCase(); } catch { return null; } };
@@ -70,6 +72,12 @@ export const createCustomerAccountRouter = ({ limiters = {}, profile, wallet, ex
         (await FoodDeliveryInstruction.find({ isActive: true }).sort({ sortOrder: 1, createdAt: 1 }).limit(100).lean()).map(instructionView))));
     router.get('/profile', asyncHandler(async (req, res) => sendResponse(res, 200, 'Profile fetched', await profile.get(me(req)))));
     router.patch('/profile', asyncHandler(async (req, res) => sendResponse(res, 200, 'Profile updated', await profile.update(me(req), req.body))));
+    // Birthday / anniversary coupons from EVERY module that this customer may use right now, and whether today is their day
+    // (one account, one set of dates: the app shows these on the Coupons screen of the matching module).
+    router.get('/occasion-offers', asyncHandler(async (req, res) => {
+        const c = await Customer.findOne({ _id: me(req), deletedAt: null }).select('dateOfBirth anniversary').lean();
+        return sendResponse(res, 200, 'Occasion offers fetched', await occasionOffersFor(c, new Date()));
+    }));
     router.delete('/profile', sensitive, asyncHandler(async (req, res) => sendResponse(res, 200, 'Account deleted', await profile.remove(me(req)))));
     router.post('/profile/profile-image', sensitive, multipartBody({ maxFiles: 1, maxFields: 5, maxBytes: 6 * 1024 * 1024, maxFileBytes: 5 * 1024 * 1024 }), asyncHandler(async (req, res) =>
         sendResponse(res, 200, 'Profile image updated', await profile.setImage(me(req), req.files.find((f) => f.field === 'file') || req.files[0]))));

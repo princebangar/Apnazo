@@ -25,6 +25,10 @@ const settingsSchema = new mongoose.Schema(
         referralLimitDelivery: { type: Number, min: 0, default: 0 },
         referralRewardRestaurant: { type: Number, min: 0, default: 0 },
         referralLimitRestaurant: { type: Number, min: 0, default: 0 },
+        // When a rider's referrer is paid: 'approval' (the admin approves the new rider, the old rule) or 'delivery' (the new
+        // rider has finished referralDeliveriesRequired deliveries). The admin picks one on the Referral Settings page.
+        referralDeliveryRewardOn: { type: String, enum: ['approval', 'delivery'], default: 'approval' },
+        referralDeliveriesRequired: { type: Number, min: 1, max: 100, default: 1 },
         isActive: { type: Boolean, default: true, index: true },
     },
     { collection: 'food_referral_settings', timestamps: true },
@@ -52,16 +56,22 @@ export const FoodReferralLog = mongoose.models.FoodReferralLog || mongoose.model
 
 export const SETTINGS_FIELDS = ['referralRewardUser', 'referralRewardFriend', 'referralRewardDelivery', 'referralLimitUser', 'referralLimitDelivery', 'referralRewardRestaurant', 'referralLimitRestaurant'];
 const num = (v) => { const n = Number(v); return Number.isFinite(n) && n >= 0 ? n : 0; };
+export const DELIVERY_REWARD_ON = Object.freeze(['approval', 'delivery']);
+const rewardOnOf = (v) => (v === 'delivery' ? 'delivery' : 'approval');
+const deliveriesOf = (v) => Math.min(100, Math.max(1, Math.floor(Number(v) || 1)));
+const riderTrigger = (doc) => ({ referralDeliveryRewardOn: rewardOnOf(doc?.referralDeliveryRewardOn), referralDeliveriesRequired: deliveriesOf(doc?.referralDeliveriesRequired) });
 
 /** This service's own row (what the Food admin panel edits), every field a number. */
 export const readFoodReferralSettings = async () => {
     const doc = await FoodReferralSettings.findOne({ isActive: true }).sort({ createdAt: -1 }).lean();
-    return Object.fromEntries(SETTINGS_FIELDS.map((k) => [k, num(doc?.[k])]));
+    return { ...Object.fromEntries(SETTINGS_FIELDS.map((k) => [k, num(doc?.[k])])), ...riderTrigger(doc) };
 };
 
 /** Save the Food panel's values on the one active row (created on first save). */
 export const writeFoodReferralSettings = async (patch) => {
     const set = Object.fromEntries(SETTINGS_FIELDS.filter((k) => patch[k] !== undefined).map((k) => [k, num(patch[k])]));
+    if (patch.referralDeliveryRewardOn !== undefined) set.referralDeliveryRewardOn = rewardOnOf(patch.referralDeliveryRewardOn);
+    if (patch.referralDeliveriesRequired !== undefined) set.referralDeliveriesRequired = deliveriesOf(patch.referralDeliveriesRequired);
     const cur = await FoodReferralSettings.findOne({ isActive: true }).sort({ createdAt: -1 }).select('_id').lean();
     if (cur) await FoodReferralSettings.updateOne({ _id: cur._id }, { $set: set });
     else await FoodReferralSettings.create({ ...set, isActive: true });
@@ -87,6 +97,9 @@ export const referralSettings = async () => {
         // restaurant-to-restaurant: only the Food panel sets these (there is no Master key for them)
         referralRewardRestaurant: own.referralRewardRestaurant,
         referralLimitRestaurant: own.referralLimitRestaurant,
+        // when a rider referral pays: only the admin panel sets these
+        referralDeliveryRewardOn: own.referralDeliveryRewardOn,
+        referralDeliveriesRequired: own.referralDeliveriesRequired,
     };
 };
 

@@ -1,7 +1,6 @@
 import { Suspense, lazy } from "react"
 import { Routes, Route } from "react-router-dom"
 import ProtectedRoute from "@food/components/ProtectedRoute"
-import Loader from "@food/components/Loader"
 import BrandSplash from "@/shared/components/BrandSplash"
 import { lazyWithPreload } from "@/shared/utils/lazyPreload"
 import RestaurantLayout from "@food/components/restaurant/RestaurantLayout"
@@ -68,7 +67,7 @@ export const PANEL_PAGES = ["OrdersMain", "Dashboard", "RestaurantNotifications"
 
 export default function RestaurantRouter() {
   return (
-    <Suspense fallback={<Loader />}>
+    <Suspense fallback={<BrandSplash partner />}>
       <Routes>
         {/* Auth Routes */}
         <Route path="welcome" element={<Welcome />} />

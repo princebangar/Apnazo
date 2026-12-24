@@ -7,6 +7,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { fetchReferral } from '../../api/rider';
 import { rupees } from '../../utils/format';
+import { paidWhen } from '../../utils/referral';
 import AppText from '../../components/AppText';
 import Button from '../../components/Button';
 import Screen from '../../components/Screen';
@@ -69,12 +70,12 @@ function ReferralSkeleton() {
   );
 }
 
-/** GET /delivery/referrals/stats per business -> stats { rewardAmount, totalReferrals, referralCode, referralCount, totalReferralEarnings }. */
+/** GET /delivery/referrals/stats per business -> stats { rewardAmount, totalReferrals, referralCode, referralCount, totalReferralEarnings, rewardOn, deliveriesRequired, pendingReferrals }. */
 export default function ReferralScreen({ navigation }) {
   const { colors, headerGradient } = useTheme();
   const { toast } = useToast();
   const { verticals, profiles } = useAuth();
-  const [rows, setRows] = useState([]); // [{ v, code, reward, total, rewarded, earnings }]
+  const [rows, setRows] = useState([]); // [{ v, code, reward, total, rewarded, earnings, on, deliveries, pending }]
   const [state, setState] = useState('loading');
   const [error, setError] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -90,6 +91,7 @@ export default function ReferralScreen({ navigation }) {
       return {
         v: r.v, code: s.referralCode || profiles[r.v]?.referralCode || '', reward: Number(s.rewardAmount) || 0,
         total: Number(s.totalReferrals) || 0, rewarded: Number(s.referralCount) || 0, earnings: Number(s.totalReferralEarnings) || 0,
+        on: s.rewardOn === 'delivery' ? 'delivery' : 'approval', deliveries: Number(s.deliveriesRequired) || 1, pending: Number(s.pendingReferrals) || 0,
       };
     }));
     setState('ready');
@@ -111,6 +113,8 @@ export default function ReferralScreen({ navigation }) {
   const totalRef = rows.reduce((n, r) => n + r.rewarded, 0);
   const totalJoined = rows.reduce((n, r) => n + r.total, 0);
   const code = (rows.find(r => r.code) || {}).code || '';
+  const totalPending = rows.reduce((n, r) => n + r.pending, 0);
+  const when = paidWhen(rows);
 
   return (
     <Screen title="Refer & Earn" onBack={() => navigation.goBack()} refreshing={refreshing} onRefresh={onRefresh}>
@@ -128,7 +132,7 @@ export default function ReferralScreen({ navigation }) {
             </View>
             <AppText variant="h1" color="#FFFFFF">{top ? `Earn ${rupees(top.reward)} per rider` : 'Invite riders, earn rewards'}</AppText>
             <AppText variant="small" color="rgba(255,255,255,0.85)" style={{ marginTop: space.xs }}>
-              Share your code. When your friend joins and is approved, {top ? `${rupees(top.reward)} goes` : 'your reward goes'} straight to your wallet.
+              Share your code. {top ? `${rupees(top.reward)} goes` : 'Your reward goes'} straight to your wallet {when}.
             </AppText>
           </LinearGradient>
 
@@ -149,6 +153,11 @@ export default function ReferralScreen({ navigation }) {
                 <AppText variant="caption" color="textSecondary">{totalJoined} joined</AppText>
               </View>
             </View>
+            {totalPending > 0 ? (
+              <AppText variant="small" color="textSecondary" style={{ marginTop: space.sm }}>
+                {totalPending === 1 ? '1 friend is approved and' : `${totalPending} friends are approved and`} still finishing deliveries. You are paid {when}.
+              </AppText>
+            ) : null}
             {code ? (
               <>
                 <View style={{ alignItems: 'center', paddingVertical: space.xl, marginVertical: space.md, borderRadius: radius.lg, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.primary, backgroundColor: colors.primaryLight }}>
@@ -166,7 +175,7 @@ export default function ReferralScreen({ navigation }) {
             <AppText variant="bodyStrong" style={{ marginBottom: space.md }}>How it works</AppText>
             <Step n={1} icon={Share2} title="Share your code" text="Send it to a friend who wants to deliver with Apnazo." />
             <Step n={2} icon={UserPlus} title="They sign up" text="Your friend enters your code when registering as a delivery partner." />
-            <Step n={3} icon={Wallet} title="You get paid" text="Once our team approves them, the reward is added to your wallet." last />
+            <Step n={3} icon={Wallet} title="You get paid" text={`The reward is added to your wallet ${when}.`} last />
           </View>
         </>
       )}

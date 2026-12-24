@@ -8,7 +8,7 @@ import Loader from "@food/components/Loader"
 import NewOrderNotification from "@food/components/restaurant/NewOrderNotification"
 import PushSoundEnableButton from "@food/components/PushSoundEnableButton"
 import { registerWebPushForCurrentModule } from "@food/utils/firebaseMessaging"
-import { isModuleAuthenticated } from "@food/utils/auth"
+import { hasModuleSession } from "@food/utils/auth"
 import { useRestaurantNotifications } from "@food/hooks/useRestaurantNotifications"
 
 // Lazy Loading Components
@@ -72,7 +72,7 @@ function RestaurantGlobalNotificationListener() {
     isRestaurantRoute &&
     !isRestaurantAuthRoute &&
     !isOrderManagedRoute &&
-    isModuleAuthenticated("restaurant")
+    hasModuleSession("restaurant")
 
   if (!shouldListen) {
     return null

@@ -1,6 +1,8 @@
 import express from 'express';
 import { sendResponse } from '../../platform/http/response.js';
 import { defineModule } from '../../platform/modules/defineModule.js';
+import { registerOccasionSource } from '../../core/promotions/occasions.js';
+import { quickCommerceOccasionSource } from './domains/offers/occasionSource.js';
 import { requireRoles, requireVerticalRider, ROLES } from '../../core/auth/guards.js';
 import { createAddressRouter } from '../../core/customers/address.routes.js';
 import { QCSeller } from './domains/restaurants/restaurant.model.js';
@@ -52,6 +54,7 @@ import { createPartnerOnboardingRouter } from './domains/partner/onboarding.rout
 import { createPartnerStockRouter } from './domains/stock/stock.routes.js';
 import { registerQCPushTokens, attachQCSockets } from './sockets/food.realtime.js';
 import { startCashbackOnDelivery } from './domains/admin/cashback.js';
+import { startRiderReferralOnDelivery } from './domains/rider/riderReferral.js';
 import { applyTopupBonus } from './domains/admin/walletBonus.js';
 // import { registerQCNotificationPrefs } from './domains/admin/notificationPrefs.js';
 import { createChatService } from './domains/chat/chat.service.js';
@@ -69,6 +72,7 @@ import { createCustomerReturnsRouter, createStoreReturnsRouter, createRiderRetur
  * the default `foodModule`.
  */
 export const createQuickCommerceModule = ({ gateway, now, admin, otp } = {}) => {
+    registerOccasionSource(quickCommerceOccasionSource);
     const clock = now ? { now } : {};
     const dispatch = createDispatchService(clock);
     const riderQr = createRiderQr({ ...(gateway ? { gateway } : {}), ...clock });
@@ -98,6 +102,7 @@ export const createQuickCommerceModule = ({ gateway, now, admin, otp } = {}) => 
 
     registerQCPushTokens(); // push can now reach stores' and riders' devices
     startCashbackOnDelivery(); // QC's own Cashback offers, paid once when a QC order is delivered (a Food order id is simply not found here)
+    startRiderReferralOnDelivery(); // a QC rider referral set to "pay on delivery" is decided when the new rider's QC orders are delivered
     // Not registered: notification wording/channels are one global setting in core today and registering QC's would overwrite Food's (see docs/qc/PLAN.md, open items).
 
     return defineModule({

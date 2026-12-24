@@ -57,7 +57,7 @@ describe('QC store referral: service level (code, sign-up in both paths, reward 
     });
 
     test('settings carry the store keys (default 0) and survive a write', async () => {
-        assert.deepEqual(await readQCReferralSettings(), { referralRewardUser: 0, referralRewardDelivery: 0, referralLimitUser: 0, referralLimitDelivery: 0, referralRewardRestaurant: 0, referralLimitRestaurant: 0 });
+        assert.deepEqual(await readQCReferralSettings(), { referralRewardUser: 0, referralRewardDelivery: 0, referralLimitUser: 0, referralLimitDelivery: 0, referralRewardRestaurant: 0, referralLimitRestaurant: 0, referralDeliveryRewardOn: 'approval', referralDeliveriesRequired: 1 });
     });
 
     test('/register: a friend signs up with the code (any case); a wrong code is refused with INVALID_REFERRAL and nothing is created', async () => {

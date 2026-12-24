@@ -39,6 +39,8 @@ import {
   House,
   ArrowLeft,
   Info,
+  Cake,
+  Gift,
 } from 'lucide-react-native';
 import { useTheme, useThemedStyles, radius, shadow } from '../theme';
 import { goToTab, resetOverTabs } from '../navigation/ref';
@@ -64,6 +66,7 @@ import { useCodLimit } from '../hooks/useFreeDelivery';
 import { useQuote } from '../hooks/useQuote';
 import {
   listOffers,
+  listOccasionOffers,
   paymentMethods,
   placeOrder,
   getOrder,
@@ -567,16 +570,22 @@ export function CouponsScreen() {
   const subtotal = params?.subtotal ?? total;
   const storeId = params?.storeId;
   const browsing = params?.subtotal == null;
-  const offersReq = useAsync(`offers:${params?.vertical || 'all'}`, async () => {
-    if (params?.vertical) return listOffers(params.vertical);
-    const [f, q] = await Promise.all([
-      listOffers('food').catch(() => []),
-      listOffers('qc').catch(() => []),
+  const { user } = useAuth();
+  const offersReq = useAsync(`offers:${params?.vertical || 'all'}:${user?.id || 'guest'}`, async () => {
+    const [list, mine] = await Promise.all([
+      params?.vertical
+        ? listOffers(params.vertical)
+        : Promise.all([listOffers('food').catch(() => []), listOffers('qc').catch(() => [])]).then(([f, q]) => [...f, ...q]),
+      // the customer's own birthday / anniversary coupons come first, only those of this module when one is open
+      user ? listOccasionOffers() : Promise.resolve({ today: null, offers: [] }),
     ]);
-    return [...f, ...q];
+    const own = mine.offers.filter(o => !params?.vertical || o.vertical === params.vertical);
+    const seen = new Set(own.map(o => o.code));
+    return { today: mine.today, list: [...own, ...list.filter(c => !seen.has(c.code))] };
   });
+  const today = offersReq.data?.today || null;
   // An offer tied to one restaurant shows only for that restaurant (and in the browse list).
-  const coupons = (offersReq.data || []).filter(
+  const coupons = (offersReq.data?.list || []).filter(
     c => !storeId || !c.storeId || c.storeId === storeId,
   );
   const [code, setCode] = useState('');
@@ -638,6 +647,14 @@ export function CouponsScreen() {
             ) : null}
           </>
         )}
+        {today ? (
+          <View style={s.occasionHello} accessibilityRole="summary">
+            <Cake size={22} color={colors.primary} />
+            <Text style={s.occasionHelloText}>
+              {today === 'birthday' ? 'Happy birthday!' : 'Happy anniversary!'} Your special coupons are at the top.
+            </Text>
+          </View>
+        ) : null}
         <Text style={[s.sec, { marginTop: browsing ? 0 : 20 }]}>
           Available coupons
         </Text>
@@ -665,11 +682,17 @@ export function CouponsScreen() {
             const err = couponError(c, subtotal);
             const on = coupon?.code === c.code;
             return (
-              <View key={c.code} style={[s.coupon, err && !browsing && s.dim]}>
+              <View key={c.code} style={[s.coupon, c.occasion && s.couponOccasion, err && !browsing && s.dim]}>
                 <View style={s.couponIcon}>
-                  <Percent size={20} color={colors.orange} />
+                  {c.occasion ? <Gift size={20} color={colors.primary} /> : <Percent size={20} color={colors.orange} />}
                 </View>
                 <View style={{ flex: 1, marginHorizontal: 12 }}>
+                  {c.occasion ? (
+                    <Text style={s.occasionTag}>
+                      {c.occasion === 'birthday' ? 'Birthday special' : 'Anniversary special'}
+                      {c.daysLeft > 1 ? ` · ${c.daysLeft} days left` : ' · today only'}
+                    </Text>
+                  ) : null}
                   <Text style={s.code}>{c.code}</Text>
                   <Text style={s.name}>{c.title}</Text>
                   <Text style={s.muted}>{!browsing && err ? err : c.desc}</Text>
@@ -973,6 +996,19 @@ const makeStyles = colors => StyleSheet.create({
     ...shadow,
   },
   dim: { opacity: 0.55 },
+  // a birthday / anniversary coupon: solid accent border so it stands out from the public ones
+  couponOccasion: { borderStyle: 'solid', borderColor: colors.primary, backgroundColor: colors.primaryLight },
+  occasionTag: { fontSize: 12, fontWeight: '700', color: colors.primary, marginBottom: 2 },
+  occasionHello: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 16,
+    marginBottom: 16,
+    borderRadius: radius.md,
+    backgroundColor: colors.primaryLight,
+  },
+  occasionHelloText: { flex: 1, fontSize: 14, fontWeight: '600', color: colors.text, lineHeight: 20 },
   couponIcon: {
     width: 40,
     height: 40,

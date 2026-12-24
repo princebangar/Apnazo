@@ -11,6 +11,8 @@
  * for good and must not spend a first-order coupon.
  */
 
+import { occasionRefusal } from '../../../../core/promotions/occasions.js';
+
 /** Statuses of orders that are not a use of a coupon and not a "first order": never paid for, or cancelled. */
 export const ORDER_STATUSES_NOT_COUNTED_FOR_COUPONS = Object.freeze([
     'pending_payment',
@@ -52,9 +54,10 @@ export function computeCouponDiscount(offer, subtotal) {
  * @param {number|null} [args.perUserLimit]  per-customer limit, already tightened (null = unlimited)
  * @param {number} [args.perUserUsed]        this customer's counted orders that used this code
  * @param {number} [args.previousOrders]     this customer's counted orders of any kind (for first-order coupons)
+ * @param {object|null} [args.customer]      { dateOfBirth, anniversary } of the customer (for birthday / anniversary coupons)
  * @returns {{ allowed: boolean, discount: number, reason: string|null, fundedByPlatform: boolean }}
  */
-export function evaluateCoupon({ offer, restaurantId, subtotal, now = new Date(), usageLimit = null, perUserLimit = null, perUserUsed = 0, previousOrders = 0 } = {}) {
+export function evaluateCoupon({ offer, restaurantId, subtotal, now = new Date(), usageLimit = null, perUserLimit = null, perUserUsed = 0, previousOrders = 0, customer = null } = {}) {
     const no = (reason) => ({ allowed: false, discount: 0, reason, fundedByPlatform: false });
     if (!offer) return no('This coupon code does not exist.');
 
@@ -65,6 +68,8 @@ export function evaluateCoupon({ offer, restaurantId, subtotal, now = new Date()
     if (offer.endDate && !(at < new Date(offer.endDate))) return no('This coupon has expired.');
     if (offer.status !== 'active') return no('This coupon is not available right now.');
     if (offer.startDate && !(at >= new Date(offer.startDate))) return no('This coupon is not active yet.');
+    const occasion = occasionRefusal(offer, customer, at);
+    if (occasion) return no(occasion);
 
     if (offer.restaurantScope === 'selected' && String(offer.restaurantId || '') !== String(restaurantId || '')) {
         return no('This coupon is not valid for this restaurant.');

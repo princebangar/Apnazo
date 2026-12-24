@@ -7,6 +7,7 @@ import { getCurrentUser, getModuleToken } from "@food/utils/auth"
 import useNotificationInbox from "@food/hooks/useNotificationInbox"
 import { applyPanelDark, readPanelDark } from "./ui/panelTheme"
 import { preloadAllWhenIdle } from "@/shared/utils/lazyPreload"
+import BrandSplash from "@/shared/components/BrandSplash"
 
 const SIDEBAR_STATE_KEY = "restaurant_sidebar_state"
 const REFRESH_MS = 45_000
@@ -96,10 +97,12 @@ export default function RestaurantLayout({ preload }) {
     })
   }
 
-  if (!checked) return <FrameSkeleton />
+  // Until the first status check is back, and while a page outside the frame loads: the same orange splash the
+  // panel opened with (index.html, BrandSplash), not a white outline in between.
+  if (!checked) return <BrandSplash partner />
 
   if (!isApproved || !restaurant) {
-    return <Suspense fallback={<PageSkeleton />}><Outlet /></Suspense>
+    return <Suspense fallback={<BrandSplash partner />}><Outlet /></Suspense>
   }
 
   return (
@@ -148,25 +151,6 @@ function PartnerFrame({ restaurant, collapsed, onToggleCollapse, onRestaurantCha
             <Outlet context={{ restaurant, outlets }} />
           </Suspense>
         </main>
-      </div>
-    </div>
-  )
-}
-
-/** The panel before its first status check is back: the sidebar and top bar outlined, never a blank page. */
-function FrameSkeleton() {
-  return (
-    <div className="min-h-screen bg-canvas" aria-busy="true" aria-label="Loading">
-      <div className="fixed inset-y-0 left-0 hidden w-[264px] bg-[#0b0b0c] p-5 lg:block">
-        <div className="h-10 w-36 animate-pulse rounded-xl bg-white/10" />
-        <div className="mt-8 space-y-3">{[0, 1, 2, 3, 4, 5, 6].map((i) => <div key={i} className="h-9 animate-pulse rounded-xl bg-white/[0.06]" />)}</div>
-      </div>
-      <div className="lg:ml-[264px]">
-        <div className="hidden h-[68px] items-center justify-between border-b border-line bg-surface px-8 lg:flex">
-          <div className="h-8 w-52 animate-pulse rounded-xl bg-surface-3" />
-          <div className="h-9 w-40 animate-pulse rounded-full bg-surface-3" />
-        </div>
-        <div className="mx-auto w-full lg:max-w-[1440px] lg:px-8 lg:py-6"><PageSkeleton /></div>
       </div>
     </div>
   )

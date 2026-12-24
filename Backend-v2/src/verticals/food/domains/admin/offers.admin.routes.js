@@ -20,6 +20,8 @@ const couponBody = z.object({
     usageLimit: num(0, 10_000_000).optional(), perUserLimit: num(0, 1000).optional(),
     startDate: z.coerce.date().optional(), endDate: z.coerce.date().optional(),
     isFirstOrderOnly: z.boolean().optional(), status: z.enum(['active', 'paused', 'inactive']).optional(), showInCart: z.boolean().optional(),
+    // Birthday / anniversary: the coupon works only from that day of the customer's for this many days.
+    occasion: z.enum(['none', 'birthday', 'anniversary']).optional(), occasionValidDays: z.coerce.number().int().min(1).max(31).optional(),
 }).superRefine((b, ctx) => {
     if (b.discountType === 'percentage' && b.discountValue > 100) ctx.addIssue({ code: 'custom', path: ['discountValue'], message: 'A percentage cannot be more than 100' });
     if (b.restaurantScope === 'selected' && !b.restaurantId) ctx.addIssue({ code: 'custom', path: ['restaurantId'], message: 'Pick the restaurant' });

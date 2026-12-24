@@ -13,7 +13,7 @@ import { images as defaultImages } from '../partner/images.js';
 import { PHONE, PAN, ACCOUNT_NUMBER, IFSC, UPI, parseWith } from '../partner/partner.validators.js';
 import { toRiderProfile } from './rider.serializers.js';
 import { referralSettings } from '../customer/referral.js';
-import { riderReferralTotals } from './riderReferral.js';
+import { riderReferralTotals, riderRewardRule } from './riderReferral.js';
 import { mirrorRegistration } from '../../../../core/riders/riderLink.js';
 import { createDriverServices } from '../../../../core/riders/driverServices.js';
 import { RIDER_DOCS, DOC_KEYS, VEHICLE_TYPE_KEYS, DELIVERY_TYPES, ageOn, startOfDayUtc, docLabel } from '../../../../core/riders/riderDocs.js';
@@ -216,8 +216,13 @@ export const createRiderAccount = ({
         const p = await load(id);
         const [s, count, totals] = await Promise.all([referralSettings(), Partner.countDocuments({ referredBy: oid(id), status: 'approved' }), riderReferralTotals(id)]);
         const reward = Number(s.referralRewardDelivery) || 0;
+        const rule = riderRewardRule(s);
         return {
-            stats: { rewardAmount: reward, totalReferrals: count, referralCode: p.referralCode || '', referralCount: totals.rewardedReferrals, totalReferralEarnings: totals.totalReferralEarnings },
+            stats: {
+                rewardAmount: reward, totalReferrals: count, referralCode: p.referralCode || '', referralCount: totals.rewardedReferrals, totalReferralEarnings: totals.totalReferralEarnings,
+                // when the reward is paid (the admin's choice) and how many approved friends still have deliveries to finish
+                rewardOn: rule.on, deliveriesRequired: rule.deliveries, pendingReferrals: totals.pendingReferrals,
+            },
             // the old flat shape the shipped app reads
             referralCount: totals.rewardedReferrals, totalReferralEarnings: totals.totalReferralEarnings, rewardAmount: reward,
         };

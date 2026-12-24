@@ -473,6 +473,7 @@ export const createPricingAdminRouter = () => {
         referralLimitUser: z.coerce.number().int().min(0).max(100000).optional(), referralLimitDelivery: z.coerce.number().int().min(0).max(100000).optional(),
         referralRewardRestaurant: money(100000).optional(), referralLimitRestaurant: z.coerce.number().int().min(0).max(100000).optional(),
         referrerReward: money(100000).optional(),
+        referralDeliveryRewardOn: z.enum(['approval', 'delivery']).optional(), referralDeliveriesRequired: z.coerce.number().int().min(1).max(100).optional(),
     });
     r.get('/referral-settings', need('referrals'), asyncHandler(async (_req, res) => ok(res, { referralSettings: await readFoodReferralSettings() })));
     const writeReferral = asyncHandler(async (req, res) => {

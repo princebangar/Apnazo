@@ -142,6 +142,17 @@ export function isModuleAuthenticated(module) {
 }
 
 /**
+ * Is this module still signed in? A live access token, OR a refresh token still on hand: the access token only lasts
+ * minutes and the axios interceptor renews it on the next request, so an expired one alone is no reason to sign out.
+ * The session really ends when the server refuses the refresh token: the interceptor then clears it and fires
+ * "authRefreshFailed". Route guards use this, not isModuleAuthenticated, or a click in the panel after a few idle
+ * minutes would land on the login page.
+ */
+export function hasModuleSession(module) {
+  return isModuleAuthenticated(module) || (!!getModuleToken(module) && !!getModuleRefreshToken(module));
+}
+
+/**
  * Clear authentication data for a specific module
  * @param {string} module - Module name (admin, restaurant, delivery, user)
  */

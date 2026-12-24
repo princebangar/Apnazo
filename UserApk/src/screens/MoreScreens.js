@@ -49,6 +49,7 @@ import { launchImageLibrary, launchCamera } from 'react-native-image-picker';
 import { ensureCameraPermission, CAMERA_DENIED } from '../utils/cameraPermission';
 import { assetUrl } from '../api/mappers';
 import NetImage from '../components/NetImage';
+import DateField from '../components/DateField';
 import { radius, shadow, useTheme, useThemedStyles } from '../theme';
 import { useBottomSpace } from '../utils/safeArea';
 import {
@@ -510,6 +511,9 @@ export function EditProfileScreen() {
   const [name, setName] = useState(user?.name ?? '');
   const { show } = useToast();
   const [email, setEmail] = useState(user?.email ?? '');
+  // the day part of what the server sent ("1995-03-05T00:00:00.000Z" -> "1995-03-05"), '' when not set
+  const [dob, setDob] = useState(String(user?.dateOfBirth || '').slice(0, 10));
+  const [anniversary, setAnniversary] = useState(String(user?.anniversary || '').slice(0, 10));
   const [err, setErr] = useState('');
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
@@ -586,8 +590,13 @@ export function EditProfileScreen() {
     setSaving(true);
     setErr('');
     try {
-      await updateProfile({ name: name.trim(), email: email.trim() });
-      updateUser({ name: name.trim(), email: email.trim() });
+      const saved = await updateProfile({ name: name.trim(), email: email.trim(), dateOfBirth: dob || null, anniversary: anniversary || null });
+      updateUser({
+        name: name.trim(),
+        email: email.trim(),
+        dateOfBirth: saved?.dateOfBirth ?? (dob || null),
+        anniversary: saved?.anniversary ?? (anniversary || null),
+      });
       show('Profile saved', { tone: 'success' });
       nav.goBack();
     } catch (e) {
@@ -654,6 +663,24 @@ export function EditProfileScreen() {
           keyboardType="email-address"
           autoCapitalize="none"
           autoCorrect={false}
+        />
+        <DateField
+          label="Date of birth (optional)"
+          value={dob}
+          onChange={v => {
+            setDob(v);
+            setErr('');
+          }}
+          hint="Get a special offer on your birthday"
+        />
+        <DateField
+          label="Anniversary (optional)"
+          value={anniversary}
+          onChange={v => {
+            setAnniversary(v);
+            setErr('');
+          }}
+          hint="Get a special offer on your anniversary"
         />
         {!!err && <Text style={s.formErr}>{err}</Text>}
         <GoldButton

@@ -33,6 +33,8 @@ export default function Coupons() {
     usageLimit: "",
     perUserLimit: "",
     isFirstOrderOnly: false,
+    occasion: "none",
+    occasionValidDays: "1",
   })
 
   const fetchOffers = useCallback(async () => {
@@ -175,6 +177,8 @@ export default function Coupons() {
       usageLimit: "",
       perUserLimit: "",
       isFirstOrderOnly: false,
+      occasion: "none",
+      occasionValidDays: "1",
     })
   }
 
@@ -220,6 +224,8 @@ export default function Coupons() {
         usageLimit: formData.usageLimit !== "" ? Number(formData.usageLimit) : undefined,
         perUserLimit: formData.perUserLimit !== "" ? Number(formData.perUserLimit) : undefined,
         isFirstOrderOnly: Boolean(formData.isFirstOrderOnly),
+        occasion: formData.occasion,
+        occasionValidDays: formData.occasion !== "none" ? Math.min(31, Math.max(1, Number(formData.occasionValidDays) || 1)) : undefined,
       }
       await adminAPI.createAdminOffer(payload)
 
@@ -360,6 +366,37 @@ export default function Coupons() {
                     <option value="first-time">First-time Users</option>
                   </select>
                 </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">Special Day</label>
+                  <select
+                    value={formData.occasion}
+                    onChange={(e) => handleFormChange("occasion", e.target.value)}
+                    className="w-full px-3 py-2.5 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  >
+                    <option value="none">Any day</option>
+                    <option value="birthday">Customer's birthday</option>
+                    <option value="anniversary">Customer's anniversary</option>
+                  </select>
+                  {formData.occasion !== "none" && (
+                    <p className="mt-1 text-xs text-slate-500">Only that customer can use it, from the date in their profile. They get a push at 9 am on the day.</p>
+                  )}
+                </div>
+
+                {formData.occasion !== "none" && (
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Valid for (days from the day)</label>
+                    <input
+                      type="number"
+                      min="1"
+                      max="31"
+                      value={formData.occasionValidDays}
+                      onChange={(e) => handleFormChange("occasionValidDays", e.target.value)}
+                      placeholder="1 = that day only"
+                      className="w-full px-3 py-2.5 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    />
+                  </div>
+                )}
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 mb-1">Restaurant Scope</label>
@@ -592,6 +629,11 @@ export default function Coupons() {
                         }`}>
                           {offer.customerGroup === "new" ? "First-time Users" : "All Users"}
                         </span>
+                        {(offer.occasion === "birthday" || offer.occasion === "anniversary") && (
+                          <span className="ml-1 px-2 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800">
+                            {offer.occasion === "birthday" ? "Birthday" : "Anniversary"} · {offer.occasionValidDays || 1}d
+                          </span>
+                        )}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <span className="text-sm text-slate-700 whitespace-nowrap">

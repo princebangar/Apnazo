@@ -58,14 +58,17 @@ export default function App() {
         const chat = d?.type === 'chat_message' && d.orderId;
         // an order status push ("Order cancelled", "Out for delivery" ...) opens that order (the push carries its database id and its code: QCO- is grocery)
         const status = d?.type === 'order_status' && d.orderMongoId;
-        if (!chat && !status) return;
+        // the birthday / anniversary greeting opens the offers list, where the customer's own coupons are on top
+        const occasion = d?.type === 'occasion_offer';
+        if (!chat && !status && !occasion) return;
         let tries = 0;
         const go = () => {
           if (!navigationRef.isReady()) {
             if ((tries += 1) < 40) setTimeout(go, 250);
             return;
           }
-          if (chat) navigationRef.navigate('RideChat', { kind: 'order', orderId: String(d.orderId), vertical: d.vertical === 'qc' ? 'qc' : 'food' });
+          if (occasion) navigationRef.navigate('Coupons', {});
+          else if (chat) navigationRef.navigate('RideChat', { kind: 'order', orderId: String(d.orderId), vertical: d.vertical === 'qc' ? 'qc' : 'food' });
           else navigationRef.navigate('OrderDetail', { id: String(d.orderMongoId), type: String(d.orderId || '').startsWith('QCO') ? 'grocery' : 'food' });
         };
         go();

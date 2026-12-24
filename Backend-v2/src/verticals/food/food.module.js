@@ -1,5 +1,10 @@
 import express from 'express';
 import { defineModule } from '../../platform/modules/defineModule.js';
+import { registerOccasionSource, createOccasionGreeter } from '../../core/promotions/occasions.js';
+import { foodOccasionSource } from './domains/offers/occasionSource.js';
+import { Customer as CoreCustomer } from '../../core/customers/customer.model.js';
+import { getPushService as corePush } from '../../core/notifications/push.js';
+import { logger as coreLogger } from '../../platform/logger/logger.js';
 import { requireRoles, requireVerticalRider, ROLES } from '../../core/auth/guards.js';
 import { createAddressRouter } from '../../core/customers/address.routes.js';
 import { FoodRestaurant } from './domains/restaurants/restaurant.model.js';
@@ -50,6 +55,7 @@ import { createReconciliation } from '../../core/payments/reconciliation.js';
 import { FoodOrder } from '../../engines/commerce/orders/order.model.js';
 import { registerFoodPushTokens, attachFoodSockets } from './sockets/food.realtime.js';
 import { startCashbackOnDelivery } from './domains/admin/cashback.js';
+import { startRiderReferralOnDelivery } from './domains/rider/riderReferral.js';
 import { applyTopupBonus } from './domains/admin/walletBonus.js';
 import { registerFoodNotificationPrefs } from './domains/admin/notificationPrefs.js';
 import { createChatService } from './domains/chat/chat.service.js';
@@ -65,6 +71,9 @@ import { createChatRouter } from './domains/chat/chat.routes.js';
  * the default `foodModule`.
  */
 export const createFoodModule = ({ gateway, now, admin, otp } = {}) => {
+    registerOccasionSource(foodOccasionSource);
+    // One greeter for the whole account (it asks every module for its coupons); Food is always on, so it runs here.
+    const occasionGreeter = createOccasionGreeter({ Customer: CoreCustomer, push: corePush, log: coreLogger });
     const clock = now ? { now } : {};
     const dispatch = createDispatchService(clock);
     const riderQr = createRiderQr({ ...(gateway ? { gateway } : {}), ...clock });
@@ -92,6 +101,7 @@ export const createFoodModule = ({ gateway, now, admin, otp } = {}) => {
     registerFoodPushTokens(); // push can now reach restaurants' and riders' devices
     registerFoodNotificationPrefs(); // the admin's Notification Channels / push words, read by the push rules
     startCashbackOnDelivery(); // the admin's Cashback offers, paid once when an order is delivered
+    startRiderReferralOnDelivery(); // a rider referral set to "pay on delivery" is decided when the new rider's orders are delivered
 
     return defineModule({
         name: 'food',
@@ -172,6 +182,7 @@ export const createFoodModule = ({ gateway, now, admin, otp } = {}) => {
             { name: 'expire-stale-orders', everyMs: 60_000, run: () => lifecycle.expireStale() },
             { name: 'payout-reconcile', everyMs: 60_000, run: () => reconcilePayouts() },
             { name: 'payment-reconcile', everyMs: 5 * 60_000, run: () => paymentReconciliation.sweep() },
+            { name: 'occasion-greetings', everyMs: 10 * 60_000, runOnStart: false, run: () => occasionGreeter.run() },
         ],
     });
 };

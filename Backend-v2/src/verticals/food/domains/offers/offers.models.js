@@ -34,6 +34,10 @@ const offerSchema = new mongoose.Schema(
         endDate: { type: Date },
         status: { type: String, enum: ['active', 'paused', 'inactive'], default: 'active', index: true },
         showInCart: { type: Boolean, default: true },
+        // A birthday or anniversary coupon works only in the customer's own window (core/promotions/occasions.js). Admin-only;
+        // never listed in the public deals, only in the customer's own offers.
+        occasion: { type: String, enum: ['none', 'birthday', 'anniversary'], default: 'none', index: true },
+        occasionValidDays: { type: Number, default: 1, min: 1, max: 31 },
         // Who created it decides who PAYS for it: ADMIN means the platform funded it.
         createdByRole: { type: String, enum: ['ADMIN', 'RESTAURANT'], default: 'ADMIN', index: true },
     },

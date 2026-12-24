@@ -80,6 +80,26 @@ export async function getAddons(vertical, storeId) {
   return (d?.addons || []).map(mapAddon);
 }
 
+/**
+ * The signed-in customer's own birthday / anniversary coupons, from every module: { today: 'birthday'|'anniversary'|null, offers }.
+ * Each offer is a coupon (same shape as listOffers) plus `vertical` ('food' | 'qc'), `occasion` and `daysLeft`.
+ * Not signed in, or the server is older: nothing, never an error (the public coupons still show).
+ */
+export async function listOccasionOffers() {
+  try {
+    const d = await api('/food/user/occasion-offers');
+    const offers = (d?.offers || []).filter(o => o.couponCode).map(o => ({
+      ...mapCoupon(o),
+      vertical: o.vertical === 'quickCommerce' ? 'qc' : o.vertical,
+      occasion: o.occasion,
+      daysLeft: Number(o.daysLeft) || 1,
+    }));
+    return { today: d?.today || null, offers };
+  } catch {
+    return { today: null, offers: [] };
+  }
+}
+
 export async function listOffers(vertical) {
   const d = await publicApi(`${base(vertical)}/restaurant/offers`);
   return (d?.allOffers || []).filter(o => o.couponCode).map(mapCoupon);

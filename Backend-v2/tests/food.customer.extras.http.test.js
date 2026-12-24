@@ -176,7 +176,7 @@ describe('food customer extras over HTTP (zones, fees, referrals, safety, suppor
 
         test('public referral settings: Food values, Master values win when set', async () => {
             await FoodReferralSettings.create({ referralRewardUser: 30, referralLimitUser: 5, referralRewardDelivery: 100, referralLimitDelivery: 2, isActive: true });
-            assert.deepEqual((await call('GET', '/food/referral-settings', { auth: null })).body.data.referralSettings, { referralRewardUser: 30, referralRewardFriend: 0, referralLimitUser: 5, referralRewardDelivery: 100, referralLimitDelivery: 2, referralRewardRestaurant: 0, referralLimitRestaurant: 0 });
+            assert.deepEqual((await call('GET', '/food/referral-settings', { auth: null })).body.data.referralSettings, { referralRewardUser: 30, referralRewardFriend: 0, referralLimitUser: 5, referralRewardDelivery: 100, referralLimitDelivery: 2, referralRewardRestaurant: 0, referralLimitRestaurant: 0, referralDeliveryRewardOn: 'approval', referralDeliveriesRequired: 1 });
             await settingsResolver.set('referral.customerReward', { level: 'global', value: 45, updatedBy: 'test', reason: 'test' });
             assert.equal((await call('GET', '/food/referral-settings', { auth: null })).body.data.referralSettings.referralRewardUser, 45);
         });

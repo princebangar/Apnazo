@@ -12,6 +12,8 @@ import { resolvePromoCeiling, tighten } from '../../../../core/promotions/promoL
 import { createDistanceResolver } from '../../../../core/tracking/distance.js';
 import { extractCoords, detectZoneId, detectZoneIds } from '../../../../core/zones/geo.js';
 import { resolveSavedAddress } from '../../../../core/customers/address.service.js';
+import { Customer } from '../../../../core/customers/customer.model.js';
+import { isOccasion } from '../../../../core/promotions/occasions.js';
 import { QCOrder } from '../orders/order.model.js';
 import { QCSeller } from '../restaurants/restaurant.model.js';
 import { QCItem } from '../menu/food.model.js';
@@ -238,7 +240,11 @@ export const createQuoteService = ({
             }
             if (offer.customerScope === 'first-time' || offer.isFirstOrderOnly === true) previousOrders = await Order.countDocuments(counted);
         }
-        return evaluateCoupon({ offer, restaurantId, subtotal, now: now(), usageLimit, perUserLimit, perUserUsed, previousOrders });
+        // A birthday / anniversary coupon needs the customer's own dates (one account, shared by every module).
+        const customer = isOccasion(offer.occasion) && userId && isId(userId)
+            ? await Customer.findById(userId).select('dateOfBirth anniversary').lean()
+            : null;
+        return evaluateCoupon({ offer, restaurantId, subtotal, now: now(), usageLimit, perUserLimit, perUserUsed, previousOrders, customer });
     };
 
     /**
