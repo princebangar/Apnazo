@@ -97,12 +97,12 @@ export default function RestaurantLayout({ preload }) {
     })
   }
 
-  // Until the first status check is back, and while a page outside the frame loads: the same orange splash the
+  // Until the first status check is back, and while a page outside the frame loads: the same splash the
   // panel opened with (index.html, BrandSplash), not a white outline in between.
-  if (!checked) return <BrandSplash partner />
+  if (!checked) return <BrandSplash />
 
   if (!isApproved || !restaurant) {
-    return <Suspense fallback={<BrandSplash partner />}><Outlet /></Suspense>
+    return <Suspense fallback={<BrandSplash />}><Outlet /></Suspense>
   }
 
   return (

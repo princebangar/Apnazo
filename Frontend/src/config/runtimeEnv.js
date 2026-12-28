@@ -76,6 +76,15 @@ export const loadRuntimeEnv = async () => {
     return inflight;
 };
 
+const MAX_WAIT_MS = 1500;
+let ready = null;
+
+/** The runtime config is in, or has taken too long and the build-time values stand. Never rejects. */
+export const runtimeReady = () => {
+    ready ||= Promise.race([loadRuntimeEnv(), new Promise((resolve) => setTimeout(resolve, MAX_WAIT_MS))]);
+    return ready;
+};
+
 /** Current value: runtime if loaded, build-time otherwise. Never throws. */
 export const env = (key) => resolved[key] ?? '';
 

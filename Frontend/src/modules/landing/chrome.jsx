@@ -4,18 +4,22 @@ import useSmoothScroll from '@/shared/hooks/useSmoothScroll'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowUpRight, Bike, ChevronDown, Menu, Minus, Plus, Store, X } from 'lucide-react'
+import { ArrowUpRight, Bike, ChevronDown, Menu, Minus, Plus, Store, Users, X } from 'lucide-react'
 import { APP_LIVE, FONT_HREF, PLAY_URL, reducedMotion } from './content'
+import { BrandMark, Logo } from '@/shared/components/ApnazoLogo'
+import { SERVICES, iconSrc } from './services'
+
+export { BrandMark, Logo }
 
 const EASE = [0.22, 1, 0.36, 1]
 
 /* ---------- page hooks ---------- */
 
-/** Fonts, document title and the "scrolled" flag for the header. */
+/** Fonts, document title, smooth scrolling and the pictures further down. */
 export function useSitePage(title) {
-  const [scrolled, setScrolled] = useState(false)
   useSmoothScroll()
   usePauseOffscreen()
+  useWarmImages()
   useEffect(() => {
     if (!document.querySelector(`link[href="${FONT_HREF}"]`)) {
       const l = document.createElement('link')
@@ -26,24 +30,24 @@ export function useSitePage(title) {
     const prevTitle = document.title
     document.title = title
     window.scrollTo(0, 0)
-    let frame = 0
-    const onScroll = () => {
-      if (frame) return
-      frame = requestAnimationFrame(() => { frame = 0; setScrolled(window.scrollY > 12) })
-    }
+    return () => { document.title = prevTitle }
+  }, [title])
+}
+
+/** True once the page has left the top. Only the header uses it, so only the header renders again, not the page. */
+function useScrolled() {
+  const [scrolled, setScrolled] = useState(false)
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 12)
     onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
-    return () => {
-      cancelAnimationFrame(frame)
-      window.removeEventListener('scroll', onScroll)
-      document.title = prevTitle
-    }
-  }, [title])
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
   return scrolled
 }
 
 /**
- * Sections off screen stop their looping animations (marquee, floating chips, the tracking map), so scrolling
+ * Sections off screen stop their looping animations (floating chips, the tracking map), so scrolling
  * only pays for what is in view. Each one starts again the moment it comes back.
  */
 function usePauseOffscreen() {
@@ -52,14 +56,38 @@ function usePauseOffscreen() {
     const io = new IntersectionObserver((entries) => {
       for (const e of entries) e.target.classList.toggle('ao-off', !e.isIntersecting)
     }, { rootMargin: '200px 0px' })
-    const watch = () => document.querySelectorAll('.ao section, .ao footer, .ao .ao-strip').forEach((el) => io.observe(el))
+    const watch = () => document.querySelectorAll('.ao section, .ao footer').forEach((el) => io.observe(el))
     watch()
     const late = window.setTimeout(watch, 1200) // sections that mount after the first paint
     return () => { window.clearTimeout(late); io.disconnect() }
   }, [])
 }
 
-/** Fades and lifts each [data-reveal] block once, the first time it scrolls into view (CSS transition only). */
+/**
+ * Once the page is up, the pictures further down load and decode one after another, top to bottom, so they are
+ * already there when the visitor scrolls to them. On data saver or a 2G line they keep loading on the way down.
+ */
+function useWarmImages() {
+  useEffect(() => {
+    const net = navigator.connection
+    if (net?.saveData || /2g/.test(net?.effectiveType || '')) return undefined
+    let live = true
+    const run = async () => {
+      for (const img of document.querySelectorAll('.ao img[loading="lazy"]')) {
+        if (!live) return
+        img.loading = 'eager'
+        try { await img.decode() } catch { /* the browser shows its own fallback */ }
+      }
+    }
+    const t = window.setTimeout(run, 900)
+    return () => { live = false; window.clearTimeout(t) }
+  }, [])
+}
+
+/**
+ * Fades and lifts each [data-reveal] block once, just before it scrolls into view (CSS transition only). When the
+ * page moves fast the block is simply there (.is-now): a fade would leave blank sections behind the scroll.
+ */
 export function useReveal(deps = []) {
   useEffect(() => {
     const nodes = document.querySelectorAll('.ao [data-reveal]:not(.is-in)')
@@ -67,14 +95,28 @@ export function useReveal(deps = []) {
       nodes.forEach((n) => n.classList.add('is-in'))
       return undefined
     }
+    let lastY = window.scrollY
+    let lastT = performance.now()
+    let speed = 0 // px per ms
+    const onScroll = () => {
+      const now = performance.now()
+      if (now - lastT < 8) return
+      speed = Math.abs(window.scrollY - lastY) / (now - lastT)
+      lastY = window.scrollY
+      lastT = now
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
     const io = new IntersectionObserver(
       (entries) => entries.forEach((e) => {
-        if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target) }
+        if (!e.isIntersecting) return
+        if (speed > 1.6 && performance.now() - lastT < 120) e.target.classList.add('is-now')
+        e.target.classList.add('is-in')
+        io.unobserve(e.target)
       }),
-      { rootMargin: '0px 0px -8% 0px', threshold: 0.08 },
+      { rootMargin: '0px 0px 6% 0px' },
     )
     nodes.forEach((n) => io.observe(n))
-    return () => io.disconnect()
+    return () => { io.disconnect(); window.removeEventListener('scroll', onScroll) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps)
 }
@@ -82,36 +124,23 @@ export function useReveal(deps = []) {
 export function scrollToId(id) {
   const el = document.getElementById(id)
   if (!el) return
-  const top = el.getBoundingClientRect().top + window.scrollY - 72
+  const top = el.getBoundingClientRect().top + window.scrollY - 66
   if (window.__apzLenis && !reducedMotion()) window.__apzLenis.scrollTo(top, { duration: 0.9 })
   else window.scrollTo({ top, behavior: reducedMotion() ? 'auto' : 'smooth' })
 }
 
-/* ---------- the dark hero backdrop (landing and partner pages) ---------- */
-
-// A deep green-black banner: a faint grid, warm light from the top right and one dashed delivery route. Static.
-export function HeroBackdrop() {
+/** The orange and green swoosh at the foot of a hero, over the white curve into the page. */
+export function HeroWave() {
   return (
-    <div className="ao-hbg" aria-hidden="true">
-      <div className="ao-hbg__grid" />
-      <svg className="ao-hbg__route" viewBox="0 0 1600 800" preserveAspectRatio="none">
-        <path d="M-40 690 C 240 590, 380 760, 640 650 S 1000 470, 1260 520 S 1520 630, 1660 560" />
-      </svg>
-    </div>
+    <svg className="az-hero__wave" viewBox="0 0 1440 150" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M760 150C980 140 1180 90 1440 0V150z" fill="var(--orange)" />
+      <path d="M860 150C1060 142 1250 104 1440 38V150z" fill="var(--green-deep)" />
+      <path d="M0 74C240 128 520 140 800 128S1240 104 1440 92V151H0z" fill="#fff" />
+    </svg>
   )
 }
 
 /* ---------- small pieces ---------- */
-
-/** The logo picture already spells the name, so the header shows it alone (withName: false). */
-export function Logo({ size = 32, withName = true }) {
-  return (
-    <span className={`ao-logo ${withName ? '' : 'ao-logo--mark'}`}>
-      <img src="/landing/apnazo-logo.webp" width={size} height={size} alt="" />
-      {withName && <span>Apnazo</span>}
-    </span>
-  )
-}
 
 /** The Google Play mark in its own four colours. */
 export function PlayIcon({ size = 24 }) {
@@ -127,16 +156,15 @@ export function PlayIcon({ size = 24 }) {
 
 /** The Play store badge: black, the coloured Play mark, "GET IT ON / Google Play". tone light: a white badge for dark bands. */
 export function StoreButton({ href = PLAY_URL, top = 'Get it on', label = 'Google Play', tone = 'dark' }) {
-  // before launch (APP_LIVE false): the same badge, marked "Coming soon", and not a link
+  // before launch (APP_LIVE false): the same badge, not a link
   if (!APP_LIVE) {
     return (
-      <span className={`ao-badge ao-badge--${tone} ao-badge--soon`} aria-disabled="true" title={`Coming soon on ${label}`}>
+      <span className={`ao-badge ao-badge--${tone} ao-badge--soon`} aria-disabled="true" title={`Launching soon on ${label}`}>
         <PlayIcon size={24} />
         <span className="ao-badge__text">
-          <small>Coming soon on</small>
+          <small>Launching soon on</small>
           <strong>{label}</strong>
         </span>
-        <span className="ao-badge__soon">Soon</span>
       </span>
     )
   }
@@ -218,28 +246,35 @@ const PARTNER_LINKS = [
   { to: '/delivery-partner', icon: Bike, title: 'Delivery partners', body: 'Earn on your own schedule' },
 ]
 
-export function SiteNav({ scrolled }) {
+export function SiteNav() {
+  const scrolled = useScrolled()
   const [menuOpen, setMenuOpen] = useState(false)
   const [partnersOpen, setPartnersOpen] = useState(false)
   const location = useLocation()
   const navigate = useNavigate()
+  const [servicesOpen, setServicesOpen] = useState(false)
   const ddRef = useRef(null)
+  const svcRef = useRef(null)
   const onHome = location.pathname === '/'
 
-  useEffect(() => { setMenuOpen(false); setPartnersOpen(false) }, [location.pathname])
+  useEffect(() => { setMenuOpen(false); setPartnersOpen(false); setServicesOpen(false) }, [location.pathname])
   useEffect(() => {
-    if (!partnersOpen) return undefined
-    const close = (e) => { if (!ddRef.current?.contains(e.target)) setPartnersOpen(false) }
-    const esc = (e) => { if (e.key === 'Escape') setPartnersOpen(false) }
+    if (!partnersOpen && !servicesOpen) return undefined
+    const close = (e) => {
+      if (!ddRef.current?.contains(e.target)) setPartnersOpen(false)
+      if (!svcRef.current?.contains(e.target)) setServicesOpen(false)
+    }
+    const esc = (e) => { if (e.key === 'Escape') { setPartnersOpen(false); setServicesOpen(false) } }
     document.addEventListener('pointerdown', close)
     document.addEventListener('keydown', esc)
     return () => { document.removeEventListener('pointerdown', close); document.removeEventListener('keydown', esc) }
-  }, [partnersOpen])
+  }, [partnersOpen, servicesOpen])
 
   // On the home page these scroll; elsewhere they go home and scroll there
   const section = (id) => (e) => {
     e.preventDefault()
     setMenuOpen(false)
+    setServicesOpen(false)
     if (onHome) scrollToId(id)
     else navigate(`/#${id}`)
   }
@@ -248,16 +283,38 @@ export function SiteNav({ scrolled }) {
     <header className={`ao-nav ${scrolled || menuOpen ? 'is-solid' : ''}`}>
       <div className="ao-wrap ao-nav__row">
         <Link to="/" aria-label="Apnazo home" onClick={(e) => { if (!onHome) return; e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>
-          <Logo size={48} withName={false} />
+          <Logo size={50} />
         </Link>
 
         <nav className="ao-nav__links" aria-label="Main">
-          <a href="/#food" onClick={section('food')}>Food</a>
-          <a href="/#quick" onClick={section('quick')}>Quick</a>
+          <div className="ao-dd" ref={svcRef}>
+            <button type="button" aria-expanded={servicesOpen} aria-haspopup="true" onClick={() => setServicesOpen((v) => !v)}>
+              Our services <ChevronDown size={15} strokeWidth={2} aria-hidden="true" className="ao-dd__chev" />
+            </button>
+            <AnimatePresence>
+              {servicesOpen && (
+                <motion.div
+                  className="ao-dd__panel ao-dd__panel--svc"
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: 4 }}
+                  transition={{ duration: 0.18, ease: EASE }}
+                >
+                  {SERVICES.map(({ key, name, line, art, soon }) => (
+                    <a key={key} href={`/#${key}`} onClick={section(key)} className="ao-dd__svc">
+                      <img src={iconSrc(art)} width="200" height="200" alt="" />
+                      <span><strong>{name}</strong><small>{soon ? 'Coming soon' : line}</small></span>
+                    </a>
+                  ))}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
           <a href="/#how" onClick={section('how')}>How it works</a>
+          <a href="/#why" onClick={section('why')}>Why Apnazo</a>
           <div className="ao-dd" ref={ddRef}>
             <button type="button" aria-expanded={partnersOpen} aria-haspopup="true" onClick={() => setPartnersOpen((v) => !v)}>
-              Partners <ChevronDown size={15} strokeWidth={2} aria-hidden="true" className="ao-dd__chev" />
+              Partner with us <ChevronDown size={15} strokeWidth={2} aria-hidden="true" className="ao-dd__chev" />
             </button>
             <AnimatePresence>
               {partnersOpen && (
@@ -282,15 +339,12 @@ export function SiteNav({ scrolled }) {
           </div>
         </nav>
 
-        {APP_LIVE ? (
-          <a className="ao-btn ao-btn--primary ao-btn--sm ao-nav__cta" href={PLAY_URL} target="_blank" rel="noreferrer">
-            Get the app
-          </a>
-        ) : (
-          <span className="ao-btn ao-btn--primary ao-btn--sm ao-nav__cta ao-btn--soon" aria-disabled="true" title="The app is coming soon on Google Play">
-            App coming soon
-          </span>
-        )}
+        <div className="ao-nav__cta">
+          <Link to="/partner" className="ao-btn ao-btn--ghost ao-btn--sm" {...NEW_TAB}><Users size={16} strokeWidth={2.2} aria-hidden="true" />Partner login</Link>
+          {APP_LIVE
+            ? <a className="ao-btn ao-btn--primary ao-btn--sm" href={PLAY_URL} target="_blank" rel="noreferrer">Get the app</a>
+            : <a className="ao-btn ao-btn--primary ao-btn--sm" href="/#partners" onClick={section('partners')}>Join us</a>}
+        </div>
         <button
           type="button"
           className="ao-nav__menu"
@@ -314,10 +368,13 @@ export function SiteNav({ scrolled }) {
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.2, ease: EASE }}
           >
-            <a href="/#food" onClick={section('food')}>Food</a>
-            <a href="/#quick" onClick={section('quick')}>Quick</a>
+            <p className="ao-nav__group">Our services</p>
+            <div className="ao-nav__svcs">
+              {SERVICES.map(({ key, nav, art }) => <a key={key} href={`/#${key}`} onClick={section(key)}><img src={iconSrc(art)} width="200" height="200" alt="" />{nav}</a>)}
+            </div>
             <a href="/#how" onClick={section('how')}>How it works</a>
-            <p className="ao-nav__group">Partners</p>
+            <a href="/#why" onClick={section('why')}>Why Apnazo</a>
+            <p className="ao-nav__group">Partner with us</p>
             {PARTNER_LINKS.map(({ to, title }) => <Link key={to} to={to} {...NEW_TAB}>{title}</Link>)}
             <Link to="/partner" {...NEW_TAB}>Partner sign in</Link>
             <StoreButton />
@@ -330,7 +387,6 @@ export function SiteNav({ scrolled }) {
 
 /* ---------- footer ---------- */
 
-// The header stays on screen over the footer, so the footer does not repeat the logo: the big wordmark is the sign-off.
 export function SiteFooter() {
   const location = useLocation()
   const navigate = useNavigate()
@@ -344,16 +400,16 @@ export function SiteFooter() {
       <div className="ao-wrap">
         <div className="ao-foot__top">
           <div className="ao-foot__brand">
-            <p className="ao-foot__lead">Meals from local kitchens and groceries from the store nearby, delivered and tracked live.</p>
+            <Logo size={62} light />
+            <p className="ao-foot__lead">Your one super app for everyday life. Many services, many local businesses, one account.</p>
             <StoreButton tone="light" />
           </div>
           <nav className="ao-foot__cols" aria-label="Footer">
             <div>
-              <h4>Order</h4>
-              <a href="/#food" onClick={section('food')}>Food</a>
-              <a href="/#quick" onClick={section('quick')}>Quick</a>
-              <a href="/#how" onClick={section('how')}>How it works</a>
-              <a href="/#faq" onClick={section('faq')}>Questions</a>
+              <h4>Services</h4>
+              <div className="ao-foot__svcs">
+                {SERVICES.map(({ key, nav }) => <a key={key} href={`/#${key}`} onClick={section(key)}>{nav}</a>)}
+              </div>
             </div>
             <div>
               <h4>Partners</h4>
@@ -362,17 +418,19 @@ export function SiteFooter() {
               <Link to="/partner" {...NEW_TAB}>Partner sign in</Link>
             </div>
             <div>
-              <h4>Help</h4>
+              <h4>Apnazo</h4>
+              <a href="/#why" onClick={section('why')}>Why Apnazo</a>
+              <a href="/#how" onClick={section('how')}>How it works</a>
+              <a href="/#faq" onClick={section('faq')}>Questions</a>
               <Link to="/support">Support</Link>
               <Link to="/terms">Terms</Link>
               <Link to="/privacy">Privacy</Link>
             </div>
           </nav>
         </div>
-        <div className="ao-foot__mark" aria-hidden="true">Apnazo</div>
         <div className="ao-foot__bottom">
           <span>© {new Date().getFullYear()} Apnazo</span>
-          <span>Food and Quick, delivered</span>
+          <span className="az-script">Life. Simplified.</span>
         </div>
       </div>
     </footer>

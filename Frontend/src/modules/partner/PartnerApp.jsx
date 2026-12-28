@@ -4,17 +4,18 @@ import { useFeatureFlags } from "@/config/featureFlags"
 import { CircleHelp } from "lucide-react"
 import BrandSplash from "@/shared/components/BrandSplash"
 import { lazyWithPreload } from "@/shared/utils/lazyPreload"
-import { HubBrand } from "./components/PartnerAuthFrame"
+import { runtimeReady } from "@/config/runtimeEnv"
+import { HubBrand, PARTNER_TINT } from "./components/PartnerAuthFrame"
 
 const ChoosePartner = lazyWithPreload("partner-hub", () => import("./pages/ChoosePartner"))
-const PartnerLogin = lazyWithPreload("partner-login", () => import("./pages/PartnerLogin"))
-const PartnerApply = lazy(() => import("./pages/PartnerApply"))
-const PartnerStatus = lazy(() => import("./pages/PartnerStatus"))
+const PartnerLogin = lazyWithPreload("partner-login", () => runtimeReady().then(() => import("./pages/PartnerLogin")))
+const PartnerApply = lazy(() => runtimeReady().then(() => import("./pages/PartnerApply")))
+const PartnerStatus = lazy(() => runtimeReady().then(() => import("./pages/PartnerStatus")))
 
 /**
  * /partner -- one door for everyone who sells on Apnazo.
  *
- *   /partner                 choose Restaurant, Store or Medical store
+ *   /partner                 the Partner Hub: choose Restaurant or Store
  *   /partner/login/:type     sign in: phone and OTP
  *   /partner/register/:type  register a new store: phone and OTP, then apply
  *                            (restaurants go to their own login and sign-up)
@@ -32,7 +33,7 @@ function TypeGate({ children }) {
 /** The application form and its status: a plain header over the page. */
 function HeaderPage() {
   return (
-    <div className="pd-font min-h-screen overflow-x-hidden bg-canvas text-ink">
+    <div className="pd-font min-h-screen overflow-x-hidden bg-canvas text-ink" style={PARTNER_TINT}>
       <header className="sticky top-0 z-30 border-b border-line bg-surface/90 backdrop-blur">
         <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between gap-4 px-4">
           <HubBrand small />
@@ -51,7 +52,7 @@ function HeaderPage() {
 
 export default function PartnerApp() {
   return (
-    <Suspense fallback={<BrandSplash partner />}>
+    <Suspense fallback={<BrandSplash />}>
       <Routes>
         <Route index element={<ChoosePartner />} />
         <Route path="login/:type" element={<TypeGate><PartnerLogin mode="login" /></TypeGate>} />

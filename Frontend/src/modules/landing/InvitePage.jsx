@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import { useParams } from "react-router-dom"
 import { APP_LIVE, PLAY_URL, FONT_HREF } from "./content"
-import { Logo } from "./chrome"
+import { Logo } from "@/shared/components/ApnazoLogo"
 import "./landing.css"
 
 /*
@@ -47,11 +47,11 @@ export default function InvitePage() {
   }
 
   return (
-    <main style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", padding: 24, background: "#FFF7EF", fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}>
+    <main style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", padding: 24, background: "#F1F8EC", fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}>
       <section style={{ width: "100%", maxWidth: 420, background: "#fff", borderRadius: 24, padding: 28, boxShadow: "0 20px 50px rgba(120, 60, 20, 0.12)", textAlign: "center" }}>
-        <div style={{ display: "flex", justifyContent: "center" }}><Logo size={56} withName={false} /></div>
+        <div style={{ display: "flex", justifyContent: "center" }}><Logo size={56} /></div>
         <h1 style={{ fontSize: 26, fontWeight: 800, color: "#1f2937", margin: "18px 0 6px" }}>You are invited to Apnazo</h1>
-        <p style={{ fontSize: 15, color: "#4b5563", margin: 0 }}>Food from restaurants you love and groceries in minutes, in one app.</p>
+        <p style={{ fontSize: 15, color: "#4b5563", margin: 0 }}>Food, groceries, rides, home services and more, in one app.</p>
 
         {code ? (
           <>
@@ -76,7 +76,7 @@ export default function InvitePage() {
           </a>
         ) : (
           <p style={{ marginTop: 22, background: "#f3f4f6", color: "#374151", borderRadius: 999, padding: "12px 16px", fontSize: 14, fontWeight: 600 }}>
-            The app is coming soon to Google Play. Keep this code for when you sign up.
+            The app is launching soon on Google Play. Keep this code for when you sign up.
           </p>
         )}
       </section>

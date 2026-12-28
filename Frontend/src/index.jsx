@@ -5,6 +5,7 @@ import App from './app/App.jsx'
 import { isModuleAuthenticated } from './modules/Food/utils/auth.js'
 import { applySavedTheme } from './shared/utils/theme.js'
 import { installStaleBuildReload } from './app/staleBuildReload.js'
+import { runtimeReady } from './config/runtimeEnv.js'
 import './shared/styles/global.css'
 
 // Installed before anything lazy-loads, so a chunk failure is always seen.
@@ -24,7 +25,10 @@ const NATIVE_LAST_ROUTE_KEY = 'native_last_route'
 // broke it for the rest of the page's life.
 //
 // Capped, so a slow or unreachable settings endpoint cannot hold the app back --
-// on timeout the build-time values stand, exactly as before.
+// on timeout the build-time values stand, exactly as before (runtimeReady).
+//
+// The public pages (home, partner pages, partner hub, invite) read none of it, so they render at once; the pages
+// they lead to wait for it themselves (app/routes.jsx, Food/routes.jsx, PartnerApp.jsx).
 /**
  * Recover from a chunk that no longer exists.
  *
@@ -65,20 +69,6 @@ const recoverFromStaleChunk = (reason) => {
 }
 window.addEventListener('vite:preloadError', (event) => recoverFromStaleChunk(event?.payload))
 window.addEventListener('unhandledrejection', (event) => recoverFromStaleChunk(event?.reason))
-
-const RUNTIME_ENV_MAX_WAIT_MS = 1500
-
-const loadRuntimeConfig = async () => {
-  try {
-    const { loadRuntimeEnv } = await import('./config/runtimeEnv.js')
-    await Promise.race([
-      loadRuntimeEnv(),
-      new Promise((resolve) => setTimeout(resolve, RUNTIME_ENV_MAX_WAIT_MS))
-    ])
-  } catch {
-    /* build-time env stands */
-  }
-}
 
 // Load food module business settings (favicon, title) — non-critical
 import('./modules/Food/utils/businessSettings.js')
@@ -229,7 +219,10 @@ import { AppProviders } from './app/providers.jsx'
 const rootElement = document.getElementById('root')
 if (!rootElement) throw new Error('Root element not found')
 
-loadRuntimeConfig().then(() => {
+const publicPage = !isNativeLikeShell() && /^\/($|(restaurant-partner|delivery-partner|partner)\/?$|r\/)/.test(window.location.pathname)
+const configLoaded = runtimeReady()
+
+;(publicPage ? Promise.resolve() : configLoaded).then(() => {
   createRoot(rootElement).render(
     <AppProviders>
       <App />

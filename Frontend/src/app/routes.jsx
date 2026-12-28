@@ -4,21 +4,28 @@ import { applyFoodUserTheme, applySavedTheme, applyTheme } from '../shared/utils
 
 const NATIVE_LAST_ROUTE_KEY = 'native_last_route'
 
-// Eagerly import the Food and Taxi service modules for fast, smooth transitions without reloads
-import FoodApp from '../modules/Food/routes'
-import TaxiApp from '../modules/Taxi/TaxiApp'
-const AuthApp = lazy(() => import('../modules/auth/routes'))
-const HelpSupportPage = lazy(() => import('../modules/auth/pages/HelpSupportPage'))
-const TermsPage = lazy(() => import('../modules/auth/pages/TermsPage'))
-const PrivacyPage = lazy(() => import('../modules/auth/pages/PrivacyPage'))
+// Each module is its own file, so the public pages do not download the food and taxi apps first. The one the address
+// asks for starts loading at once, together with the runtime config.
+// configured(): the public pages render before the runtime config (Firebase, maps key) is in; a page that reads it waits.
+const configured = (load) => () => runtimeReady().then(load)
+const FoodApp = lazyWithPreload('food-app', () => import('../modules/Food/routes'))
+const TaxiApp = lazyWithPreload('taxi-app', () => import('../modules/Taxi/TaxiApp'))
+const startAt = `${window.location.pathname}${window.location.hash}`
+if (startAt.includes('/food/')) FoodApp.preload().catch(() => {})
+if (startAt.includes('/taxi/')) TaxiApp.preload().catch(() => {})
+const AuthApp = lazy(configured(() => import('../modules/auth/routes')))
+const HelpSupportPage = lazy(configured(() => import('../modules/auth/pages/HelpSupportPage')))
+const TermsPage = lazy(configured(() => import('../modules/auth/pages/TermsPage')))
+const PrivacyPage = lazy(configured(() => import('../modules/auth/pages/PrivacyPage')))
 const PartnerApp = lazyWithPreload('partner-app', () => import('../modules/partner/PartnerApp'))
-const DeveloperApp = lazy(() => import('../modules/Developer/DeveloperApp'))
+const DeveloperApp = lazy(configured(() => import('../modules/Developer/DeveloperApp')))
 const LandingPage = lazy(() => import('../modules/landing/LandingPage'))
-const PartnerPage = lazy(() => import('../modules/landing/PartnerPage'))
+const PartnerPage = lazyWithPreload('partner-page', () => import('../modules/landing/PartnerPage'))
 const InvitePage = lazy(() => import('../modules/landing/InvitePage'))
-import ProtectedRoute from '@food/components/ProtectedRoute'
 import BrandSplash from '../shared/components/BrandSplash'
 import { lazyWithPreload } from '../shared/utils/lazyPreload'
+import { settleSplash } from '../shared/utils/splash'
+import { runtimeReady } from '../config/runtimeEnv'
 import { useFeatureFlags } from '../config/featureFlags'
 
 const PageLoader = () => (
@@ -61,7 +68,7 @@ const FoodAppWrapper = () => {
     return <Navigate to="/" replace />
   }
   return (
-    <Suspense fallback={inRestaurant ? <BrandSplash partner /> : <PageLoader />}>
+    <Suspense fallback={inRestaurant ? <BrandSplash /> : <PageLoader />}>
       <FoodApp />
     </Suspense>
   )
@@ -86,10 +93,12 @@ const RedirectToFood = () => {
 };
 
 
-const AdminRouter = lazy(() => import('../modules/Food/components/admin/AdminRouter'))
+const AdminRouter = lazy(configured(() => import('../modules/Food/components/admin/AdminRouter')))
 
 const AppRoutes = () => {
   const location = useLocation()
+
+  useEffect(() => { settleSplash() }, [])
 
   useLayoutEffect(() => {
     const syncThemeForCurrentRoute = () => {
@@ -180,7 +189,7 @@ const AppRoutes = () => {
         <Route path="/login/*" element={<Suspense fallback={<PageLoader />}><AuthApp /></Suspense>} />
 
         {/* Partner sign-in and registration: restaurant, store, medical store */}
-        <Route path="/partner/*" element={<Suspense fallback={<BrandSplash partner />}><PartnerApp /></Suspense>} />
+        <Route path="/partner/*" element={<Suspense fallback={<BrandSplash />}><PartnerApp /></Suspense>} />
 
         {/* Developer panel: its own sign-in and session, linked from nowhere else */}
         <Route path="/developer/*" element={<Suspense fallback={<PageLoader />}><DeveloperApp /></Suspense>} />

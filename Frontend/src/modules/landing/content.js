@@ -1,91 +1,50 @@
-// Copy and data for the public site (home, restaurant partner, delivery partner).
-// Every claim here is a feature that exists in the apps today. No numbers, no cities, by request.
+// Copy and data for the public site (home, restaurant partner, delivery partner). The services live in services.js.
+// No numbers, no cities, by request.
 
 // Android listings, from the applicationId in each app's android/app/build.gradle
-// The apps are not on Google Play yet: every store button shows "Coming soon" and links nowhere.
-// Set to true on launch day and the buttons turn back into links to the URLs below.
+// The apps are not on Google Play yet: the hero says "Launching Soon" and every store button links nowhere.
+// Set to true on launch day: the hero note goes and the buttons turn into links to the URLs below.
 export const APP_LIVE = false
 export const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.apnazo.user'
 export const RIDER_PLAY_URL = 'https://play.google.com/store/apps/details?id=com.apnazo.rider'
 export const PARTNER_PLAY_URL = 'https://play.google.com/store/apps/details?id=com.apnazo.partner'
 
-export const INTRO_KEY = 'apnazo_intro_v2'
 
 export const FONT_HREF =
-  'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap'
-
-// The services on the home page. Add a module here (live: true once it is on) and it gets its own card.
-export const MODULES = [
-  { key: 'food', live: true, title: 'Food delivery', body: 'Hot meals from the best restaurants near you.', img: '/landing/photos/mod-food.webp', tone: 'night' },
-  { key: 'quick', live: true, title: 'Quick', body: 'Fruit, vegetables, dairy and home basics in minutes.', img: '/landing/photos/mod-quick.webp', tone: 'day' },
-]
-
-export const STATEMENT =
-  'Apnazo is one app for the two things you order most: a proper meal from a kitchen you love, and the groceries that keep a home running. Order in a few taps, follow it live, pay your way.'
-export const STATEMENT_ACCENT = ['meal', 'groceries']
-
-export const WORLDS = [
-  {
-    key: 'food',
-    kicker: 'Food delivery',
-    title: 'Your favourite restaurants, at the door while it’s still hot',
-    body: 'Browse full menus from kitchens around you and check out in a few taps. From the moment the restaurant accepts, you can see where your food is.',
-    points: ['Menus from restaurants near you', 'Coupons applied at checkout', 'Your rider, live on the map', 'Pay online or cash on delivery'],
-  },
-  {
-    key: 'daily',
-    kicker: 'Quick',
-    title: 'Milk, fruit and home basics, delivered in minutes',
-    body: 'Ran out of eggs halfway through breakfast? Fill a basket from the store nearby and it is on its way before you have cleared the table.',
-    points: ['Fresh fruit and vegetables', 'Dairy, bread and eggs', 'Snacks and household essentials', 'At your door in minutes'],
-  },
-]
+  'https://fonts.googleapis.com/css2?family=Kaushan+Script&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap'
 
 export const TRACK_STEPS = [
-  ['Order placed', 'Sent to the restaurant'],
-  ['Accepted', 'The kitchen has it'],
-  ['Being prepared', 'Your rider is assigned'],
-  ['Picked up', 'On the road now'],
-  ['Arriving', 'Almost at your door'],
-  ['Delivered', 'Enjoy your meal'],
+  ['Booked', 'Your order, ride or visit is in'],
+  ['Accepted', 'The partner has confirmed it'],
+  ['Getting ready', 'Someone is assigned to you'],
+  ['On the way', 'Moving on the map now'],
+  ['Arriving', 'Almost there'],
+  ['Done', 'Rate it in a tap'],
 ]
 
-// The moving strip under the hero: real photos (Pexels, free licence) in public/landing/photos
-export const ITEMS = [
-  { id: 'biryani', name: 'Chicken biryani', world: 'Food' },
-  { id: 'milk', name: 'Milk and dairy', world: 'Quick' },
-  { id: 'paneer', name: 'Paneer butter masala', world: 'Food' },
-  { id: 'tomatoes', name: 'Fresh tomatoes', world: 'Quick' },
-  { id: 'dal', name: 'Dal tadka', world: 'Food' },
-  { id: 'fruit', name: 'Fresh fruit', world: 'Quick' },
-  { id: 'naan', name: 'Butter naan', world: 'Food' },
-  { id: 'eggs', name: 'Eggs', world: 'Quick' },
-  { id: 'veggies', name: 'Vegetables', world: 'Quick' },
-].map((it) => ({ ...it, src: `/landing/photos/item-${it.id}.webp` }))
-
-// The small things, each one pinned to a line of the receipt beside it
+// What every service shares
 export const THINGS = [
-  { key: 'addr', title: 'Saved addresses', body: 'Save home, work and more once. Switch between them with a tap at checkout.' },
-  { key: 'coupon', title: 'Coupons at checkout', body: 'Pick an offer and see the new total before you place the order.' },
-  { key: 'pay', title: 'Pay the way you like', body: 'Pay online at checkout, or keep cash ready and pay the rider at your door.' },
-  { key: 'rate', title: 'Rate and save favourites', body: 'Rate what you ordered and keep a wishlist of the dishes you love.' },
-  { key: 'again', title: 'Order again', body: 'Every past order is one tap away from being your next one.' },
-  { key: 'help', title: 'Help when something goes wrong', body: 'Raise a support ticket from the order itself and follow it until it is sorted.' },
+  { key: 'addr', title: 'Saved addresses', body: 'Save home, work and more once. Use them for dinner, a cab or a plumber.' },
+  { key: 'coupon', title: 'Coupons and offers', body: 'Pick an offer and see the new total before you confirm.' },
+  { key: 'pay', title: 'Pay the way you like', body: 'Pay online, use your reward points, or keep cash ready and pay in person.' },
+  { key: 'rate', title: 'Rate and save favourites', body: 'Rate every order and visit, and keep the ones you love close.' },
+  { key: 'again', title: 'Book again', body: 'Your history stays in one place, ready to repeat.' },
+  { key: 'help', title: 'Help when something goes wrong', body: 'Raise a ticket from the order or booking and follow it until it is sorted.' },
 ]
 
 export const STOPS = [
-  ['Choose Food or Quick', 'Pick a restaurant, or fill a basket from the store nearby'],
-  ['Place your order', 'Apply a coupon, then pay online or choose cash on delivery'],
-  ['Follow it home', 'Watch your rider on the map until they reach your door'],
+  ['Choose a service', 'Food, groceries, a cab, a repair: open the one you need'],
+  ['Book it your way', 'Pick the details, apply a coupon, then pay online or in cash'],
+  ['Follow it live', 'Watch it on the map, get updates, and rate it when it is done'],
 ]
 
 export const HOME_FAQ = [
-  ['What can I order on Apnazo?', 'Meals from restaurants near you, and everyday essentials on Quick, like fruit, vegetables, dairy, bread, eggs, snacks and household essentials from stores nearby.'],
-  ['How do I pay?', 'Pay online at checkout, or choose cash on delivery and pay the rider when your order arrives. You can also apply a coupon before you pay.'],
-  ['Can I see where my order is?', 'Yes. Once your order is accepted you can follow it in the app, and when it is picked up you can watch your rider on the map until they reach your door.'],
-  ['Where do I get the app?', 'Apnazo is on Google Play for Android phones. Install it, sign in with your phone number and set your delivery address.'],
-  ['Can I save my addresses and order again?', 'Yes. Save home, work or any other address once, and reorder a past order from your order history in a couple of taps.'],
-  ['What if something is wrong with my order?', 'Open the order in the app and raise a support ticket, or visit the Support page. Our team will pick it up from there.'],
+  ['What is Apnazo?', 'Apnazo is a super app: many services and many local businesses in one place. Food, groceries, shopping, rides, hotels, home and spiritual services, health, education and property rental, with one account for all of them.'],
+  ['Which services can I use in my area?', 'We start with food delivery and quick commerce. The other services open one after another, and the app shows what is available at your address.'],
+  ['Do I need a separate account for each service?', 'No. You sign in once with your phone number. Your addresses, reward points and history work across the app.'],
+  ['How do I pay?', 'Pay online, or choose cash where it is offered. Reward points can be used at checkout. You can apply a coupon before you confirm.'],
+  ['How can my business join?', 'Open “Be a part of Apnazo” on this page and choose what you do. Restaurants and grocery stores can register online today, and riders sign up in the rider app. For the services that are coming soon, write to us from the Support page.'],
+  ['What if something goes wrong?', 'Raise a ticket from the order or booking in the app, or visit the Support page. Our team will pick it up from there.'],
 ]
 
 export const PARTNER_PAGES = {

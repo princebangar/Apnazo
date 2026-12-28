@@ -25,6 +25,17 @@ export default defineConfig({
     react(),
     tailwindcss(),
     {
+      // The app's stylesheet goes after the splash in <body>: in <head> it would hold back the first paint.
+      name: 'styles-after-splash',
+      transformIndexHtml: {
+        order: 'post',
+        handler(html) {
+          const links = html.match(/[ \t]*<link rel="stylesheet"[^>]*href="\/assets\/[^>]*>\n?/g) || []
+          return links.reduce((out, link) => out.replace(link, ''), html).replace('</body>', () => `${links.join('')}</body>`)
+        },
+      },
+    },
+    {
       name: 'emit-build-version',
       generateBundle() {
         this.emitFile({

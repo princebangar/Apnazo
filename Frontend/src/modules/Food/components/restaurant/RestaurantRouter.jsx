@@ -58,7 +58,7 @@ const Analytics = panelPage("Analytics", () => import("@food/pages/restaurant/An
 
 const Welcome = lazy(() => import("@food/pages/restaurant/auth/Welcome"))
 const RestaurantAuth = lazyWithPreload("restaurant-auth", () => import("@food/pages/restaurant/auth/RestaurantAuth"))
-const authPage = (page) => <Suspense fallback={<BrandSplash partner />}><RestaurantAuth page={page} /></Suspense>
+const authPage = (page) => <Suspense fallback={<BrandSplash />}><RestaurantAuth page={page} /></Suspense>
 const ForgotPassword = lazy(() => import("@food/pages/restaurant/auth/ForgotPassword"))
 const VerificationPending = lazy(() => import("@food/pages/restaurant/auth/VerificationPending"))
 
@@ -67,7 +67,7 @@ export const PANEL_PAGES = ["OrdersMain", "Dashboard", "RestaurantNotifications"
 
 export default function RestaurantRouter() {
   return (
-    <Suspense fallback={<BrandSplash partner />}>
+    <Suspense fallback={<BrandSplash />}>
       <Routes>
         {/* Auth Routes */}
         <Route path="welcome" element={<Welcome />} />

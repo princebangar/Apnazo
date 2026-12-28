@@ -5,8 +5,9 @@ import {
   Rocket, ShoppingBasket, Smartphone, Star, Store, Tag, UserPlus, UtensilsCrossed, Wallet,
 } from 'lucide-react'
 import './landing.css'
+import './home.css'
 import { PARTNER_PAGES } from './content'
-import { ArrowButton, Faq, HeroBackdrop, SiteFooter, SiteNav, StoreButton, useReveal, useSitePage } from './chrome'
+import { ArrowButton, BrandMark, Faq, HeroWave, SiteFooter, SiteNav, StoreButton, useReveal, useSitePage } from './chrome'
 import { Steps } from './sections'
 import audienceRestaurant from '@food/assets/partner/hub_restaurant.webp'
 import audienceStore from '@food/assets/partner/hub_store.webp'
@@ -21,31 +22,30 @@ const STEP_ICONS = {
   delivery: [Smartphone, UserPlus, FileText, Power],
 }
 
-// The restaurant page's banner: every Apnazo service a partner can grow with, as photo tiles. Food and Quick
-// Commerce take orders today; Taxi & Travel and Hotels are on the way. Static: the page's entrance is its only motion.
+// The restaurant page's banner: every Apnazo service a partner can grow with, as photo tiles.
+// Static: the page's entrance is its only motion.
 const SERVICES = [
-  { key: 'food', img: audienceRestaurant, icon: UtensilsCrossed, name: 'Food & Restaurants', note: 'Live now', live: true },
-  { key: 'quick', img: audienceStore, icon: ShoppingBasket, name: 'Quick Commerce', note: 'Live now', live: true },
-  { key: 'taxi', img: '/landing/photos/mod-taxi.webp', icon: CarTaxiFront, name: 'Taxi & Travel', note: 'Coming soon' },
+  { key: 'food', img: audienceRestaurant, icon: UtensilsCrossed, name: 'Food & Restaurants', note: 'Delivery and dining' },
+  { key: 'quick', img: audienceStore, icon: ShoppingBasket, name: 'Quick Commerce', note: 'Daily needs in minutes' },
+  { key: 'taxi', img: '/landing/photos/mod-taxi.webp', icon: CarTaxiFront, name: 'Rides', note: 'Coming soon' },
   { key: 'hotel', img: '/landing/photos/mod-hotel.webp', icon: Hotel, name: 'Hotels', note: 'Coming soon' },
 ]
 
 function RestaurantVisual() {
   return (
-    <div className="ao-svc" role="img" aria-label="Apnazo services: Food and Quick Commerce live now, Taxi and Hotels coming soon">
+    <div className="ao-svc" role="img" aria-label="Apnazo services: Food, Quick Commerce, Taxi and Hotels">
       <div className="ao-svc__card" aria-hidden="true">
         <div className="ao-svc__head">
-          <img src="/apnazo-partner-logo.png" width="44" height="44" alt="" />
+          <BrandMark size={46} />
           <span className="ao-svc__title"><strong>One partner panel</strong><small>For every Apnazo service</small></span>
-          <span className="ao-svc__badge"><span className="ao-live-dot" />2 live</span>
         </div>
         <div className="ao-svc__grid">
-          {SERVICES.map(({ key, img, icon: Icon, name, note, live }) => (
+          {SERVICES.map(({ key, img, icon: Icon, name, note }) => (
             <figure key={key} className={`ao-svc__tile ao-svc__tile--${key}`}>
               <img src={img} alt="" loading="lazy" />
               <figcaption>
                 <span className={`ao-svc__ic ao-svc__ic--${key}`}><Icon /></span>
-                <span className="ao-svc__name"><strong>{name}</strong><small className={live ? 'is-live' : ''}>{note}</small></span>
+                <span className="ao-svc__name"><strong>{name}</strong><small>{note}</small></span>
               </figcaption>
             </figure>
           ))}
@@ -63,18 +63,18 @@ function RiderVisual() {
     <div className="ao-phone" role="img" aria-label="The rider app: a map with the route from pickup to drop, and a new delivery to accept">
       <div className="ao-phone__screen">
         <svg className="ao-phone__map" viewBox="0 0 360 560" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
-          <rect width="360" height="560" fill="#f4efe6" />
+          <rect width="360" height="560" fill="#e9f3e4" />
           <g fill="#ffffff">
             {[[0, 0, 50, 100], [90, 0, 110, 100], [240, 0, 120, 100], [0, 140, 50, 140], [90, 140, 110, 140], [240, 140, 120, 140], [0, 320, 50, 240], [90, 320, 110, 240], [240, 320, 120, 240]].map(([x, y, w, h]) => (
               <rect key={`${x}-${y}`} x={x + 4} y={y + 4} width={w - 8} height={h - 8} rx="10" />
             ))}
           </g>
-          <rect x="102" y="152" width="86" height="116" rx="12" fill="#d9eedd" />
-          <path d={RIDE_ROUTE} stroke="#f3dcc6" strokeWidth="8" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-          <path d={RIDE_ROUTE} className="ao-phone__route" stroke="#f26a1b" strokeWidth="6" fill="none" strokeLinecap="round" strokeLinejoin="round" pathLength="1" />
-          <circle cx="70" cy="300" r="10" fill="#0f5d4c" />
-          <circle cx="310" cy="120" r="16" fill="#f26a1b" opacity=".2" />
-          <circle cx="310" cy="120" r="9" fill="#f26a1b" />
+          <rect x="102" y="152" width="86" height="116" rx="12" fill="#cfe8c6" />
+          <path d={RIDE_ROUTE} stroke="#fbd9b2" strokeWidth="8" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+          <path d={RIDE_ROUTE} className="ao-phone__route" stroke="#f57c0b" strokeWidth="6" fill="none" strokeLinecap="round" strokeLinejoin="round" pathLength="1" />
+          <circle cx="70" cy="300" r="10" fill="#0b5a35" />
+          <circle cx="310" cy="120" r="16" fill="#f57c0b" opacity=".2" />
+          <circle cx="310" cy="120" r="9" fill="#f57c0b" />
         </svg>
         <div className="ao-phone__top">
           <span><span className="ao-dot ao-dot--green" />You are online</span>
@@ -95,21 +95,20 @@ function RiderVisual() {
 
 export default function PartnerPage({ kind }) {
   const page = PARTNER_PAGES[kind]
-  const scrolled = useSitePage(`${page.title} · Apnazo`)
+  useSitePage(`${page.title} · Apnazo`)
   useReveal([kind])
   const rise = (i) => ({ initial: { opacity: 0, y: 12 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.35, ease: EASE, delay: i * 0.04 } })
   const AudienceIcon = kind === 'delivery' ? Bike : Store
 
   const primary = page.primary.href
-    ? <StoreButton href={page.primary.href} top="Get the rider app on" tone="light" />
+    ? <StoreButton href={page.primary.href} top="Get the rider app on" />
     : <ArrowButton to={page.primary.to} tone="primary" newTab>{page.primary.label}</ArrowButton>
 
   return (
     <div className="ao">
-      <SiteNav scrolled={scrolled} />
+      <SiteNav />
       <main>
-        <section className="ao-hero ao-hero--partner ao-hero--dark">
-          <HeroBackdrop />
+        <section className="ao-hero ao-hero--partner">
           <div className="ao-wrap ao-hero__grid">
             <div className="ao-hero__copy">
               <motion.p className="ao-eyebrow" {...rise(0)}><span className="ao-dot" />{page.kicker}</motion.p>
@@ -117,13 +116,14 @@ export default function PartnerPage({ kind }) {
               <motion.p className="ao-hero__lead" {...rise(2)}>{page.lead}</motion.p>
               <motion.div className="ao-hero__actions" {...rise(3)}>
                 {primary}
-                {page.secondary && <StoreButton href={page.secondary.href} top="Partner app on" tone="light" />}
+                {page.secondary && <StoreButton href={page.secondary.href} top="Partner app on" />}
               </motion.div>
             </div>
             <motion.div className="ao-phero__vis" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: EASE, delay: 0.08 }}>
               {kind === 'delivery' ? <RiderVisual /> : <RestaurantVisual />}
             </motion.div>
           </div>
+          <HeroWave />
         </section>
 
         <section className="ao-section">
@@ -162,8 +162,7 @@ export default function PartnerPage({ kind }) {
               {page.features.map(([icon, t, d], i) => {
                 const Icon = ICONS[icon]
                 return (
-                  <li key={t} className={`ao-thing ao-tone--${['orange', 'green', 'blue', 'rose', 'amber', 'violet'][i % 6]}`} data-reveal style={{ transitionDelay: `${(i % 3) * 50}ms` }}>
-                    <span className="ao-thing__n" aria-hidden="true">0{i + 1}</span>
+                  <li key={t} className={`ao-thing ao-tone--${['orange', 'green'][i % 2]}`} data-reveal style={{ transitionDelay: `${(i % 3) * 50}ms` }}>
                     <span className="ao-thing__icon"><Icon size={22} strokeWidth={2} aria-hidden="true" /></span>
                     <h3>{t}</h3>
                     <p>{d}</p>
@@ -205,7 +204,7 @@ export default function PartnerPage({ kind }) {
               <div className="ao-close__art" aria-hidden="true">
                 <img className="ao-close__p ao-close__p--a" src={kind === 'delivery' ? '/landing/photos/hero-food.webp' : audienceRestaurant} alt="" loading="lazy" />
                 <img className="ao-close__p ao-close__p--b" src={kind === 'delivery' ? '/landing/photos/mod-quick.webp' : audienceStore} alt="" loading="lazy" />
-                <span className="ao-close__logo"><img src={kind === 'delivery' ? '/apnazo-rider-logo.png' : '/apnazo-partner-logo.png'} width="88" height="88" alt="" /></span>
+                <span className="ao-close__logo"><BrandMark size={76} /></span>
               </div>
             </div>
           </div>

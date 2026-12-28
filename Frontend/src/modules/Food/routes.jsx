@@ -2,6 +2,7 @@ import { Routes, Route, Navigate, useLocation, useNavigate } from "react-router-
 import { useEffect, Suspense, lazy } from "react"
 import BrandSplash from "@/shared/components/BrandSplash"
 import { lazyWithPreload } from "@/shared/utils/lazyPreload"
+import { runtimeReady } from "@/config/runtimeEnv"
 import ProtectedRoute from "@food/components/ProtectedRoute"
 import AuthRedirect from "@food/components/AuthRedirect"
 import Loader from "@food/components/Loader"
@@ -12,10 +13,10 @@ import { hasModuleSession } from "@food/utils/auth"
 import { useRestaurantNotifications } from "@food/hooks/useRestaurantNotifications"
 
 // Lazy Loading Components
-const UserRouter = lazy(() => import("@food/components/user/UserRouter"))
+const UserRouter = lazy(() => runtimeReady().then(() => import("@food/components/user/UserRouter")))
 
 // Restaurant Module
-const RestaurantRouter = lazyWithPreload("restaurant-router", () => import("@food/components/restaurant/RestaurantRouter"))
+const RestaurantRouter = lazyWithPreload("restaurant-router", () => runtimeReady().then(() => import("@food/components/restaurant/RestaurantRouter")))
 
 // Admin Module
 const AdminRouter = lazy(() => import("@food/components/admin/AdminRouter"))
@@ -24,7 +25,7 @@ const AdminSignup = lazy(() => import("@food/pages/admin/auth/AdminSignup"))
 const AdminForgotPassword = lazy(() => import("@food/pages/admin/auth/AdminForgotPassword"))
 
 // Delivery Module
-const DeliveryRouter = lazy(() => import("../DeliveryV2"))
+const DeliveryRouter = lazy(() => runtimeReady().then(() => import("../DeliveryV2")))
 
 function UserPathRedirect() {
   const location = useLocation()
@@ -105,7 +106,7 @@ export default function App() {
           <Route
             path="restaurant/*"
             element={
-              <Suspense fallback={<BrandSplash partner />}>
+              <Suspense fallback={<BrandSplash />}>
                 <RestaurantRouter />
               </Suspense>
             }
