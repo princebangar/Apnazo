@@ -2,17 +2,19 @@ import { useRef, useState } from "react"
 import { CheckCircle2, FileText, Loader2, Upload } from "lucide-react"
 import { partnerApi, errorMessage } from "../partnerApi"
 
-const isPdf = (url) => /\.pdf(\?|$)/i.test(String(url || ""))
+// A private file's link carries its name in ?key=..., so ".pdf" is followed by "&".
+const isPdf = (url) => /\.pdf(\?|&|$)/i.test(String(url || ""))
 
 /**
  * One document or photo. Uploads the moment it is chosen, so a slow connection
  * shows up here rather than as a long spinner on submit, and the application
  * only ever carries URLs.
  */
-export default function UploadField({ label, hint, required, value, onChange, token, accept = "image/*,application/pdf", capture }) {
+export default function UploadField({ label, hint, required, value, onChange, token, kind, accept = "image/*,application/pdf", capture }) {
   const input = useRef(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
+  const [noPreview, setNoPreview] = useState("") // a private link stops opening after a few minutes; the upload itself is still good
 
   const pick = async (file) => {
     if (!file) return
@@ -23,7 +25,7 @@ export default function UploadField({ label, hint, required, value, onChange, to
     setBusy(true)
     setError("")
     try {
-      const { url } = await partnerApi.upload(token, file)
+      const { url } = await partnerApi.upload(token, file, kind)
       onChange(url)
     } catch (e) {
       setError(errorMessage(e, "Upload failed. Try again."))
@@ -50,8 +52,8 @@ export default function UploadField({ label, hint, required, value, onChange, to
         <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-surface-2">
           {busy ? (
             <Loader2 className="h-5 w-5 animate-spin text-ink-3" />
-          ) : value && !isPdf(value) ? (
-            <img src={value} alt="" className="h-full w-full object-cover" />
+          ) : value && !isPdf(value) && noPreview !== value ? (
+            <img src={value} alt="" onError={() => setNoPreview(value)} className="h-full w-full object-cover" />
           ) : value ? (
             <FileText className="h-5 w-5 text-rose-500" />
           ) : (

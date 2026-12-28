@@ -10,6 +10,10 @@ import { motion, AnimatePresence } from "framer-motion"
 import { getDeliveryPartnerLogo, loadBusinessSettings, getCachedSettings } from "@food/utils/businessSettings"
 import { useSettings } from "../../../Taxi/shared/context/SettingsContext"
 
+/** The server sends delivery partners a 6-digit code (foodAuth.service.js). */
+const CODE_LENGTH = 6
+const emptyCode = () => Array(CODE_LENGTH).fill("")
+
 export default function DeliveryOTP() {
   const companyName = useCompanyName()
   const navigate = useNavigate()
@@ -38,7 +42,7 @@ export default function DeliveryOTP() {
     appSettings?.general?.logo ||
     businessLogo;
 
-  const [otp, setOtp] = useState(["", "", "", ""])
+  const [otp, setOtp] = useState(emptyCode)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState("")
   const [resendTimer, setResendTimer] = useState(0)
@@ -118,8 +122,8 @@ export default function DeliveryOTP() {
     newOtp[index] = value
     setOtp(newOtp)
     setError("")
-    if (value && index < 3) inputRefs.current[index + 1]?.focus()
-    if (!showNameInput && newOtp.every((digit) => digit !== "") && newOtp.length === 4) {
+    if (value && index < CODE_LENGTH - 1) inputRefs.current[index + 1]?.focus()
+    if (!showNameInput && newOtp.every((digit) => digit !== "") && newOtp.length === CODE_LENGTH) {
       handleVerify(newOtp.join(""))
     }
   }
@@ -141,18 +145,18 @@ export default function DeliveryOTP() {
 
   const handlePaste = (e) => {
     e.preventDefault()
-    const digits = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 4).split("")
+    const digits = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, CODE_LENGTH).split("")
     const newOtp = [...otp]
-    digits.forEach((digit, i) => { if (i < 4) newOtp[i] = digit })
+    digits.forEach((digit, i) => { if (i < CODE_LENGTH) newOtp[i] = digit })
     setOtp(newOtp)
-    if (!showNameInput && digits.length === 4) handleVerify(newOtp.join(""))
+    if (!showNameInput && digits.length === CODE_LENGTH) handleVerify(newOtp.join(""))
     else inputRefs.current[digits.length]?.focus()
   }
 
   const handleVerify = async (otpValue = null) => {
     if (showNameInput) return
     const code = otpValue || otp.join("")
-    if (code.length !== 4) return
+    if (code.length !== CODE_LENGTH) return
     setIsLoading(true)
     setError("")
     try {
@@ -198,13 +202,11 @@ export default function DeliveryOTP() {
             vehicleName: partner.vehicleName || "",
             vehicleNumber: partner.vehicleNumber || "",
             drivingLicenseNumber: partner.drivingLicenseNumber || "",
-            panNumber: partner.panNumber || "",
             aadharNumber: partner.aadharNumber || ""
           }))
           sessionStorage.setItem("deliverySignupDocs", JSON.stringify({
             profilePhoto: partner.profilePhoto || null,
             aadharPhoto: partner.aadharPhoto || null,
-            panPhoto: partner.panPhoto || null,
             drivingLicensePhoto: partner.drivingLicensePhoto || null
           }))
         }
@@ -245,7 +247,7 @@ export default function DeliveryOTP() {
     setIsLoading(true); setError("")
     try { await deliveryAPI.sendOTP(authData?.phone, authData?.purpose || "login"); setResendTimer(60); }
     catch (err) { setError("Resend failed."); } finally { setIsLoading(false); }
-    setOtp(["", "", "", ""]); setShowNameInput(false); setName(""); setVerifiedOtp("")
+    setOtp(emptyCode()); setShowNameInput(false); setName(""); setVerifiedOtp("")
   }
 
   if (!authData) return null
@@ -317,7 +319,7 @@ export default function DeliveryOTP() {
               >
                 {!showNameInput ? (
                   <div className="space-y-10">
-                    <div className="flex justify-center gap-4">
+                    <div className="flex justify-center gap-2 sm:gap-3">
                       {otp.map((digit, index) => (
                         <div key={index} className="relative">
                           <input
@@ -329,7 +331,7 @@ export default function DeliveryOTP() {
                             onFocus={() => setFocusedIndex(index)}
                             onBlur={() => setFocusedIndex(null)}
                             disabled={isLoading}
-                            className={`w-14 h-16 sm:w-16 sm:h-20 text-center text-3xl font-black bg-[#F8F9FA] dark:bg-zinc-900 border-2 rounded-2xl text-[#1A1A1A] dark:text-white transition-all outline-none shadow-sm ${focusedIndex === index ? "border-[#F38F24] ring-2 ring-[#F38F24]/20" : "border-gray-200 dark:border-zinc-800"
+                            className={`w-11 h-14 sm:w-14 sm:h-16 text-center text-2xl font-black bg-[#F8F9FA] dark:bg-zinc-900 border-2 rounded-2xl text-[#1A1A1A] dark:text-white transition-all outline-none shadow-sm ${focusedIndex === index ? "border-[#F38F24] ring-2 ring-[#F38F24]/20" : "border-gray-200 dark:border-zinc-800"
                               }`}
                           />
                           {digit && (

@@ -177,7 +177,7 @@ export const createPartnerOnboarding = ({ foodAuth, config = defaultConfig, Rest
         for (const f of ['panImage', 'gstImage', 'fssaiImage']) {
             if (body[f] === undefined || body[f] === null || body[f] === '') { delete set[f]; continue; }
             const key = keyFromReference(body[f]);
-            if (!key || !key.startsWith('private/')) throw bad('Upload the document photo again.');
+            if (!key || !key.startsWith('private/')) throw bad(`Upload the ${{ panImage: 'PAN card', gstImage: 'GST certificate', fssaiImage: 'FSSAI licence' }[f]} photo again.`);
             set[f] = key;
         }
         const contact = last10Of(body.primaryContactNumber);
@@ -248,7 +248,7 @@ export const createPartnerOnboarding = ({ foodAuth, config = defaultConfig, Rest
             const v = body[field];
             if (v === undefined || v === null || v === '') return null;
             const key = keyFromReference(v);
-            if (!key || !key.startsWith('private/')) throw bad('Upload the document photo again.');
+            if (!key || !key.startsWith('private/')) throw bad(`Upload the ${asked.find((d) => `doc_${d.key}` === field)?.label || 'document'} photo again.`);
             return key;
         };
         // a turned-down store may change only what the admin turned down (and add a document it never sent); an accepted one stays

@@ -8,6 +8,32 @@ const debugWarn = (...args) => {}
 const debugError = (...args) => {}
 
 
+/** The vehicle types the server accepts (core/riders/riderDocs.js). */
+const VEHICLE_TYPES = [
+  ["bike", "Bike"], ["bike_lite", "Bike Lite"], ["scooter", "Scooter"], ["auto", "Auto"],
+  ["auto_lite", "Auto Lite"], ["three_wheeler", "Three-Wheeler"], ["cab", "Cab"],
+]
+const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
+/** The latest birth date of someone who is 18 today. */
+const adultBefore = () => {
+  const d = new Date()
+  d.setFullYear(d.getFullYear() - 18)
+  return ymd(d)
+}
+const FIELD = "w-full px-4 py-3 border rounded-xl bg-[#F8F9FA] border-gray-200 focus:outline-none focus:border-[#F38F24] focus:ring-1 focus:ring-[#F38F24] transition-all font-semibold text-[#1A1A1A]"
+
+function Field({ label, error, children }) {
+  return (
+    <div>
+      <label className="block text-sm font-medium text-gray-700 mb-1">
+        {label} <span className="text-red-500">*</span>
+      </label>
+      {children}
+      {error && <p className="text-red-500 text-sm mt-1">{error}</p>}
+    </div>
+  )
+}
+
 export default function SignupStep1() {
   const navigate = useNavigate()
   const location = useLocation()
@@ -23,11 +49,17 @@ export default function SignupStep1() {
       address: "",
       city: "",
       state: "",
+      dob: "",
+      gender: "",
+      emergencyName: "",
+      emergencyPhone: "",
+      deliveryType: "both",
       vehicleType: "bike",
       vehicleName: "",
+      vehicleColor: "",
       vehicleNumber: "",
       drivingLicenseNumber: "",
-      panNumber: "",
+      drivingLicenseExpiry: "",
       aadharNumber: ""
     }
     if (saved) {
@@ -83,12 +115,16 @@ export default function SignupStep1() {
     const { name, value } = e.target
     let updatedValue = value
 
-    // Auto-uppercase for Vehicle, DL and PAN numbers
-    if (name === "vehicleNumber" || name === "panNumber" || name === "drivingLicenseNumber") {
+    // Auto-uppercase for Vehicle and DL numbers
+    if (name === "vehicleNumber" || name === "drivingLicenseNumber") {
       updatedValue = value.toUpperCase()
     }
 
-    if (name === "name") {
+    if (name === "emergencyPhone") {
+      updatedValue = value.replace(/\D/g, "").slice(0, 10)
+    }
+
+    if (name === "name" || name === "emergencyName") {
       updatedValue = sanitizeNameValue(value)
     }
 
@@ -167,16 +203,32 @@ export default function SignupStep1() {
       newErrors.drivingLicenseNumber = "Invalid DL format (e.g., DL0120110012345)"
     }
 
-    if (!formData.panNumber.trim()) {
-      newErrors.panNumber = "PAN number is required"
-    } else if (!/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(formData.panNumber)) {
-      newErrors.panNumber = "Invalid PAN format (e.g., ABCDE1234F)"
+    if (!formData.dob) {
+      newErrors.dob = "Date of birth is required"
+    } else if (formData.dob > adultBefore()) {
+      newErrors.dob = "You must be 18 or older to register"
+    }
+    if (!formData.gender) newErrors.gender = "Choose your gender"
+    if (formData.emergencyName.trim().length < 2) newErrors.emergencyName = "Emergency contact name is required"
+    if (!/^[6-9]\d{9}$/.test(formData.emergencyPhone)) {
+      newErrors.emergencyPhone = "Enter a valid 10-digit mobile number"
+    } else if (formData.emergencyPhone === String(formData.phone || "").replace(/\D/g, "").slice(-10)) {
+      newErrors.emergencyPhone = "Use a number different from yours"
+    }
+    if (String(formData.vehicleName || "").trim().length < 2) newErrors.vehicleName = "Enter the vehicle make and model"
+    if (String(formData.vehicleColor || "").trim().length < 2) newErrors.vehicleColor = "Enter the vehicle colour"
+    if (!formData.drivingLicenseExpiry) {
+      newErrors.drivingLicenseExpiry = "Licence expiry date is required"
+    } else if (formData.drivingLicenseExpiry < ymd(new Date())) {
+      newErrors.drivingLicenseExpiry = "This licence has expired. Renew it to register"
     }
 
     if (!formData.aadharNumber.trim()) {
       newErrors.aadharNumber = "Aadhar number is required"
     } else if (!/^\d{12}$/.test(formData.aadharNumber.replace(/\s/g, ""))) {
       newErrors.aadharNumber = "Aadhar number must be 12 digits"
+    } else if (/^[01]/.test(formData.aadharNumber)) {
+      newErrors.aadharNumber = "Aadhar number does not start with 0 or 1"
     }
 
     setErrors(newErrors)
@@ -203,11 +255,17 @@ export default function SignupStep1() {
         address: formData.address.trim(),
         city: formData.city.trim(),
         state: formData.state.trim(),
-        vehicleType: formData.vehicleType || "bike",
+        dob: formData.dob,
+        gender: formData.gender,
+        emergencyName: formData.emergencyName.trim(),
+        emergencyPhone: formData.emergencyPhone,
+        deliveryType: formData.deliveryType || "both",
+        vehicleType: VEHICLE_TYPES.some(([k]) => k === formData.vehicleType) ? formData.vehicleType : "bike",
+        vehicleColor: formData.vehicleColor.trim(),
+        drivingLicenseExpiry: formData.drivingLicenseExpiry,
         vehicleName: formData.vehicleName?.trim() || "",
         vehicleNumber: formData.vehicleNumber.trim(),
         drivingLicenseNumber: formData.drivingLicenseNumber.trim().toUpperCase(),
-        panNumber: formData.panNumber.trim().toUpperCase(),
         aadharNumber: formData.aadharNumber.replace(/\s/g, "")
       }
       sessionStorage.setItem("deliverySignupDetails", JSON.stringify(details))
@@ -358,6 +416,31 @@ export default function SignupStep1() {
             </div>
           </div>
 
+          <Field label="Date of Birth" error={errors.dob}>
+            <input type="date" name="dob" value={formData.dob} onChange={handleChange} max={adultBefore()} className={FIELD} />
+          </Field>
+          <Field label="Gender" error={errors.gender}>
+            <select name="gender" value={formData.gender} onChange={handleChange} className={FIELD}>
+              <option value="">Select</option>
+              <option value="male">Male</option>
+              <option value="female">Female</option>
+              <option value="other">Other</option>
+            </select>
+          </Field>
+          <Field label="Emergency Contact Name" error={errors.emergencyName}>
+            <input type="text" name="emergencyName" value={formData.emergencyName} onChange={handleChange} className={FIELD} placeholder="Family member or friend" />
+          </Field>
+          <Field label="Emergency Contact Number" error={errors.emergencyPhone}>
+            <input type="tel" inputMode="numeric" name="emergencyPhone" value={formData.emergencyPhone} onChange={handleChange} className={FIELD} placeholder="10-digit mobile number" />
+          </Field>
+          <Field label="What will you deliver?">
+            <select name="deliveryType" value={formData.deliveryType} onChange={handleChange} className={FIELD}>
+              <option value="both">Food and Quick Commerce</option>
+              <option value="food">Food only</option>
+              <option value="qc">Quick Commerce only</option>
+            </select>
+          </Field>
+
           {/* Vehicle Type */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -369,17 +452,14 @@ export default function SignupStep1() {
               onChange={handleChange}
               className="w-full px-4 py-3 border rounded-xl bg-[#F8F9FA] border-gray-200 focus:outline-none focus:border-[#F38F24] focus:ring-1 focus:ring-[#F38F24] transition-all font-semibold text-[#1A1A1A]"
             >
-              <option value="bike">Bike</option>
-              <option value="scooter">Scooter</option>
-              <option value="bicycle">Bicycle</option>
-              <option value="car">Car</option>
+              {VEHICLE_TYPES.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
             </select>
           </div>
 
           {/* Vehicle Name */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Vehicle Name/Model (Optional)
+              Vehicle Name/Model <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
@@ -389,7 +469,11 @@ export default function SignupStep1() {
               className="w-full px-4 py-3 border rounded-xl bg-[#F8F9FA] border-gray-200 focus:outline-none focus:border-[#F38F24] focus:ring-1 focus:ring-[#F38F24] transition-all font-semibold text-[#1A1A1A]"
               placeholder="e.g., Honda Activa"
             />
+            {errors.vehicleName && <p className="text-red-500 text-sm mt-1">{errors.vehicleName}</p>}
           </div>
+          <Field label="Vehicle Colour" error={errors.vehicleColor}>
+            <input type="text" name="vehicleColor" value={formData.vehicleColor} onChange={handleChange} maxLength={30} className={FIELD} placeholder="e.g., Black" />
+          </Field>
 
           {/* Vehicle Number */}
           <div>
@@ -427,23 +511,9 @@ export default function SignupStep1() {
             {errors.drivingLicenseNumber && <p className="text-red-500 text-sm mt-1">{errors.drivingLicenseNumber}</p>}
           </div>
 
-          {/* PAN Number */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              PAN Number <span className="text-red-500">*</span>
-            </label>
-            <input
-              type="text"
-              name="panNumber"
-              value={formData.panNumber}
-              onChange={handleChange}
-              maxLength={10}
-              className={`w-full px-4 py-3 border rounded-xl bg-[#F8F9FA] border-gray-200 focus:outline-none focus:border-[#F38F24] focus:ring-1 focus:ring-[#F38F24] transition-all font-semibold text-[#1A1A1A] uppercase ${errors.panNumber ? "border-red-500" : ""
-                }`}
-              placeholder="ABCDE1234F"
-            />
-            {errors.panNumber && <p className="text-red-500 text-sm mt-1">{errors.panNumber}</p>}
-          </div>
+          <Field label="Driving License Expiry Date" error={errors.drivingLicenseExpiry}>
+            <input type="date" name="drivingLicenseExpiry" value={formData.drivingLicenseExpiry} onChange={handleChange} min={ymd(new Date())} className={FIELD} />
+          </Field>
 
           {/* Aadhar Number */}
           <div>

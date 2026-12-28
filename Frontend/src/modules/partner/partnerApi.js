@@ -32,8 +32,12 @@ export const partnerApi = {
     apiClient.get("/qc/zones/detect", { ...ctx(), params: { vertical, lat, lng } }).then(unwrap),
   submitApplication: (token, body) =>
     apiClient.post("/qc/partner/application", body, ctx(token)).then(unwrap),
-  upload: (token, file) => {
+  /** The documents the admin asks for (Settings > Partner documents). */
+  documentsConfig: () => apiClient.get("/qc/partner/documents-config", ctx()).then(unwrap),
+  /** `kind` decides where the server keeps the file: identity papers (pan, gst, fssai, documents) are private, shop photos public. */
+  upload: (token, file, kind) => {
     const form = new FormData()
+    form.append("kind", kind || "documents")
     form.append("file", file)
     return apiClient.post("/qc/partner/upload", form, ctx(token)).then(unwrap)
   },

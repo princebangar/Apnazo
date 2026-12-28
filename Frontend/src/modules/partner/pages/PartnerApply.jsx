@@ -49,6 +49,7 @@ const EMPTY = {
   nameOnPan: "",
   panImage: "",
   fssaiNumber: "",
+  fssaiExpiry: "",
   fssaiImage: "",
   businessRegistrationImage: "",
   pharmacistName: "",
@@ -59,8 +60,25 @@ const EMPTY = {
   storeSignboardImage: "",
   accountHolderName: "",
   accountNumber: "",
+  bankName: "",
   ifscCode: "",
   upiId: "",
+}
+
+/** Store types that sell food, so the food-only documents (FSSAI) are asked of them. Same list as the server's. */
+const FOOD_STORE_TYPES = ["grocery", "kirana", "supermarket"]
+
+/** Papers the server accepts only as private files. An address saved by an older version of this form is public, so it is asked for again. */
+const isPrivateLink = (url) => /\/files\/private\?/.test(String(url || ""))
+const PRIVATE_FIELDS = ["panImage", "gstImage", "fssaiImage"]
+const usableDraft = (draft) => {
+  const out = { ...draft }
+  for (const key of Object.keys(out)) {
+    const isDocument = PRIVATE_FIELDS.includes(key) || (key.startsWith("doc_") && !/_(number|expiry)$/.test(key))
+    if (isDocument && out[key] && !isPrivateLink(out[key])) out[key] = ""
+  }
+  delete out.termsAccepted
+  return out
 }
 
 /** Form field -> the checklist key the server uses for it. */
@@ -75,7 +93,10 @@ const CHECK_KEY = {
   drugLicenseExpiry: "drugLicenseExpiry",
   drugLicenseImage: "drugLicenseImage",
   panNumber: "panNumber",
+  nameOnPan: "nameOnPan",
   panImage: "panImage",
+  fssaiNumber: "fssaiNumber",
+  fssaiExpiry: "fssaiExpiry",
   fssaiImage: "fssaiImage",
   businessRegistrationImage: "businessRegistrationImage",
   pharmacistName: "pharmacist.name",
@@ -86,6 +107,7 @@ const CHECK_KEY = {
   storeSignboardImage: "storePhotos.signboard",
   accountHolderName: "accountHolderName",
   accountNumber: "accountNumber",
+  bankName: "bankName",
   ifscCode: "ifscCode",
   upiId: "upiId",
 }
@@ -100,12 +122,12 @@ const STEPS = [
 const STEP_FIELDS = {
   basic: ["restaurantName", "ownerName", "ownerEmail", "zoneId", "addressLine1", "city", "latitude"],
   documents: [
-    "drugLicenseNumber", "drugLicenseExpiry", "drugLicenseImage", "panNumber", "panImage",
+    "drugLicenseNumber", "drugLicenseExpiry", "drugLicenseImage", "panNumber", "nameOnPan", "panImage",
     "businessRegistrationImage", "pharmacistName", "pharmacistRegistrationNumber", "pharmacistCertificateImage",
-    "fssaiImage", "gstImage",
+    "fssaiNumber", "fssaiExpiry", "fssaiImage", "gstImage",
   ],
   photos: ["storeFrontImage", "storeInsideImage", "storeSignboardImage"],
-  bank: ["accountHolderName", "accountNumber", "ifscCode", "upiId"],
+  bank: ["accountHolderName", "accountNumber", "bankName", "ifscCode", "upiId"],
 }
 
 const LABELS = {
@@ -120,11 +142,14 @@ const LABELS = {
   drugLicenseExpiry: "Drug licence expiry date",
   drugLicenseImage: "Drug licence document",
   panNumber: "PAN number",
+  nameOnPan: "Name on PAN",
   panImage: "PAN card photo",
   businessRegistrationImage: "Store / business registration document",
   pharmacistName: "Pharmacist name",
   pharmacistRegistrationNumber: "Pharmacist registration number",
   pharmacistCertificateImage: "Pharmacist registration certificate",
+  fssaiNumber: "FSSAI number (14 digits)",
+  fssaiExpiry: "FSSAI expiry date",
   fssaiImage: "FSSAI licence",
   gstImage: "GST certificate",
   storeFrontImage: "Front / entrance photo",
@@ -132,6 +157,7 @@ const LABELS = {
   storeSignboardImage: "Signboard photo",
   accountHolderName: "Account holder name",
   accountNumber: "Account number",
+  bankName: "Bank name",
   ifscCode: "IFSC code",
   upiId: "UPI ID",
 }
@@ -143,6 +169,11 @@ const fromApplication = (app) => {
   const out = {}
   for (const key of Object.keys(EMPTY)) {
     if (app[key] !== undefined && app[key] !== null) out[key] = app[key]
+  }
+  for (const d of app.extraDocuments || []) {
+    out[`doc_${d.key}`] = d.image || ""
+    out[`doc_${d.key}_number`] = d.number || ""
+    out[`doc_${d.key}_expiry`] = d.expiry || ""
   }
   if (app.drugLicenseExpiry) out.drugLicenseExpiry = String(app.drugLicenseExpiry).slice(0, 10)
   return out
@@ -178,7 +209,7 @@ export default function PartnerApply() {
       draft = {}
     }
     // What the server holds beats the draft: it may have been fixed elsewhere.
-    return { ...EMPTY, ...draft, ...fromApplication(session.application) }
+    return { ...EMPTY, ...usableDraft(draft), ...fromApplication(session.application) }
   })
   const [step, setStep] = useState(0)
   const [checklist, setChecklist] = useState(session?.checklist || null)
@@ -189,6 +220,9 @@ export default function PartnerApply() {
   const [zones, setZones] = useState([])
   const [zonesLoading, setZonesLoading] = useState(true)
   const [pinZone, setPinZone] = useState(null) // { status, zoneId, name }
+  // What the admin asks for. null until it loads: the built-in papers are shown meanwhile.
+  const [asked, setAsked] = useState(null)
+  const [terms, setTerms] = useState(false)
   const zoneVertical = type === "medical" ? "medical" : "quick"
 
   useEffect(() => {
@@ -203,6 +237,20 @@ export default function PartnerApply() {
       live = false
     }
   }, [zoneVertical])
+
+  useEffect(() => {
+    let live = true
+    partnerApi
+      .documentsConfig()
+      .then((d) => live && Array.isArray(d?.documents) && setAsked(d.documents))
+      .catch(() => {}) // the server checks the list again on submit
+    return () => {
+      live = false
+    }
+  }, [])
+
+  // The "Please add" list is about the form as it was when a button was pressed: any change clears it.
+  useEffect(() => setShown([]), [form, terms])
 
   // Where the pin is: picks the zone when none is chosen, warns on a mismatch.
   useEffect(() => {
@@ -254,9 +302,15 @@ export default function PartnerApply() {
 
   const isMedical = type === "medical"
   const set = (key) => (value) => setForm((f) => ({ ...f, [key]: value }))
+  const sellsFood = FOOD_STORE_TYPES.includes(form.storeType)
+  /** The admin's row for a built-in paper: undefined when it is switched off or does not apply to this kind of store. */
+  const paper = (key) => (asked ? asked.find((d) => d.key === key && (sellsFood || !d.foodOnly)) : { key, required: key !== "gst" })
+  const extras = isMedical ? [] : (asked || []).filter((d) => !["pan", "gst", "fssai"].includes(d.key) && (sellsFood || !d.foodOnly))
+  const paperOf = (field) => (field === "nameOnPan" || field.startsWith("pan") ? "pan" : field.startsWith("fssai") ? "fssai" : field.startsWith("gst") ? "gst" : "")
   const isRequired = (field) => {
     if (field === "zoneId") return true
-    if (field === "gstImage") return form.gstRegistered === true
+    if (!isMedical && ["pan", "fssai"].includes(paperOf(field))) return paper(paperOf(field))?.required === true
+    if (field === "gstImage") return form.gstRegistered === true || paper("gst")?.required === true
     if (field === "city") return requiredKeys.has("address")
     return requiredKeys.has(CHECK_KEY[field])
   }
@@ -268,11 +322,33 @@ export default function PartnerApply() {
   const visible = (field) => {
     const medicalOnly = ["drugLicenseNumber", "drugLicenseExpiry", "drugLicenseImage", "businessRegistrationImage", "pharmacistName", "pharmacistRegistrationNumber", "pharmacistCertificateImage"]
     if (medicalOnly.includes(field)) return isMedical
-    if (field === "fssaiImage") return !isMedical
+    if (field.startsWith("fssai")) return !isMedical && Boolean(paper("fssai"))
+    if (!isMedical && paperOf(field)) return Boolean(paper(paperOf(field)))
     return true
   }
-  const missingOn = (stepId) =>
-    STEP_FIELDS[stepId].filter((f) => visible(f) && isRequired(f) && !isFilled(f)).map((f) => LABELS[f])
+  /** Admin-added papers still missing (photo, number, expiry). */
+  const missingExtras = () =>
+    extras.filter((d) => d.required).flatMap((d) => [
+      ...(form[`doc_${d.key}`] ? [] : [d.label]),
+      ...(d.askNumber && !form[`doc_${d.key}_number`] ? [d.numberLabel || `${d.label} number`] : []),
+      ...(d.askExpiry && !form[`doc_${d.key}_expiry`] ? [`${d.label} expiry date`] : []),
+    ])
+  /** Filled in, but the server or the admin would turn it down. */
+  const wrongOn = (stepId) => {
+    const out = []
+    if (stepId === "documents") {
+      if (visible("panNumber") && form.panNumber && !/^[A-Z]{5}[0-9]{4}[A-Z]$/i.test(form.panNumber)) out.push("A valid PAN number, like ABCDE1234F")
+      if (visible("fssaiNumber") && form.fssaiNumber && !/^\d{14}$/.test(form.fssaiNumber)) out.push("A 14-digit FSSAI number")
+      if (visible("fssaiExpiry") && form.fssaiExpiry && new Date(form.fssaiExpiry).getTime() <= Date.now()) out.push("An FSSAI licence that has not expired")
+    }
+    if (stepId === "bank" && form.ifscCode && !/^[A-Z]{4}0[A-Z0-9]{6}$/i.test(form.ifscCode)) out.push("A valid IFSC code, like HDFC0001234")
+    return out
+  }
+  const missingOn = (stepId) => [
+    ...STEP_FIELDS[stepId].filter((f) => visible(f) && isRequired(f) && !isFilled(f)).map((f) => LABELS[f]),
+    ...(stepId === "documents" ? missingExtras() : []),
+    ...wrongOn(stepId),
+  ]
 
   const next = () => {
     const missing = missingOn(STEPS[step].id)
@@ -291,11 +367,17 @@ export default function PartnerApply() {
       setShown(allMissing)
       return
     }
+    if (session.state === "new" && !terms) {
+      setShown(["Your agreement to the Terms & Conditions and Privacy Policy"])
+      return
+    }
+    setShown([])
     setBusy(true)
     setError("")
     try {
       const body = {
         ...form,
+        termsAccepted: terms ? "true" : undefined,
         storeType: isMedical ? "pharmacy" : form.storeType,
         latitude: form.latitude != null ? String(form.latitude) : undefined,
         longitude: form.longitude != null ? String(form.longitude) : undefined,
@@ -456,11 +538,11 @@ export default function PartnerApply() {
                 <UploadField label="Drug licence" required={isRequired("drugLicenseImage")} value={form.drugLicenseImage} onChange={set("drugLicenseImage")} token={token} />
               </div>
             )}
-            <div className="grid gap-4 md:grid-cols-2">
+            {visible("panNumber") && <div className="grid gap-4 md:grid-cols-2">
               <TextInput label="PAN number" required={isRequired("panNumber")} value={form.panNumber} onChange={(v) => set("panNumber")(v.toUpperCase().slice(0, 10))} placeholder="ABCDE1234F" />
-              <TextInput label="Name on PAN" value={form.nameOnPan} onChange={set("nameOnPan")} />
-            </div>
-            <UploadField label="PAN card" required={isRequired("panImage")} value={form.panImage} onChange={set("panImage")} token={token} />
+              <TextInput label="Name on PAN" required={isRequired("nameOnPan")} value={form.nameOnPan} onChange={set("nameOnPan")} />
+            </div>}
+            {visible("panImage") && <UploadField label="PAN card" kind="pan" required={isRequired("panImage")} value={form.panImage} onChange={set("panImage")} token={token} />}
             {isMedical ? (
               <>
                 <UploadField label="Store / business registration document" hint="Shop & establishment certificate, trade licence or similar" required={isRequired("businessRegistrationImage")} value={form.businessRegistrationImage} onChange={set("businessRegistrationImage")} token={token} />
@@ -473,17 +555,34 @@ export default function PartnerApply() {
                   <UploadField label="Pharmacist registration certificate" required={isRequired("pharmacistCertificateImage")} value={form.pharmacistCertificateImage} onChange={set("pharmacistCertificateImage")} token={token} />
                 </div>
               </>
-            ) : (
-              <UploadField label="FSSAI licence" required={isRequired("fssaiImage")} value={form.fssaiImage} onChange={set("fssaiImage")} token={token} />
-            )}
-            <label className="flex items-center gap-2 text-sm">
+            ) : visible("fssaiImage") ? (
+              <>
+                <div className="grid gap-4 md:grid-cols-2">
+                  <TextInput label="FSSAI number" required={isRequired("fssaiNumber")} value={form.fssaiNumber} onChange={(v) => set("fssaiNumber")(v.replace(/\D/g, "").slice(0, 14))} inputMode="numeric" placeholder="14 digits" />
+                  <TextInput label="FSSAI expiry date" required={isRequired("fssaiExpiry")} value={form.fssaiExpiry} onChange={set("fssaiExpiry")} type="date" min={new Date(Date.now() + 86400000).toISOString().slice(0, 10)} />
+                </div>
+                <UploadField label="FSSAI licence" kind="fssai" required={isRequired("fssaiImage")} value={form.fssaiImage} onChange={set("fssaiImage")} token={token} />
+              </>
+            ) : null}
+            {extras.map((d) => (
+              <div key={d.key} className="space-y-4">
+                {(d.askNumber || d.askExpiry) && (
+                  <div className="grid gap-4 md:grid-cols-2">
+                    {d.askNumber && <TextInput label={d.numberLabel || `${d.label} number`} required={d.required} value={form[`doc_${d.key}_number`] || ""} onChange={set(`doc_${d.key}_number`)} />}
+                    {d.askExpiry && <TextInput label={`${d.label} expiry date`} required={d.required} value={form[`doc_${d.key}_expiry`] || ""} onChange={set(`doc_${d.key}_expiry`)} type="date" />}
+                  </div>
+                )}
+                <UploadField label={d.label} kind="documents" required={d.required} value={form[`doc_${d.key}`] || ""} onChange={set(`doc_${d.key}`)} token={token} />
+              </div>
+            ))}
+            {visible("gstImage") && <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={form.gstRegistered} onChange={(e) => set("gstRegistered")(e.target.checked)} className="h-4 w-4 accent-[#ef5f12]" />
               My business is GST registered
-            </label>
-            {form.gstRegistered && (
+            </label>}
+            {visible("gstImage") && form.gstRegistered && (
               <div className="grid gap-4 md:grid-cols-2">
                 <TextInput label="GST number" required value={form.gstNumber} onChange={(v) => set("gstNumber")(v.toUpperCase())} />
-                <UploadField label="GST certificate" required value={form.gstImage} onChange={set("gstImage")} token={token} />
+                <UploadField label="GST certificate" kind="gst" required value={form.gstImage} onChange={set("gstImage")} token={token} />
               </div>
             )}
           </>
@@ -495,9 +594,9 @@ export default function PartnerApply() {
               We use the front photo to confirm your store is a real, physical shop. Take it from the street so the entrance
               {isMedical ? " and pharmacy sign are" : " is"} clearly visible.
             </p>
-            <UploadField label="Front / entrance photo" required={isRequired("storeFrontImage")} value={form.storeFrontImage} onChange={set("storeFrontImage")} token={token} accept="image/*" capture="environment" />
-            <UploadField label="Inside the store" required={isRequired("storeInsideImage")} value={form.storeInsideImage} onChange={set("storeInsideImage")} token={token} accept="image/*" capture="environment" />
-            <UploadField label={isMedical ? "Pharmacy signboard" : "Signboard"} required={isRequired("storeSignboardImage")} value={form.storeSignboardImage} onChange={set("storeSignboardImage")} token={token} accept="image/*" capture="environment" />
+            <UploadField label="Front / entrance photo" kind="front" required={isRequired("storeFrontImage")} value={form.storeFrontImage} onChange={set("storeFrontImage")} token={token} accept="image/*" capture="environment" />
+            <UploadField label="Inside the store" kind="inside" required={isRequired("storeInsideImage")} value={form.storeInsideImage} onChange={set("storeInsideImage")} token={token} accept="image/*" capture="environment" />
+            <UploadField label={isMedical ? "Pharmacy signboard" : "Signboard"} kind="signboard" required={isRequired("storeSignboardImage")} value={form.storeSignboardImage} onChange={set("storeSignboardImage")} token={token} accept="image/*" capture="environment" />
           </>
         )}
 
@@ -509,7 +608,18 @@ export default function PartnerApply() {
               <TextInput label="Account number" required={isRequired("accountNumber")} value={form.accountNumber} onChange={(v) => set("accountNumber")(v.replace(/\D/g, "").slice(0, 18))} inputMode="numeric" />
               <TextInput label="IFSC code" required={isRequired("ifscCode")} value={form.ifscCode} onChange={(v) => set("ifscCode")(v.toUpperCase().slice(0, 11))} placeholder="HDFC0001234" />
             </div>
+            <TextInput label="Bank name" required={isRequired("bankName")} value={form.bankName} onChange={set("bankName")} placeholder="HDFC Bank" />
             <TextInput label="UPI ID" required={isRequired("upiId")} value={form.upiId} onChange={set("upiId")} placeholder="name@bank" />
+            {session.state === "new" && (
+              <label className="flex items-start gap-2 text-sm text-ink-2">
+                <input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#ef5f12]" />
+                <span>
+                  I accept the{" "}
+                  <a href="/terms?role=restaurant" target="_blank" rel="noreferrer" className="font-medium text-brand-text underline">Terms &amp; Conditions</a> and{" "}
+                  <a href="/privacy" target="_blank" rel="noreferrer" className="font-medium text-brand-text underline">Privacy Policy</a>.
+                </span>
+              </label>
+            )}
           </>
         )}
       </section>

@@ -9,12 +9,17 @@ const debugLog = (...args) => {}
 const debugWarn = (...args) => {}
 const debugError = (...args) => {}
 
-const createEmptyUploadedDocs = () => ({
-  profilePhoto: null,
-  aadharPhoto: null,
-  panPhoto: null,
-  drivingLicensePhoto: null
-})
+/** The photos the server asks for at sign-up (core/riders/riderDocs.js). */
+const DOCS = [
+  { key: "profilePhoto", label: "Profile Photo" },
+  { key: "aadharPhoto", label: "Aadhar Card Photo" },
+  { key: "drivingLicensePhoto", label: "Driving License Photo" },
+  { key: "rcPhoto", label: "Vehicle RC Photo" },
+  { key: "vehicleFrontPhoto", label: "Vehicle Front Photo" },
+  { key: "vehicleBackPhoto", label: "Vehicle Back Photo" },
+]
+
+const createEmptyUploadedDocs = () => Object.fromEntries(DOCS.map((d) => [d.key, null]))
 
 const sanitizeUploadedDocValue = (value) => {
   if (!value) return null
@@ -34,12 +39,12 @@ const sanitizeUploadedDocValue = (value) => {
   return null
 }
 
-const sanitizeUploadedDocs = (docs) => ({
-  profilePhoto: sanitizeUploadedDocValue(docs?.profilePhoto),
-  aadharPhoto: sanitizeUploadedDocValue(docs?.aadharPhoto),
-  panPhoto: sanitizeUploadedDocValue(docs?.panPhoto),
-  drivingLicensePhoto: sanitizeUploadedDocValue(docs?.drivingLicensePhoto)
-})
+// A photo picked before a page reload is only a marker here ({ file: true }): the file itself is gone, so it is asked for again.
+const sanitizeUploadedDocs = (docs) =>
+  Object.fromEntries(DOCS.map((d) => {
+    const value = sanitizeUploadedDocValue(docs?.[d.key])
+    return [d.key, typeof value === "object" && !value?.url ? null : value]
+  }))
 
 const getFriendlyRegistrationError = (error) => {
   const rawMessage =
@@ -78,18 +83,10 @@ export default function SignupStep2() {
   const isMobileDevice =
     typeof navigator !== "undefined" &&
     /android|iphone|ipad|ipod|mobile/i.test(navigator.userAgent || "")
-  const fileInputRefs = useRef({
-    profilePhoto: null,
-    aadharPhoto: null,
-    panPhoto: null,
-    drivingLicensePhoto: null
-  })
-  const [documents, setDocuments] = useState({
-    profilePhoto: null,
-    aadharPhoto: null,
-    panPhoto: null,
-    drivingLicensePhoto: null
-  })
+  const fileInputRefs = useRef(createEmptyUploadedDocs())
+  const [documents, setDocuments] = useState(createEmptyUploadedDocs)
+  const [acceptTerms, setAcceptTerms] = useState(false)
+  const [acceptBackgroundCheck, setAcceptBackgroundCheck] = useState(false)
   const [uploadedDocs, setUploadedDocs] = useState(() => {
     const saved = sessionStorage.getItem("deliverySignupDocs")
     if (saved) {
@@ -211,13 +208,13 @@ export default function SignupStep2() {
       return null;
     };
 
-    const profilePhotoVal = getDocValue("profilePhoto");
-    const aadharPhotoVal = getDocValue("aadharPhoto");
-    const panPhotoVal = getDocValue("panPhoto");
-    const drivingLicensePhotoVal = getDocValue("drivingLicensePhoto");
-
-    if (!profilePhotoVal || !aadharPhotoVal || !panPhotoVal || !drivingLicensePhotoVal) {
-      toast.error("Please upload all required documents")
+    const missing = DOCS.filter((d) => !getDocValue(d.key))
+    if (missing.length) {
+      toast.error(`Please upload: ${missing.map((d) => d.label).join(", ")}`)
+      return
+    }
+    if (!acceptTerms || !acceptBackgroundCheck) {
+      toast.error("Accept the terms and the background check to continue")
       return
     }
 
@@ -253,13 +250,14 @@ export default function SignupStep2() {
       formData.append("drivingLicenseNumber", details.drivingLicenseNumber)
       formData.append("documents[drivingLicense][number]", details.drivingLicenseNumber)
     }
-    if (details.panNumber) formData.append("panNumber", details.panNumber)
+    for (const key of ["dob", "gender", "emergencyName", "emergencyPhone", "deliveryType", "vehicleColor", "drivingLicenseExpiry"]) {
+      if (details[key]) formData.append(key, details[key])
+    }
+    formData.append("acceptTerms", "true")
+    formData.append("acceptBackgroundCheck", "true")
     if (details.aadharNumber) formData.append("aadharNumber", details.aadharNumber)
 
-    formData.append("profilePhoto", profilePhotoVal)
-    formData.append("aadharPhoto", aadharPhotoVal)
-    formData.append("panPhoto", panPhotoVal)
-    formData.append("drivingLicensePhoto", drivingLicensePhotoVal)
+    DOCS.forEach((d) => formData.append(d.key, getDocValue(d.key)))
 
     // Try to get FCM token before registering
     let fcmToken = null;
@@ -436,16 +434,25 @@ export default function SignupStep2() {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <DocumentUpload docType="profilePhoto" label="Profile Photo" required={true} />
-          <DocumentUpload docType="aadharPhoto" label="Aadhar Card Photo" required={true} />
-          <DocumentUpload docType="panPhoto" label="PAN Card Photo" required={true} />
-          <DocumentUpload docType="drivingLicensePhoto" label="Driving License Photo" required={true} />
+          {DOCS.map((d) => <div key={d.key}>{DocumentUpload({ docType: d.key, label: d.label })}</div>)}
+
+          <label className="flex items-start gap-2 text-sm text-gray-700">
+            <input type="checkbox" name="acceptTerms" checked={acceptTerms} onChange={(e) => setAcceptTerms(e.target.checked)} className="mt-0.5 h-4 w-4" />
+            <span>
+              I accept the <a href="/terms?role=delivery" target="_blank" rel="noreferrer" className="underline">Terms &amp; Conditions</a> and{" "}
+              <a href="/privacy" target="_blank" rel="noreferrer" className="underline">Privacy Policy</a>.
+            </span>
+          </label>
+          <label className="flex items-start gap-2 text-sm text-gray-700">
+            <input type="checkbox" name="acceptBackgroundCheck" checked={acceptBackgroundCheck} onChange={(e) => setAcceptBackgroundCheck(e.target.checked)} className="mt-0.5 h-4 w-4" />
+            <span>I agree to a background check of my documents and details.</span>
+          </label>
 
           {/* Submit Button */}
           <button
             type="submit"
-            disabled={isSubmitting || !uploadedDocs.profilePhoto || !uploadedDocs.aadharPhoto || !uploadedDocs.panPhoto || !uploadedDocs.drivingLicensePhoto}
-            className={`w-full py-4 rounded-xl font-bold text-white text-base transition-all mt-6 shadow-md ${isSubmitting || !uploadedDocs.profilePhoto || !uploadedDocs.aadharPhoto || !uploadedDocs.panPhoto || !uploadedDocs.drivingLicensePhoto
+            disabled={isSubmitting || DOCS.some((d) => !uploadedDocs[d.key])}
+            className={`w-full py-4 rounded-xl font-bold text-white text-base transition-all mt-6 shadow-md ${isSubmitting || DOCS.some((d) => !uploadedDocs[d.key])
               ? "bg-gray-400 cursor-not-allowed"
               : "bg-[#1A1A1A] hover:bg-black hover:shadow-lg"
               }`}
