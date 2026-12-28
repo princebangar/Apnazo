@@ -1,17 +1,18 @@
+import { bathroomImg, colaImg, friesImg, milkImg, personalCareImg, petImg, vegetablesImg } from '@/shared/images';
 import React from 'react';
 import { motion } from 'framer-motion';
 import { ShoppingBasket, Zap, Clock, Star } from 'lucide-react';
 import OptimizedImage from '@food/components/OptimizedImage';
 
 const quickCategories = [
-  { name: 'Dairy, Bread & Eggs', image: 'https://images.unsplash.com/photo-1550583760-706c4210077c?w=100&h=100&fit=crop' },
-  { name: 'Vegetables & Fruits', image: 'https://images.unsplash.com/photo-1610348725531-843dff563e2c?w=100&h=100&fit=crop' },
-  { name: 'Snacks & Munchies', image: 'https://images.unsplash.com/photo-1599490659223-e1539e7af924?w=100&h=100&fit=crop' },
-  { name: 'Soft Drinks & Ice', image: 'https://images.unsplash.com/photo-1622483767028-3f66f32aef97?w=100&h=100&fit=crop' },
-  { name: 'Cleaning Essentials', image: 'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?w=100&h=100&fit=crop' },
-  { name: 'Personal Care', image: 'https://images.unsplash.com/photo-1570172619644-dfd03ed5d881?w=100&h=100&fit=crop' },
-  { name: 'Pet Care', image: 'https://images.unsplash.com/photo-1583337130417-3346a1be7dee?w=100&h=100&fit=crop' },
-  { name: 'Baby Care', image: 'https://images.unsplash.com/photo-1555252333-978fe3f780c4?w=100&h=100&fit=crop' },
+  { name: 'Dairy, Bread & Eggs', image: milkImg },
+  { name: 'Vegetables & Fruits', image: vegetablesImg },
+  { name: 'Snacks & Munchies', image: friesImg },
+  { name: 'Soft Drinks & Ice', image: colaImg },
+  { name: 'Cleaning Essentials', image: bathroomImg },
+  { name: 'Personal Care', image: personalCareImg },
+  { name: 'Pet Care', image: petImg },
+  { name: 'Baby Care', image: '' },
 ];
 
 export default function QuickSection() {

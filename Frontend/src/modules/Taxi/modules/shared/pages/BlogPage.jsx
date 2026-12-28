@@ -1,3 +1,4 @@
+import { blog1Img, drivingImg, parcelsImg } from '@/shared/images';
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Calendar, User, ArrowRight } from 'lucide-react';
@@ -13,7 +14,7 @@ const BlogPage = () => {
       author: "Admin",
       date: "April 28, 2026",
       category: "Technology",
-      image: "https://images.unsplash.com/photo-1519003300449-424ad0405076?auto=format&fit=crop&w=800&q=80"
+      image: blog1Img
     },
     {
       id: 2,
@@ -22,7 +23,7 @@ const BlogPage = () => {
       author: "Safety Team",
       date: "April 25, 2026",
       category: "Tips & Guides",
-      image: "https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=800&q=80"
+      image: drivingImg
     },
     {
       id: 3,
@@ -31,7 +32,7 @@ const BlogPage = () => {
       author: "Logistics",
       date: "April 20, 2026",
       category: "Services",
-      image: "https://images.unsplash.com/photo-1580674285054-bed31e145f59?auto=format&fit=crop&w=800&q=80"
+      image: parcelsImg
     }
   ];
 

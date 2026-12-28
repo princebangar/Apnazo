@@ -1,3 +1,4 @@
+import { flagInImg } from '@/shared/images';
 import React from 'react';
 import { ArrowLeft, Check, ChevronDown, Loader2, User } from 'lucide-react';
 
@@ -87,7 +88,7 @@ const OwnerFormPanel = ({
                 </label>
                 <div className="flex h-[42px] overflow-hidden rounded-lg border border-gray-200 bg-white transition-colors focus-within:border-indigo-500 focus-within:ring-1 focus-within:ring-indigo-500">
                   <div className="flex items-center gap-3 border-r border-gray-200 bg-gray-50 px-4 text-sm text-gray-900">
-                    <img src="https://flagcdn.com/w20/in.png" alt="IN" className="h-4 w-6 rounded-sm object-cover" />
+                    <img src={flagInImg} alt="IN" className="h-4 w-6 rounded-sm object-cover" />
                     <span>+91</span>
                   </div>
                   <input

@@ -1,11 +1,10 @@
 // Home page sections. Every animation is CSS, started when the block scrolls into view
 // ([data-reveal] gets .is-in from useReveal; the tracking map plays while it is on screen): no scroll listeners.
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { ArrowRight, Bike, Check, Clock, Heart, LayoutGrid, LifeBuoy, MapPin, Phone, RotateCcw, TicketPercent, Wallet } from 'lucide-react'
-import { STOPS, THINGS, TRACK_STEPS } from './content'
-import { PARTNERS, iconSrc } from './services'
-import { NEW_TAB } from './chrome'
+import { ArrowRight, Check, Phone } from 'lucide-react'
+import { iconSrc } from './services'
+import { SiteIcon } from './siteIcons'
+import { SiteLink } from './chrome'
 
 /* ---------- live tracking: the route draws and the rider rides it, once, when it scrolls in ---------- */
 
@@ -34,23 +33,20 @@ function useInView(ref, threshold = 0.2) {
   return on
 }
 
-export function TrackShowcase() {
+export function TrackShowcase({ c }) {
   const ref = useRef(null)
   const live = useInView(ref)
   const [seen, setSeen] = useState(false)
   useEffect(() => { if (live) setSeen(true) }, [live])
   return (
-    <section ref={ref} className={`ao-section ao-track ${seen ? 'is-seen' : ''} ${live ? 'is-live' : ''}`} aria-label="Live order tracking">
+    <section ref={ref} data-sec="track" className={`ao-section ao-track ${seen ? 'is-seen' : ''} ${live ? 'is-live' : ''}`} aria-label="Live order tracking">
       <div className="ao-wrap ao-track__grid">
         <div className="ao-track__copy">
-          <h2>See it move, all the way to you</h2>
-          <p className="ao-lead">
-            A meal, a grocery bag, a shopping parcel or a cab: it stays on your screen from the first tap to your door.
-            Once it is on the road, you see it move on the map in real time.
-          </p>
+          <h2>{c.title}</h2>
+          <p className="ao-lead">{c.lead}</p>
           <ol className="ao-timeline">
-            {TRACK_STEPS.map(([t, d], i) => (
-              <li key={t} className={`ao-tl--${i}`}>
+            {c.steps.map(([t, d], i) => (
+              <li key={i} className={`ao-tl--${i}`}>
                 <span className="ao-timeline__dot" aria-hidden="true"><Check size={11} strokeWidth={3} /></span>
                 <span className="ao-timeline__t">{t}</span>
                 <span className="ao-timeline__d">{d}</span>
@@ -128,27 +124,23 @@ export function TrackShowcase() {
 
 /* ---------- the small things ---------- */
 
-const THING_ICON = { addr: MapPin, coupon: TicketPercent, pay: Wallet, rate: Heart, again: RotateCcw, help: LifeBuoy }
-const THING_TONE = ['orange', 'green']
-
-export function SmallThings() {
+/** Cards with an icon: what every service shares, and what a partner panel can do (PartnerPage.jsx). */
+export function Things({ c, sec }) {
   return (
-    <section className="ao-section ao-things" aria-labelledby="ao-things-h">
+    <section className="ao-section ao-things" data-sec={sec} aria-labelledby={`${sec}-h`}>
       <div className="ao-wrap">
         <div className="ao-sec-head ao-sec-head--center" data-reveal>
-          <h2 id="ao-things-h">The same comforts in every service</h2>
+          {c.kicker && <p className="ao-kicker">{c.kicker}</p>}
+          <h2 id={`${sec}-h`}>{c.title}</h2>
         </div>
         <ul className="ao-things__grid">
-          {THINGS.map((t, i) => {
-            const Icon = THING_ICON[t.key]
-            return (
-              <li key={t.key} className={`ao-thing ao-tone--${THING_TONE[i % THING_TONE.length]}`} data-reveal style={{ transitionDelay: `${(i % 3) * 50}ms` }}>
-                <span className="ao-thing__icon"><Icon size={22} strokeWidth={2} aria-hidden="true" /></span>
-                <h3>{t.title}</h3>
-                <p>{t.body}</p>
-              </li>
-            )
-          })}
+          {c.items.map((t, i) => (
+            <li key={i} className={`ao-thing ao-tone--${i % 2 ? 'green' : 'orange'}`} data-reveal style={{ transitionDelay: `${(i % 3) * 50}ms` }}>
+              <span className="ao-thing__icon"><SiteIcon name={t.icon} size={22} /></span>
+              <h3>{t.title}</h3>
+              <p>{t.body}</p>
+            </li>
+          ))}
         </ul>
       </div>
     </section>
@@ -157,57 +149,55 @@ export function SmallThings() {
 
 /* ---------- how it works: numbered cards on a dashed route ---------- */
 
-const STOP_ICON = [LayoutGrid, Wallet, Bike]
-
-export function Steps({ steps = STOPS, icons = STOP_ICON, id = 'how', kicker, title = 'Three steps, whatever you need' }) {
+export function Steps({ c, id, sec = id }) {
   return (
-    <section id={id} className="ao-section ao-steps-sec" aria-labelledby={`${id}-h`}>
+    <section id={id} data-sec={sec} className="ao-section ao-steps-sec" aria-labelledby={`${id}-h`}>
       <div className="ao-wrap">
         <div className="ao-sec-head ao-sec-head--center" data-reveal>
-          {kicker && <p className="ao-kicker">{kicker}</p>}
-          <h2 id={`${id}-h`}>{title}</h2>
+          {c.kicker && <p className="ao-kicker">{c.kicker}</p>}
+          <h2 id={`${id}-h`}>{c.title}</h2>
         </div>
-        <ol className={`ao-steps ao-steps--${steps.length}`} data-reveal>
-          {steps.map(([t, d], i) => {
-            const Icon = icons[i] || Clock
-            return (
-              <li key={t} style={{ '--i': i }}>
-                <span className="ao-steps__big" aria-hidden="true">{i + 1}</span>
-                <span className="ao-steps__icon"><Icon size={24} strokeWidth={2} aria-hidden="true" /></span>
-                <span className="ao-steps__n">Step {i + 1}</span>
-                <h3>{t}</h3>
-                <p>{d}</p>
-              </li>
-            )
-          })}
+        <ol className={`ao-steps ao-steps--${c.steps.length}`} data-reveal>
+          {c.steps.map((s, i) => (
+            <li key={i} style={{ '--i': i }}>
+              <span className="ao-steps__big" aria-hidden="true">{i + 1}</span>
+              <span className="ao-steps__icon"><SiteIcon name={s.icon} size={24} /></span>
+              <span className="ao-steps__n">Step {i + 1}</span>
+              <h3>{s.title}</h3>
+              <p>{s.body}</p>
+            </li>
+          ))}
         </ol>
       </div>
     </section>
   )
 }
 
-/* ---------- partners: six doors, as on the brand poster ---------- */
+/* ---------- partners: one card per kind of business ---------- */
 
-export function PartnerIndex() {
+/** A small partner card. `soon` cards lead nowhere yet. */
+export function PartnerCard({ p, go = 'Join now' }) {
+  const inner = (
+    <>
+      <img src={iconSrc(p.art)} width="200" height="200" loading="lazy" alt="" />
+      <strong>{p.name}</strong>
+      <span className="az-pcard__body">{p.body}</span>
+      {p.soon ? <em className="az-soon">Coming soon</em> : <span className="az-pcard__go">{go}<ArrowRight size={16} strokeWidth={2.4} aria-hidden="true" /></span>}
+    </>
+  )
+  return p.soon ? <div className="az-pcard">{inner}</div> : <SiteLink to={p.to} className="az-pcard">{inner}</SiteLink>
+}
+
+export function PartnerIndex({ c }) {
   return (
-    <section id="partners" className="ao-section az-partners" aria-labelledby="az-partners-h">
+    <section id="partners" data-sec="partners" className="ao-section az-partners" aria-labelledby="az-partners-h">
       <div className="ao-wrap">
         <div className="ao-sec-head ao-sec-head--center" data-reveal>
-          <h2 id="az-partners-h" className="az-ruled"><span>Be a part of Apnazo</span></h2>
-          <p className="ao-lead">Grow together. Deliver more. Every partner gets a panel made for their kind of work.</p>
+          <h2 id="az-partners-h" className="az-ruled"><span>{c.title}</span></h2>
+          <p className="ao-lead">{c.lead}</p>
         </div>
         <ul className="az-pgrid" data-reveal>
-          {PARTNERS.map(({ art, name, body, to }) => {
-            const inner = (
-              <>
-                <img src={iconSrc(art)} width="200" height="200" loading="lazy" alt="" />
-                <strong>{name}</strong>
-                <span className="az-pcard__body">{body}</span>
-                {to ? <span className="az-pcard__go">Join now<ArrowRight size={16} strokeWidth={2.4} aria-hidden="true" /></span> : <em className="az-soon">Coming soon</em>}
-              </>
-            )
-            return <li key={name}>{to ? <Link to={to} className="az-pcard" {...NEW_TAB}>{inner}</Link> : <div className="az-pcard">{inner}</div>}</li>
-          })}
+          {c.items.filter((p) => p.on !== false).map((p, i) => <li key={i}><PartnerCard p={p} go={c.go} /></li>)}
         </ul>
       </div>
     </section>

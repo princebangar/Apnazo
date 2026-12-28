@@ -1,3 +1,4 @@
+import { initialsAvatar } from '@/shared/images';
 import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, User, Mail, Smartphone, Camera, CheckCircle2, Loader2, ImagePlus } from 'lucide-react';
@@ -28,7 +29,7 @@ const ProfileSettings = () => {
     return (
       photoPreview ||
       profileImage ||
-      `https://ui-avatars.com/api/?name=${encodeURIComponent(name || 'User')}&background=E85D04&color=fff`
+      initialsAvatar(name, { background: '#E85D04' })
     );
   }, [name, profileImage, photoPreview]);
 

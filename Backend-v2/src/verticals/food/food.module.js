@@ -15,6 +15,7 @@ import { FoodDeliveryPartner } from './domains/delivery/deliveryPartner.model.js
 import { createPublicCategoryRouter } from './domains/menu/category.routes.js';
 import { createPublicZonesRouter } from './domains/restaurants/publicZones.routes.js';
 import { createPartnerAppRouter } from '../../core/settings/partnerApp.routes.js';
+import { createSiteContentRouter } from '../../core/settings/siteContent.routes.js';
 import { createWishlistRouter } from './domains/wishlist/wishlist.routes.js';
 import { createCheckoutRouter } from './domains/checkout/checkout.routes.js';
 import { createPublicRestaurants } from './domains/restaurants/publicRestaurants.service.js';
@@ -154,6 +155,7 @@ export const createFoodModule = ({ gateway, now, admin, otp } = {}) => {
                 { path: '/v1/food/restaurant/categories/public', handlers: [createPublicCategoryRouter()] },
                 { path: '/v1/food/zones', handlers: [createPublicZonesRouter()] },
                 { path: '/v1/partner-app', handlers: [createPartnerAppRouter()] },
+                { path: '/v1/site-content', handlers: [createSiteContentRouter()] },
                 // Dining: the listing, then table booking (browsing is public; booking signs in inside the router)
                 { path: '/v1/food/dining', handlers: [createDiningPublicRouter(), createDiningBookingRouter({ authenticate: auth.authenticate, limiters })] },
                 // The restaurant's table bookings and floor (ahead of /v1/food/restaurant, which would otherwise take the path)

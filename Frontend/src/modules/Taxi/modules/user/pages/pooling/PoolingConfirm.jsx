@@ -1,3 +1,4 @@
+import { razorpayImg } from '@/shared/images';
 import React, { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -663,7 +664,7 @@ const PoolingConfirm = () => {
                     <div className="rounded-full bg-emerald-50 px-3 py-1 text-[9px] font-black uppercase tracking-widest text-emerald-600">
                       Active
                     </div>
-                    <img src="https://razorpay.com/assets/razorpay-glyph.svg" alt="Razorpay" className="h-5 w-auto opacity-40 grayscale group-hover:grayscale-0 group-hover:opacity-100 transition-all" />
+                    <img src={razorpayImg} alt="Razorpay" className="h-5 w-auto opacity-40 grayscale group-hover:grayscale-0 group-hover:opacity-100 transition-all" />
                   </div>
                 </div>
               </motion.div>

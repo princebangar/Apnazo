@@ -1,3 +1,4 @@
+import { burgerImg, pizzaImg } from '@/shared/images';
 import { useState, useEffect, useRef } from "react"
 import { RESTAURANT_PROFILE_UPDATED } from "@food/components/restaurant/RestaurantSidebar"
 import { useNavigate } from "react-router-dom"
@@ -51,8 +52,8 @@ export default function OutletInfo() {
   const [restaurantName, setRestaurantName] = useState("")
   const [cuisineTags, setCuisineTags] = useState("")
   const [address, setAddress] = useState("")
-  const [mainImage, setMainImage] = useState("https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=800&h=400&fit=crop")
-  const [thumbnailImage, setThumbnailImage] = useState("https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=200&h=200&fit=crop")
+  const [mainImage, setMainImage] = useState(burgerImg)
+  const [thumbnailImage, setThumbnailImage] = useState(pizzaImg)
   const [coverImages, setCoverImages] = useState([]) // Array of cover images (separate from menu images)
   const [showEditNameDialog, setShowEditNameDialog] = useState(false)
   const [editNameValue, setEditNameValue] = useState("")
@@ -313,7 +314,7 @@ export default function OutletInfo() {
       if (indexToDelete === 0 && updatedImages.length > 0) {
         setMainImage(updatedImages[0].url)
       } else if (updatedImages.length === 0) {
-        setMainImage("https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=800&h=400&fit=crop")
+        setMainImage(burgerImg)
       }
       toast.success("Image deleted successfully")
     } catch (error) {

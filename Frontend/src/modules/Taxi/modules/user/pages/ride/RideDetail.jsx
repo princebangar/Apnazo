@@ -1,3 +1,4 @@
+import { initialsAvatar } from '@/shared/images';
 import React, { useEffect, useMemo, useState, useRef } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -505,7 +506,7 @@ const RideDetail = () => {
           <div className="flex items-center gap-4">
             <div className="w-11 h-11 bg-white rounded-2xl p-0.5 overflow-hidden border border-primary-orange/10">
               <img
-                src={`https://ui-avatars.com/api/?name=${String(details.driverName).replace(' ', '+')}&background=f0f0f0&color=000`}
+                src={initialsAvatar(details.driverName, { background: '#f0f0f0', color: '#000' })}
                 className="w-full h-full rounded-[14px]"
                 alt={details.driverName}
               />

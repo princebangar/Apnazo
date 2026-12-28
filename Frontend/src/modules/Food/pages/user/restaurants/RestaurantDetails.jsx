@@ -1,3 +1,4 @@
+import { foodImg, showFallback } from '@/shared/images';
 import { useState, useEffect, useRef, Component, useMemo } from "react"
 import { createPortal } from "react-dom"
 import { motion, AnimatePresence } from "framer-motion"
@@ -67,7 +68,7 @@ const debugError = (...args) => {}
 
 
 
-const FOOD_IMAGE_FALLBACK = "https://picsum.photos/seed/food-fallback/800/600"
+const FOOD_IMAGE_FALLBACK = foodImg
 const RUPEE_SYMBOL = "\u20B9"
 const RESTAURANT_DETAILS_FILTERS_STORAGE_KEY = "food-restaurant-details-filters"
 
@@ -2602,9 +2603,7 @@ function RestaurantDetailsContent() {
                                   alt={item.name}
                                   className="w-full h-full object-cover rounded-2xl shadow-sm"
                                   onError={(e) => {
-                                    if (e.currentTarget.src !== FOOD_IMAGE_FALLBACK) {
-                                      e.currentTarget.src = FOOD_IMAGE_FALLBACK
-                                    }
+                                    showFallback(e, FOOD_IMAGE_FALLBACK)
                                   }}
                                 />
                               ) : (
@@ -2870,9 +2869,7 @@ function RestaurantDetailsContent() {
                                             alt={item.name}
                                             className="w-full h-full object-cover rounded-2xl shadow-sm"
                                             onError={(e) => {
-                                              if (e.currentTarget.src !== FOOD_IMAGE_FALLBACK) {
-                                                e.currentTarget.src = FOOD_IMAGE_FALLBACK
-                                              }
+                                              showFallback(e, FOOD_IMAGE_FALLBACK)
                                             }}
                                           />
                                         ) : (

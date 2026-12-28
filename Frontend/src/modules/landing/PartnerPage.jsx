@@ -1,57 +1,40 @@
-// /restaurant-partner and /delivery-partner: one layout, filled from PARTNER_PAGES in content.js
+// /restaurant-partner and /delivery-partner: one layout, filled from the page's content (content.js, Master > Website).
+import { Fragment } from 'react'
 import { motion } from 'framer-motion'
-import {
-  BadgeCheck, Bike, BarChart3, CarTaxiFront, Check, Clock, FileText, Gift, History, Hotel, LifeBuoy, ListChecks, Navigation, Power,
-  Rocket, ShoppingBasket, Smartphone, Star, Store, Tag, UserPlus, UtensilsCrossed, Wallet,
-} from 'lucide-react'
-import './landing.css'
+import { Check } from 'lucide-react'
 import './home.css'
-import { PARTNER_PAGES } from './content'
+import { pic } from './services'
+import { SiteIcon } from './siteIcons'
+import { sectionOn, useSite } from './siteContent'
 import { ArrowButton, BrandMark, Faq, HeroWave, SiteFooter, SiteNav, StoreButton, useReveal, useSitePage } from './chrome'
-import { Steps } from './sections'
-import audienceRestaurant from '@food/assets/partner/hub_restaurant.webp'
-import audienceStore from '@food/assets/partner/hub_store.webp'
+import { Steps, Things } from './sections'
 
 const EASE = [0.22, 1, 0.36, 1]
-const ICONS = {
-  menu: UtensilsCrossed, offers: Tag, clock: Clock, orders: ListChecks, star: Star, wallet: Wallet,
-  power: Power, route: Navigation, gift: Gift, history: History, help: LifeBuoy, chart: BarChart3,
-}
-const STEP_ICONS = {
-  restaurant: [UserPlus, FileText, BadgeCheck, Rocket],
-  delivery: [Smartphone, UserPlus, FileText, Power],
-}
+const TILES = ['food', 'quick', 'taxi', 'hotel'] // the four places of the banner (landing.css, .ao-svc__tile--*)
 
 // The restaurant page's banner: every Apnazo service a partner can grow with, as photo tiles.
 // Static: the page's entrance is its only motion.
-const SERVICES = [
-  { key: 'food', img: audienceRestaurant, icon: UtensilsCrossed, name: 'Food & Restaurants', note: 'Delivery and dining' },
-  { key: 'quick', img: audienceStore, icon: ShoppingBasket, name: 'Quick Commerce', note: 'Daily needs in minutes' },
-  { key: 'taxi', img: '/landing/photos/mod-taxi.webp', icon: CarTaxiFront, name: 'Rides', note: 'Coming soon' },
-  { key: 'hotel', img: '/landing/photos/mod-hotel.webp', icon: Hotel, name: 'Hotels', note: 'Coming soon' },
-]
-
-function RestaurantVisual() {
+function RestaurantVisual({ c }) {
   return (
-    <div className="ao-svc" role="img" aria-label="Apnazo services: Food, Quick Commerce, Taxi and Hotels">
+    <div className="ao-svc" role="img" aria-label={c.panelTitle}>
       <div className="ao-svc__card" aria-hidden="true">
         <div className="ao-svc__head">
           <BrandMark size={46} />
-          <span className="ao-svc__title"><strong>One partner panel</strong><small>For every Apnazo service</small></span>
+          <span className="ao-svc__title"><strong>{c.panelTitle}</strong><small>{c.panelNote}</small></span>
         </div>
         <div className="ao-svc__grid">
-          {SERVICES.map(({ key, img, icon: Icon, name, note }) => (
-            <figure key={key} className={`ao-svc__tile ao-svc__tile--${key}`}>
-              <img src={img} alt="" loading="lazy" />
+          {c.tiles.slice(0, 4).map(({ img, icon, name, note }, i) => (
+            <figure key={i} className={`ao-svc__tile ao-svc__tile--${TILES[i]}`}>
+              <img src={pic(img, 600)} alt="" loading="lazy" />
               <figcaption>
-                <span className={`ao-svc__ic ao-svc__ic--${key}`}><Icon /></span>
+                <span className={`ao-svc__ic ao-svc__ic--${TILES[i]}`}><SiteIcon name={icon} /></span>
                 <span className="ao-svc__name"><strong>{name}</strong><small>{note}</small></span>
               </figcaption>
             </figure>
           ))}
         </div>
       </div>
-      <div className="ao-svc__chip" aria-hidden="true"><span className="ao-float__icon ao-float__icon--green"><Check size={16} strokeWidth={3} /></span><span><strong>Free to register</strong><small>Go live in four steps</small></span></div>
+      {c.chip[0] && <div className="ao-svc__chip" aria-hidden="true"><span className="ao-float__icon ao-float__icon--green"><Check size={16} strokeWidth={3} /></span><span><strong>{c.chip[0]}</strong><small>{c.chip[1]}</small></span></div>}
     </div>
   )
 }
@@ -93,122 +76,119 @@ function RiderVisual() {
   )
 }
 
-export default function PartnerPage({ kind }) {
-  const page = PARTNER_PAGES[kind]
-  useSitePage(`${page.title} · Apnazo`)
-  useReveal([kind])
+const APP_BADGE = { restaurant: ['partner', 'Partner app on'], delivery: ['rider', 'Get the rider app on'] }
+
+function PageHero({ c, kind }) {
   const rise = (i) => ({ initial: { opacity: 0, y: 12 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.35, ease: EASE, delay: i * 0.04 } })
-  const AudienceIcon = kind === 'delivery' ? Bike : Store
+  const [app, top] = APP_BADGE[kind]
+  return (
+    <section className="ao-hero ao-hero--partner" data-sec="hero">
+      <div className="ao-wrap ao-hero__grid">
+        <div className="ao-hero__copy">
+          <motion.p className="ao-eyebrow" {...rise(0)}><span className="ao-dot" />{c.kicker}</motion.p>
+          <motion.h1 className="ao-h1--sm" {...rise(1)}>{c.title}</motion.h1>
+          <motion.p className="ao-hero__lead" {...rise(2)}>{c.lead}</motion.p>
+          <motion.div className="ao-hero__actions" {...rise(3)}>
+            {c.button[0] && <ArrowButton to={c.button[1]} tone="primary">{c.button[0]}</ArrowButton>}
+            {c.appButton && <StoreButton app={app} top={top} />}
+          </motion.div>
+        </div>
+        <motion.div className="ao-phero__vis" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: EASE, delay: 0.08 }}>
+          {kind === 'delivery' ? <RiderVisual /> : <RestaurantVisual c={c} />}
+        </motion.div>
+      </div>
+      <HeroWave />
+    </section>
+  )
+}
 
-  const primary = page.primary.href
-    ? <StoreButton href={page.primary.href} top="Get the rider app on" />
-    : <ArrowButton to={page.primary.to} tone="primary" newTab>{page.primary.label}</ArrowButton>
+function Audience({ c }) {
+  return (
+    <section className="ao-section" data-sec="audience">
+      <div className="ao-wrap">
+        <div className="ao-sec-head ao-sec-head--center" data-reveal>
+          <p className="ao-kicker">{c.kicker}</p>
+          <h2>{c.title}</h2>
+        </div>
+        <div className="ao-audience">
+          {c.items.map((a, i) => (
+            <div key={i} className={`ao-audience__item ${a.image ? '' : 'ao-audience__item--plain'} ${i % 2 ? 'ao-tone--green' : 'ao-tone--orange'}`} data-reveal style={{ transitionDelay: `${i * 60}ms` }}>
+              {a.image && <div className="ao-audience__photo"><img src={pic(a.image, 800)} alt="" loading="lazy" /></div>}
+              <div className="ao-audience__body">
+                <span className="ao-thing__icon"><SiteIcon name={a.icon} size={22} /></span>
+                <h3>{a.title}</h3>
+                <p>{a.body}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
 
+function Questions({ c }) {
+  return (
+    <section className="ao-section ao-faq-sec-wrap" data-sec="faq">
+      <div className="ao-wrap ao-faq-sec">
+        <div className="ao-faq-sec__head" data-reveal>
+          <p className="ao-kicker">{c.kicker}</p>
+          <h2>{c.title}</h2>
+          <p className="ao-lead">{c.lead}</p>
+          {c.button[0] && <ArrowButton to={c.button[1]} tone="ghost">{c.button[0]}</ArrowButton>}
+        </div>
+        <div data-reveal><Faq items={c.items} /></div>
+      </div>
+    </section>
+  )
+}
+
+function Closing({ c, hero, kind }) {
+  const [app] = APP_BADGE[kind]
+  return (
+    <section className="ao-section ao-close-sec" data-sec="closing">
+      <div className="ao-wrap">
+        <div className="ao-close" data-reveal>
+          <div className="ao-close__copy">
+            <p className="ao-kicker ao-kicker--light">{c.kicker}</p>
+            <h2>{c.title} <span>{c.accent}</span></h2>
+            <p>{c.body}</p>
+            <ul className="ao-close__chips">
+              {c.chips.map((t, i) => <li key={i}><Check size={14} strokeWidth={3} aria-hidden="true" />{t}</li>)}
+            </ul>
+            {hero.button[0]
+              ? <ArrowButton to={hero.button[1]} tone="light">{hero.button[0]}</ArrowButton>
+              : <StoreButton app={app} top="Get the rider app on" tone="light" />}
+          </div>
+          <div className="ao-close__art" aria-hidden="true">
+            <img className="ao-close__p ao-close__p--a" src={pic(c.image, 700)} alt="" loading="lazy" />
+            <img className="ao-close__p ao-close__p--b" src={pic(c.image2, 700)} alt="" loading="lazy" />
+            <span className="ao-close__logo"><BrandMark size={76} /></span>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+export default function PartnerPage({ kind }) {
+  const page = useSite(kind)
+  useSitePage(page.title)
+  useReveal([kind, page])
+
+  const parts = {
+    hero: <PageHero c={page.hero} kind={kind} />,
+    audience: <Audience c={page.audience} />,
+    steps: <Steps c={page.steps} id="steps" />,
+    features: <Things c={page.features} sec="features" />,
+    faq: <Questions c={page.faq} />,
+    closing: <Closing c={page.closing} hero={page.hero} kind={kind} />,
+  }
   return (
     <div className="ao">
       <SiteNav />
-      <main>
-        <section className="ao-hero ao-hero--partner">
-          <div className="ao-wrap ao-hero__grid">
-            <div className="ao-hero__copy">
-              <motion.p className="ao-eyebrow" {...rise(0)}><span className="ao-dot" />{page.kicker}</motion.p>
-              <motion.h1 className="ao-h1--sm" {...rise(1)}>{page.headline}</motion.h1>
-              <motion.p className="ao-hero__lead" {...rise(2)}>{page.lead}</motion.p>
-              <motion.div className="ao-hero__actions" {...rise(3)}>
-                {primary}
-                {page.secondary && <StoreButton href={page.secondary.href} top="Partner app on" />}
-              </motion.div>
-            </div>
-            <motion.div className="ao-phero__vis" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: EASE, delay: 0.08 }}>
-              {kind === 'delivery' ? <RiderVisual /> : <RestaurantVisual />}
-            </motion.div>
-          </div>
-          <HeroWave />
-        </section>
-
-        <section className="ao-section">
-          <div className="ao-wrap">
-            <div className="ao-sec-head ao-sec-head--center" data-reveal>
-              <p className="ao-kicker">Who it is for</p>
-              <h2>{kind === 'delivery' ? 'Ride with us if you have a vehicle and some time' : 'Made for kitchens and stores of every size'}</h2>
-            </div>
-            <div className="ao-audience">
-              {page.audience.map(([t, d], i) => {
-                const photo = kind === 'restaurant' ? [audienceRestaurant, audienceStore][i] : null
-                return (
-                  <div key={t} className={`ao-audience__item ${photo ? '' : 'ao-audience__item--plain'} ${i ? 'ao-tone--green' : 'ao-tone--orange'}`} data-reveal style={{ transitionDelay: `${i * 60}ms` }}>
-                    {photo && <div className="ao-audience__photo"><img src={photo} alt="" loading="lazy" /></div>}
-                    <div className="ao-audience__body">
-                      <span className="ao-thing__icon"><AudienceIcon size={22} strokeWidth={2} aria-hidden="true" /></span>
-                      <h3>{t}</h3>
-                      <p>{d}</p>
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          </div>
-        </section>
-
-        <Steps steps={page.steps} icons={STEP_ICONS[kind]} id="steps" kicker="Getting started" title={page.stepsTitle} />
-
-        <section className="ao-section ao-things">
-          <div className="ao-wrap">
-            <div className="ao-sec-head ao-sec-head--center" data-reveal>
-              <p className="ao-kicker">{kind === 'delivery' ? 'The rider app' : 'The partner panel'}</p>
-              <h2>{page.featuresTitle}</h2>
-            </div>
-            <ul className="ao-things__grid">
-              {page.features.map(([icon, t, d], i) => {
-                const Icon = ICONS[icon]
-                return (
-                  <li key={t} className={`ao-thing ao-tone--${['orange', 'green'][i % 2]}`} data-reveal style={{ transitionDelay: `${(i % 3) * 50}ms` }}>
-                    <span className="ao-thing__icon"><Icon size={22} strokeWidth={2} aria-hidden="true" /></span>
-                    <h3>{t}</h3>
-                    <p>{d}</p>
-                  </li>
-                )
-              })}
-            </ul>
-          </div>
-        </section>
-
-        <section className="ao-section ao-faq-sec-wrap">
-          <div className="ao-wrap ao-faq-sec">
-            <div className="ao-faq-sec__head" data-reveal>
-              <p className="ao-kicker">Questions</p>
-              <h2>Before you sign up</h2>
-              <p className="ao-lead">Anything else? Reach our team from the Support page.</p>
-              <ArrowButton to="/support" tone="ghost">Visit Support</ArrowButton>
-            </div>
-            <div data-reveal><Faq items={page.faq} /></div>
-          </div>
-        </section>
-
-        <section className="ao-section ao-close-sec">
-          <div className="ao-wrap">
-            <div className="ao-close" data-reveal>
-              <div className="ao-close__copy">
-                <p className="ao-kicker ao-kicker--light">{kind === 'delivery' ? 'Start riding' : 'Start selling'}</p>
-                <h2>{kind === 'delivery' ? <>Ready to ride? <span>Start earning nearby.</span></> : <>Ready to take orders? <span>Grow with Apnazo.</span></>}</h2>
-                <p>{kind === 'delivery' ? 'Download the rider app and sign up in a few minutes.' : 'Register your restaurant or store and our team will take it from there.'}</p>
-                <ul className="ao-close__chips">
-                  {(kind === 'delivery' ? ['Your own hours', 'Wallet and withdrawals', 'Help in the app'] : ['Free to register', 'Live order alerts', 'Payouts to your bank']).map((c) => (
-                    <li key={c}><Check size={14} strokeWidth={3} aria-hidden="true" />{c}</li>
-                  ))}
-                </ul>
-                {page.primary.href
-                  ? <StoreButton href={page.primary.href} top="Get the rider app on" tone="light" />
-                  : <ArrowButton to={page.primary.to} tone="light" newTab>{page.primary.label}</ArrowButton>}
-              </div>
-              <div className="ao-close__art" aria-hidden="true">
-                <img className="ao-close__p ao-close__p--a" src={kind === 'delivery' ? '/landing/photos/hero-food.webp' : audienceRestaurant} alt="" loading="lazy" />
-                <img className="ao-close__p ao-close__p--b" src={kind === 'delivery' ? '/landing/photos/mod-quick.webp' : audienceStore} alt="" loading="lazy" />
-                <span className="ao-close__logo"><BrandMark size={76} /></span>
-              </div>
-            </div>
-          </div>
-        </section>
+      <main className={sectionOn(page, 'hero') && page.sections[0].id === 'hero' ? '' : 'is-bare'}>
+        {page.sections.filter((s) => s.on !== false).map((s) => <Fragment key={s.id}>{parts[s.id]}</Fragment>)}
       </main>
       <SiteFooter />
     </div>

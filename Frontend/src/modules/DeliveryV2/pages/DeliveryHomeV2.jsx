@@ -1,3 +1,4 @@
+import { customerPinImg } from '@/shared/images';
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useDeliveryStore } from '@/modules/DeliveryV2/store/useDeliveryStore';
@@ -866,7 +867,7 @@ export default function DeliveryHomeV2({ tab = 'feed' }) {
                             <div className="flex items-center gap-4">
                               <div className="w-16 h-16 rounded-[1.5rem] overflow-hidden border-4 border-gray-50 shadow-xl ring-1 ring-gray-100">
                                  <img 
-                                   src={activeOrder?.user?.logo || activeOrder?.user?.profileImage || 'https://cdn-icons-png.flaticon.com/512/1275/1275302.png'} 
+                                   src={activeOrder?.user?.logo || activeOrder?.user?.profileImage || customerPinImg} 
                                    className="w-full h-full object-cover" 
                                    alt="User"
                                  />

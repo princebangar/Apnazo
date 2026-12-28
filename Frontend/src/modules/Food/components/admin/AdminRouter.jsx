@@ -16,6 +16,8 @@ const StatusMonitor = lazy(() => import("@food/pages/admin/dashboard/StatusMonit
 const AdminProfile = lazy(() => import("@food/pages/admin/AdminProfile"));
 const AdminSettings = lazy(() => import("@food/pages/admin/AdminSettings"));
 const PlatformSettings = lazy(() => import("@food/pages/admin/master/PlatformSettings"))
+const LandingPageEditor = lazy(() => import("@food/pages/admin/master/website/WebsiteEditor").then((m) => ({ default: m.LandingPageManagement })))
+const PartnerPanelEditor = lazy(() => import("@food/pages/admin/master/website/WebsiteEditor").then((m) => ({ default: m.PartnerPanelManagement })))
 const MasterTickets = lazy(() => import("@food/pages/admin/master/MasterTickets"))
 const MasterEmergency = lazy(() => import("@food/pages/admin/master/MasterEmergency"))
 const MasterReviews = lazy(() => import("@food/pages/admin/master/MasterReviews"))
@@ -540,6 +542,9 @@ export default function AdminRouter() {
           */}
           <Route path="master/settings" element={<PlatformSettings />} />
           <Route path="master/settings/:tab" element={<PlatformSettings />} />
+          <Route path="master/website/landing" element={<LandingPageEditor />} />
+          <Route path="master/website/partner" element={<PartnerPanelEditor />} />
+          <Route path="master/website/partner/:page" element={<PartnerPanelEditor />} />
           {/* Help & Support: opened here, inside Master, never in the Food panel. */}
           <Route path="master/support" element={<Navigate to="/admin/master/support/tickets" replace />} />
           <Route path="master/support/tickets" element={<MasterTickets />} />

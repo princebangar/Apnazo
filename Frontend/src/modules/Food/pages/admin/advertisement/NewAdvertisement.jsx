@@ -1,3 +1,4 @@
+import { cafeImg, terraceImg } from '@/shared/images';
 import { isImageFile } from "@/shared/utils/imageFile"
 import { useState, useRef } from "react"
 import { Upload, Heart, Star, Calendar, CheckCircle2, X } from "lucide-react"
@@ -7,8 +8,8 @@ const debugWarn = (...args) => {}
 const debugError = (...args) => {}
 
 // Using placeholders for advertisement images
-const profilePlaceholder = "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=400&h=400&fit=crop"
-const coverPlaceholder = "https://images.unsplash.com/photo-1559339352-11d035aa65de?w=1200&h=400&fit=crop"
+const profilePlaceholder = cafeImg
+const coverPlaceholder = terraceImg
 
 export default function NewAdvertisement() {
   const [activeLanguage, setActiveLanguage] = useState("default")

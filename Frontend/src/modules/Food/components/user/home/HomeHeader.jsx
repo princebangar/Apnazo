@@ -1,3 +1,4 @@
+import { stardustImg } from '@/shared/images';
 import { useState, useEffect, useMemo } from 'react';
 
 import { Link, useNavigate, useLocation } from 'react-router-dom';
@@ -389,7 +390,7 @@ export default function HomeHeader({
         >
           <div className={`relative w-full rounded-[28px] overflow-hidden shadow-[0_20px_40px_rgba(216,44,35,0.15)] bg-gradient-to-br ${isTaxi ? 'from-[#2563eb] via-[#1d4ed8] to-[#1e3a8a]' : 'from-[#d82c23] via-[#b3241d] to-[#7f1a14]'} p-6 flex items-center min-h-[190px]`}>
             {/* Background embellishments */}
-            <div className="absolute inset-0 opacity-[0.15] mix-blend-overlay bg-[url('https://www.transparenttextures.com/patterns/stardust.png')]"></div>
+            <div className="absolute inset-0 opacity-[0.15] mix-blend-overlay" style={{ backgroundImage: `url("${stardustImg}")` }}></div>
             <div className="absolute -top-10 -right-10 w-40 h-40 bg-white/10 rounded-full blur-2xl"></div>
             <div className="absolute bottom-0 left-10 w-32 h-32 bg-black/10 rounded-full blur-xl"></div>
             

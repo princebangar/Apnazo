@@ -1,3 +1,4 @@
+import { foodImg } from '@/shared/images';
 import { useState, useEffect } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { motion, AnimatePresence } from "framer-motion"
@@ -224,7 +225,7 @@ export default function Offers() {
                               {/* Image Container */}
                               <div className="relative h-36 sm:h-44 rounded-[18px] overflow-hidden mb-3">
                                 <img 
-                                  src={dish.dishImage || dish.restaurantImage || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400&h=300&fit=crop"} 
+                                  src={dish.dishImage || dish.restaurantImage || foodImg} 
                                   alt={dish.dishName}
                                   className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500 ease-out"
                                 />

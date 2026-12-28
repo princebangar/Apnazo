@@ -1,7 +1,7 @@
 import { adminModuleOn } from "@/config/featureFlags"
 
 /**
- * The Master panel's menu: what is managed ONCE for the whole company, in ten groups.
+ * The Master panel's menu: what is managed ONCE for the whole company, in eleven groups.
  * Order: support and content first, then people and money, set-once setup last.
  *
  * The rule for what belongs here: a value or record that is the same for every
@@ -42,6 +42,16 @@ const fullMasterSidebarMenu = [
       },
       {
         type: "expandable",
+        label: "Website",
+        icon: "Globe",
+        subItems: [
+          // The public site (apnazo.com), edited beside a live preview; what is saved is live at once.
+          { label: "Landing Page Management", path: "/admin/master/website/landing" },
+          { label: "Partner Panel Management", path: "/admin/master/website/partner" },
+        ],
+      },
+      {
+        type: "expandable",
         label: "CMS - Pages",
         icon: "FileText",
         subItems: [
@@ -53,7 +63,7 @@ const fullMasterSidebarMenu = [
           { label: "Help & Support Content", path: "/admin/food/pages-social-media/help-support" },
           { label: "Taxi · User Pages", path: "/taxi/admin/settings/cms/user" },
           { label: "Taxi · Driver Pages", path: "/taxi/admin/settings/cms/driver" },
-          { label: "Landing Page", path: "/admin/food/hero-banner-management" },
+          { label: "App Home Banners", path: "/admin/food/hero-banner-management" },
           { label: "Home Banners", path: "/admin/food/banners" },
           { label: "Promotional Banners", path: "/admin/food/promotional-banner" },
           { label: "Taxi · Onboarding Screens", path: "/taxi/admin/settings/app/onboard" },

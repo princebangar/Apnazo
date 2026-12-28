@@ -1,3 +1,4 @@
+import { initialsAvatar } from '@/shared/images';
 import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -84,7 +85,7 @@ const SharedTaxiSeats = () => {
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
           className="rounded-[18px] border border-white/80 bg-white/90 shadow-[0_4px_14px_rgba(15,23,42,0.05)] px-4 py-3 flex items-center gap-3">
           <div className="w-10 h-10 rounded-[12px] bg-slate-100 overflow-hidden shrink-0">
-            <img src={`https://ui-avatars.com/api/?name=${route.driver?.replace(' ','+')}&background=f1f5f9&color=0f172a`}
+            <img src={initialsAvatar(route.driver, { background: '#f1f5f9', color: '#0f172a' })}
               className="w-full h-full object-cover" alt="Driver" />
           </div>
           <div className="flex-1 min-w-0">

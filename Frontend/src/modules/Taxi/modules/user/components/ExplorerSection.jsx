@@ -1,3 +1,4 @@
+import { showFallback } from '@/shared/images';
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -78,7 +79,7 @@ const ExplorerSection = () => {
                     loading="lazy"
                     onError={(e) => {
                       e.target.onerror = null;
-                      e.target.src = 'https://images.unsplash.com/photo-1524492412937-b28074a5d7da?auto=format&fit=crop&w=400&q=80';
+                      showFallback(e, tajMahalImg)
                     }}
                     className="absolute inset-0 w-full h-full object-cover"
                   />

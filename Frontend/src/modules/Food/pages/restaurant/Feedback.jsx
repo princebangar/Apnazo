@@ -1,3 +1,4 @@
+import { initialsAvatar } from '@/shared/images';
 import { useState, useEffect, useRef } from "react"
 import { useNavigate, useSearchParams } from "react-router-dom"
 import { motion, AnimatePresence } from "framer-motion"
@@ -244,7 +245,7 @@ export default function Feedback() {
             const formattedDate = `${day} ${month}, ${year}`
 
             const userName = order.userId?.name || order.customerName || 'Customer'
-            const userImage = order.userId?.profileImage || `https://ui-avatars.com/api/?name=${encodeURIComponent(userName)}&background=random`
+            const userImage = order.userId?.profileImage || initialsAvatar(userName)
             const outlet = order.restaurantName || (restaurantData?.name) || 'Restaurant'
 
             const rating = extractReviewRating(order)

@@ -1,3 +1,4 @@
+import { initialsAvatar } from '@/shared/images';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -178,7 +179,6 @@ const Chat = () => {
   }
 
   const canSend = open && !loading && Boolean(input.trim()) && Boolean(rideId);
-  const avatarName = encodeURIComponent(peer.name);
 
   return (
     <div className="h-[100dvh] bg-[linear-gradient(180deg,#F8FAFC_0%,#F3F4F6_60%,#EEF2F7_100%)] max-w-lg mx-auto flex flex-col font-sans relative overflow-hidden">
@@ -187,7 +187,7 @@ const Chat = () => {
           <ArrowLeft size={18} className="text-slate-900" strokeWidth={2.5} />
         </button>
         <div className="w-10 h-10 rounded-[13px] overflow-hidden border border-slate-100 bg-slate-100 shrink-0">
-          <img src={`https://ui-avatars.com/api/?name=${avatarName}&background=f1f5f9&color=0f172a`} alt={peer.name} className="w-full h-full object-cover" />
+          <img src={initialsAvatar(peer.name, { background: '#f1f5f9', color: '#0f172a' })} alt={peer.name} className="w-full h-full object-cover" />
         </div>
         <div className="flex-1 min-w-0">
           <p className="text-[14px] font-black text-slate-900 leading-tight truncate">{peer.name}</p>

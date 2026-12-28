@@ -1,3 +1,4 @@
+import { googleImg } from '@/shared/images';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -141,7 +142,7 @@ const Login = () => {
             type="button" 
             className="w-full py-3.5 rounded-xl border border-gray-200 flex items-center justify-center gap-3 hover:bg-gray-50 transition-all text-sm font-semibold text-gray-700 bg-white"
           >
-            <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" className="w-5 h-5" />
+            <img src={googleImg} alt="Google" className="w-5 h-5" />
             <span>Google</span>
           </button>
         </div>

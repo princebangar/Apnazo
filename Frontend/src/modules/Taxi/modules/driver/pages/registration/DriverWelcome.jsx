@@ -1,3 +1,4 @@
+import { person1Img, person2Img, person3Img } from '@/shared/images';
 import React from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
@@ -8,15 +9,15 @@ import { useSettings } from '../../../../shared/context/SettingsContext';
 const partnerAvatars = [
     {
         name: 'Arjun',
-        image: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80',
+        image: person2Img,
     },
     {
         name: 'Priya',
-        image: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=200&q=80',
+        image: person1Img,
     },
     {
         name: 'Rohit',
-        image: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=200&q=80',
+        image: person3Img,
     },
 ];
 

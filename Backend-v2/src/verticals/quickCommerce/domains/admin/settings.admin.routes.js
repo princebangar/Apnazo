@@ -11,6 +11,7 @@ import { PlatformProfile } from '../../../../core/settings/platformProfile.model
 import { credentials } from '../../../../core/settings/credentials.js';
 import { mapSettings } from '../../../../core/settings/mapSettings.js';
 import { addFirebaseAccountRoutes } from '../../../../core/settings/firebaseAccount.routes.js';
+import { addSiteContentRoutes } from '../../../../core/settings/siteContent.routes.js';
 import { firebaseWebConfig } from '../../../../core/settings/firebaseWebConfig.js';
 import { catalogue, settings as settingsResolver } from '../../../../core/settings/resolver.js';
 import { SCOPE_LEVELS } from '../../../../core/settings/scope.js';
@@ -151,6 +152,7 @@ export const createPlatformSettingsRouter = () => {
 
     // The Firebase service account for push (moved here from the Taxi panel).
     addFirebaseAccountRoutes(r, { ok });
+    addSiteContentRoutes(r, { ok });
 
     // A format check only: nothing here calls the provider, so a "pass" means the values are well-formed, not that they are live.
     r.post('/profile/test/:kind', need('settings', 'write'), needSuper, asyncHandler(async (req, res) => {

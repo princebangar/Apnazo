@@ -1,3 +1,4 @@
+import { initialsAvatar } from '@/shared/images';
 import React, { useEffect, useMemo, useState, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -1243,7 +1244,7 @@ const SearchingDriver = () => {
                       </div>
                       <div className="absolute -left-2 bottom-0 h-16 w-16 overflow-hidden rounded-full border-[4px] border-white shadow-2xl bg-slate-200">
                         <img
-                          src={`https://ui-avatars.com/api/?name=${(driver.name || "VK").replace(' ', '+')}&background=cbd5e1&color=0f172a`}
+                          src={initialsAvatar(driver.name || 'VK', { background: '#cbd5e1', color: '#0f172a' })}
                           className="h-full w-full object-cover"
                           alt="Driver"
                         />

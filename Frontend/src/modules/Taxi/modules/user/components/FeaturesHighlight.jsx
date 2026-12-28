@@ -1,3 +1,4 @@
+import { calculatorImg, officeImg, parcelsImg, roadTripImg } from '@/shared/images';
 import React from 'react';
 import { motion } from 'framer-motion';
 
@@ -7,25 +8,25 @@ const FeaturesHighlight = () => {
       id: 1,
       title: '0% Commission',
       description: 'Keep 100% of your earnings. No hidden fees.',
-      image: 'https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?auto=format&fit=crop&w=400&q=80',
+      image: calculatorImg,
     },
     {
       id: 2,
       title: 'Smart Bidding',
       description: 'Negotiate and set your fare directly.',
-      image: 'https://images.unsplash.com/photo-1556761175-4b46a572b786?auto=format&fit=crop&w=400&q=80',
+      image: officeImg,
     },
     {
       id: 3,
       title: 'Outstation',
       description: 'Comfortable trips for intercity travel.',
-      image: 'https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?auto=format&fit=crop&w=400&q=80',
+      image: roadTripImg,
     },
     {
       id: 4,
       title: 'Fast Delivery',
       description: 'Instant parcel drop-offs across the city.',
-      image: 'https://images.unsplash.com/photo-1586528116311-ad8ed7c50a30?auto=format&fit=crop&w=400&q=80',
+      image: parcelsImg,
     }
   ];
 

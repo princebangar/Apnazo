@@ -1,3 +1,4 @@
+import { foodImg } from '@/shared/images';
 import { useEffect, useState } from "react"
 import { useNavigate, useParams } from "react-router-dom"
 import useAppBackNavigation from "@food/hooks/useAppBackNavigation"
@@ -397,7 +398,7 @@ export default function UserOrderDetails() {
                   restaurantObj.profileImage?.url ||
                   restaurantObj.profileImage ||
                   order.restaurantImage ||
-                  "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=100&q=80"
+                  foodImg
                 }
                 alt={restaurantName}
                 className="w-10 h-10 rounded-lg object-cover"

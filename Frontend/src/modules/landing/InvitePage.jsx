@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react"
 import { useParams } from "react-router-dom"
-import { APP_LIVE, PLAY_URL, FONT_HREF } from "./content"
+import { FONT_HREF } from "./content"
+import { useSite } from "./siteContent"
 import { Logo } from "@/shared/components/ApnazoLogo"
-import "./landing.css"
+import "./home.css"
 
 /*
  * The invite link a customer, a restaurant / store or a rider shares: apnazo.com/r/CODE.
@@ -12,13 +13,14 @@ import "./landing.css"
  */
 const clean = (raw) => String(raw || "").toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 20)
 const isAndroid = () => typeof navigator !== "undefined" && /android/i.test(navigator.userAgent || "")
-export const playLinkFor = (code) => `${PLAY_URL}&referrer=${encodeURIComponent(`ref=${code}`)}`
+const playLinkFor = (url, code) => `${url}${url.includes("?") ? "&" : "?"}referrer=${encodeURIComponent(`ref=${code}`)}`
 
 export default function InvitePage() {
   const { code: raw } = useParams()
   const code = clean(raw)
   const [copied, setCopied] = useState(false)
-  const store = code ? playLinkFor(code) : PLAY_URL
+  const { app } = useSite()
+  const store = code ? playLinkFor(app.user, code) : app.user
 
   useEffect(() => {
     document.title = "You are invited to Apnazo"
@@ -29,12 +31,12 @@ export default function InvitePage() {
       document.head.appendChild(l)
     }
     // straight on to the store on an Android phone, once the app is live there
-    if (APP_LIVE && code && isAndroid()) {
+    if (app.live && code && isAndroid()) {
       const t = setTimeout(() => window.location.replace(store), 900)
       return () => clearTimeout(t)
     }
     return undefined
-  }, [code, store])
+  }, [app.live, code, store])
 
   const copy = async () => {
     try {
@@ -70,7 +72,7 @@ export default function InvitePage() {
           <p style={{ fontSize: 14, color: "#b45309", margin: "22px 0 0" }}>This invite link is not complete. Ask your friend to send it again.</p>
         )}
 
-        {APP_LIVE ? (
+        {app.live ? (
           <a href={store} style={{ display: "block", marginTop: 22, background: "#ef5f12", color: "#fff", borderRadius: 999, padding: "14px 18px", fontSize: 16, fontWeight: 700, textDecoration: "none" }}>
             Get the app
           </a>

@@ -1,3 +1,4 @@
+import { initialsAvatar } from '@/shared/images';
 import React, { useState, useEffect } from "react";
 import { X, Loader2 } from "lucide-react";
 import { deliveryAPI } from "@food/api";
@@ -65,7 +66,7 @@ export default function ShowIdCardV2() {
     if (profileData?.profileImage?.url) return profileData.profileImage.url;
     if (profileData?.documents?.photo) return profileData.documents.photo;
     const name = profileData?.name || "Delivery Partner";
-    return `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=ff8100&color=fff&size=128`;
+    return initialsAvatar(name, { background: '#ff8100' });
   };
 
   // Get vehicle display text
@@ -134,7 +135,7 @@ export default function ShowIdCardV2() {
                 className="w-36 h-36 rounded-full object-cover border-4 border-gray-100"
                 onError={(e) => {
                   const name = idCardData.name || "Delivery Partner";
-                  e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=ff8100&color=fff&size=128`;
+                  e.target.src = initialsAvatar(name, { background: '#ff8100' });
                 }}
               />
             </div>

@@ -1,3 +1,4 @@
+import { roadTripImg } from '@/shared/images';
 import React, { useState } from 'react';
 import { 
   FileText, 
@@ -92,7 +93,7 @@ const CMSBuilder = () => {
                      {/* Banner Card 1 */}
                      <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden shadow-sm group">
                         <div className="h-32 bg-gray-900 relative">
-                           <img src="https://images.unsplash.com/photo-1611095973763-4140154a0f8b?q=80&w=600" className="w-full h-full object-cover opacity-60" alt="Banner" />
+                           <img src={roadTripImg} className="w-full h-full object-cover opacity-60" alt="Banner" />
                            <div className="absolute top-3 left-3 bg-green-500 text-white px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-widest shadow-lg">Active</div>
                            <div className="absolute inset-0 flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100 bg-black/40 transition-all">
                               <button className="w-10 h-10 bg-white rounded-full flex items-center justify-center text-gray-900 hover:scale-110 transition-transform"><Edit2 size={16} /></button>

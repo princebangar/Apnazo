@@ -24,6 +24,7 @@
     "seed:zones": "node scripts/seedZones.js",
     "seed:taxi": "node scripts/seedTaxi.js",
     "uploads:push": "node scripts/pushUploads.js",
+    "uploads:unused": "node scripts/unusedUploads.js",
     "test": "node --import ./tests/setup.js --test --test-reporter=spec \"src/**/__tests__/*.test.js\" \"tests/**/*.test.js\""
   },
   "dependencies": {

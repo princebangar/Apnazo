@@ -44,7 +44,7 @@ const HEADINGS = {
   ],
   MASTER: [
     ["HELP & SUPPORT", ["Help & Support"]],
-    ["PAGES & CONTENT", ["CMS - Pages"]],
+    ["PAGES & CONTENT", ["Website", "CMS - Pages"]],
     ["USER MANAGEMENT", ["Customers", "Partners"]],
     ["TRANSACTION MANAGEMENT", ["Finance"]],
     ["PROMOTIONS MANAGEMENT", ["Offers & Referral"]],

@@ -30,9 +30,10 @@ import { createCancellationAdminRouter } from './cancellation.admin.routes.js';
 import { createPricingAdminRouter, createBusinessAdminRouter, createBusinessPublicRouter, createPlatformSettingsRouter, createPublicEnvRouter } from './settings.admin.routes.js';
 import { createCmsAdminRouter, createLandingMounts } from '../landing/landing.routes.js';
 import { createAdminPagesRouter, createPageMetaPublicRouter } from './adminPages.admin.routes.js';
+import { SITE_CONTENT_XSS_EXEMPT } from '../../../../core/settings/siteContent.routes.js';
 
 /** Bodies that are HTML by design (CMS pages); xss-clean would show visible tags and compound on every save. */
-export const ADMIN_XSS_EXEMPT = [/\/food\/admin\/pages-social-media\//, /\/admin\/landing-page\/settings/, /\/platform\/settings\/profile/];
+export const ADMIN_XSS_EXEMPT = [/\/food\/admin\/pages-social-media\//, /\/admin\/landing-page\/settings/, /\/platform\/settings\/profile/, SITE_CONTENT_XSS_EXEMPT];
 
 /** The /food/admin router with every area mounted. Exported so a test can walk every route. */
 export const buildAdminRouter = ({ lifecycle, dispatch, deps = {} }) => {

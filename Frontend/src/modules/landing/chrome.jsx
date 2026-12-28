@@ -4,10 +4,12 @@ import useSmoothScroll from '@/shared/hooks/useSmoothScroll'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowUpRight, Bike, ChevronDown, Menu, Minus, Plus, Store, Users, X } from 'lucide-react'
-import { APP_LIVE, FONT_HREF, PLAY_URL, reducedMotion } from './content'
+import { ArrowUpRight, ChevronDown, Menu, Minus, Plus, Users, X } from 'lucide-react'
+import { FONT_HREF, reducedMotion } from './content'
 import { BrandMark, Logo } from '@/shared/components/ApnazoLogo'
-import { SERVICES, iconSrc } from './services'
+import { iconSrc } from './services'
+import { SiteIcon } from './siteIcons'
+import { IS_PREVIEW, linkLeads, serviceDetail, shownServices, useSite } from './siteContent'
 
 export { BrandMark, Logo }
 
@@ -28,18 +30,30 @@ export function useSitePage(title) {
       document.head.appendChild(l)
     }
     const prevTitle = document.title
-    document.title = title
     window.scrollTo(0, 0)
     return () => { document.title = prevTitle }
-  }, [title])
+    // the title an admin is typing must not send the page back to the top
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  useEffect(() => { document.title = title }, [title])
 }
 
-/** True once the page has left the top. Only the header uses it, so only the header renders again, not the page. */
+/**
+ * Whether the header wears its full white bar. It follows the direction, not only the place: scrolling down brings the bar in
+ * after a few pixels, scrolling up lets it go as the top comes near, without waiting for the smooth scroll to settle.
+ * Only the header uses it, so only the header renders again, not the page.
+ */
 function useScrolled() {
   const [scrolled, setScrolled] = useState(false)
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 12)
-    onScroll()
+    let last = window.scrollY
+    setScrolled(last > 24)
+    const onScroll = () => {
+      const y = window.scrollY
+      if (y > last && y > 24) setScrolled(true)
+      else if (y < last && y < 110) setScrolled(false)
+      last = y
+    }
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
@@ -91,7 +105,7 @@ function useWarmImages() {
 export function useReveal(deps = []) {
   useEffect(() => {
     const nodes = document.querySelectorAll('.ao [data-reveal]:not(.is-in)')
-    if (reducedMotion() || !('IntersectionObserver' in window)) {
+    if (IS_PREVIEW || reducedMotion() || !('IntersectionObserver' in window)) {
       nodes.forEach((n) => n.classList.add('is-in'))
       return undefined
     }
@@ -140,6 +154,32 @@ export function HeroWave() {
   )
 }
 
+/* ---------- links ---------- */
+
+// Partner pages open in a new tab, so the customer site stays where it was.
+const NEW_TAB = { target: '_blank', rel: 'noopener' }
+const PARTNER_PATH = /^\/(partner|restaurant-partner|delivery-partner|food\/restaurant)(\/|$)/
+
+/** Any link of the site's content: a section (/#how), a page of ours, or an outside address. Anything else goes to Support. */
+export function SiteLink({ to, onClick, children, ...rest }) {
+  const navigate = useNavigate()
+  const link = String(to || '').trim()
+  const id = /^\/?#([\w-]+)$/.exec(link)?.[1]
+  if (id) {
+    const go = (e) => {
+      e.preventDefault()
+      onClick?.(e)
+      if (document.getElementById(id)) scrollToId(id)
+      else navigate(`/#${id}`)
+    }
+    return <a href={`/#${id}`} onClick={go} {...rest}>{children}</a>
+  }
+  if (/^https?:\/\//i.test(link)) return <a href={link} target="_blank" rel="noreferrer" onClick={onClick} {...rest}>{children}</a>
+  if (/^(mailto|tel):/i.test(link)) return <a href={link} onClick={onClick} {...rest}>{children}</a>
+  const path = /^\/(?!\/)/.test(link) ? link : '/support'
+  return <Link to={path} onClick={onClick} {...(PARTNER_PATH.test(path) ? NEW_TAB : {})} {...rest}>{children}</Link>
+}
+
 /* ---------- small pieces ---------- */
 
 /** The Google Play mark in its own four colours. */
@@ -155,9 +195,10 @@ export function PlayIcon({ size = 24 }) {
 }
 
 /** The Play store badge: black, the coloured Play mark, "GET IT ON / Google Play". tone light: a white badge for dark bands. */
-export function StoreButton({ href = PLAY_URL, top = 'Get it on', label = 'Google Play', tone = 'dark' }) {
-  // before launch (APP_LIVE false): the same badge, not a link
-  if (!APP_LIVE) {
+export function StoreButton({ app = 'user', top = 'Get it on', label = 'Google Play', tone = 'dark' }) {
+  const links = useSite().app
+  // before launch: the same badge, not a link
+  if (!links.live) {
     return (
       <span className={`ao-badge ao-badge--${tone} ao-badge--soon`} aria-disabled="true" title={`Launching soon on ${label}`}>
         <PlayIcon size={24} />
@@ -169,7 +210,7 @@ export function StoreButton({ href = PLAY_URL, top = 'Get it on', label = 'Googl
     )
   }
   return (
-    <a className={`ao-badge ao-badge--${tone}`} href={href} target="_blank" rel="noreferrer" aria-label={`${top} ${label}`}>
+    <a className={`ao-badge ao-badge--${tone}`} href={links[app]} target="_blank" rel="noreferrer" aria-label={`${top} ${label}`}>
       <PlayIcon size={24} />
       <span className="ao-badge__text">
         <small>{top}</small>
@@ -180,19 +221,16 @@ export function StoreButton({ href = PLAY_URL, top = 'Get it on', label = 'Googl
 }
 
 /** primary: the solid orange pill. ghost: an outlined pill. dark/link: a text link with an arrow. */
-export function ArrowButton({ to, href, onClick, tone = 'link', newTab = false, children }) {
+export function ArrowButton({ to, tone = 'link', children }) {
   const cls = { primary: 'ao-btn ao-btn--primary', ghost: 'ao-btn ao-btn--ghost', light: 'ao-btn ao-btn--light' }[tone] || 'ao-textlink'
-  const inner = (
-    <>
+  return (
+    <SiteLink className={cls} to={to}>
       <span>{children}</span>
       {tone === 'primary' || tone === 'light'
         ? <span className="ao-arrow-badge" aria-hidden="true"><ArrowUpRight className="ao-arrow" size={17} strokeWidth={2.5} /></span>
         : <ArrowUpRight className="ao-arrow" size={18} strokeWidth={2} aria-hidden="true" />}
-    </>
+    </SiteLink>
   )
-  if (to) return <Link className={cls} to={to} {...(newTab ? NEW_TAB : {})}>{inner}</Link>
-  if (href) return <a className={cls} href={href} target="_blank" rel="noreferrer" onClick={onClick}>{inner}</a>
-  return <a className={cls} href="#" onClick={onClick}>{inner}</a>
 }
 
 export function Faq({ items }) {
@@ -203,7 +241,7 @@ export function Faq({ items }) {
       {items.map(([q, a], i) => {
         const isOpen = open === i
         return (
-          <div className={`ao-faq__item ${isOpen ? 'is-open' : ''}`} key={q}>
+          <div className={`ao-faq__item ${isOpen ? 'is-open' : ''}`} key={i}>
             <h3>
               <button
                 type="button"
@@ -238,20 +276,14 @@ export function Faq({ items }) {
 
 /* ---------- header ---------- */
 
-// Partner pages open in a new tab, so the customer site stays where it was.
-export const NEW_TAB = { target: '_blank', rel: 'noopener' }
-
-const PARTNER_LINKS = [
-  { to: '/restaurant-partner', icon: Store, title: 'Restaurants and stores', body: 'Sell your food or groceries on Apnazo' },
-  { to: '/delivery-partner', icon: Bike, title: 'Delivery partners', body: 'Earn on your own schedule' },
-]
-
 export function SiteNav() {
   const scrolled = useScrolled()
+  const site = useSite()
+  const { nav, app } = site
+  const services = shownServices(site)
   const [menuOpen, setMenuOpen] = useState(false)
   const [partnersOpen, setPartnersOpen] = useState(false)
   const location = useLocation()
-  const navigate = useNavigate()
   const [servicesOpen, setServicesOpen] = useState(false)
   const ddRef = useRef(null)
   const svcRef = useRef(null)
@@ -260,36 +292,32 @@ export function SiteNav() {
   useEffect(() => { setMenuOpen(false); setPartnersOpen(false); setServicesOpen(false) }, [location.pathname])
   useEffect(() => {
     if (!partnersOpen && !servicesOpen) return undefined
-    const close = (e) => {
+    const outside = (e) => {
       if (!ddRef.current?.contains(e.target)) setPartnersOpen(false)
       if (!svcRef.current?.contains(e.target)) setServicesOpen(false)
     }
     const esc = (e) => { if (e.key === 'Escape') { setPartnersOpen(false); setServicesOpen(false) } }
-    document.addEventListener('pointerdown', close)
+    document.addEventListener('pointerdown', outside)
     document.addEventListener('keydown', esc)
-    return () => { document.removeEventListener('pointerdown', close); document.removeEventListener('keydown', esc) }
+    return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', esc) }
   }, [partnersOpen, servicesOpen])
 
-  // On the home page these scroll; elsewhere they go home and scroll there
-  const section = (id) => (e) => {
-    e.preventDefault()
-    setMenuOpen(false)
-    setServicesOpen(false)
-    if (onHome) scrollToId(id)
-    else navigate(`/#${id}`)
-  }
+  const close = () => { setMenuOpen(false); setServicesOpen(false) }
+  const target = (s) => (serviceDetail(site, s) ? `/#${s.key}` : '/#services')
+  const links = [['/#how', nav.how], ['/#why', nav.why]].filter(([to, label]) => label && linkLeads(site, to))
+  const partnersTo = linkLeads(site, '/#partners') ? '/#partners' : '/partner'
 
   return (
-    <header className={`ao-nav ${scrolled || menuOpen ? 'is-solid' : ''}`}>
+    <header data-sec="nav" className={`ao-nav ${scrolled || menuOpen ? 'is-solid' : ''}`}>
       <div className="ao-wrap ao-nav__row">
         <Link to="/" aria-label="Apnazo home" onClick={(e) => { if (!onHome) return; e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>
           <Logo size={50} />
         </Link>
 
         <nav className="ao-nav__links" aria-label="Main">
-          <div className="ao-dd" ref={svcRef}>
+          {services.length > 0 && <div className="ao-dd" ref={svcRef}>
             <button type="button" aria-expanded={servicesOpen} aria-haspopup="true" onClick={() => setServicesOpen((v) => !v)}>
-              Our services <ChevronDown size={15} strokeWidth={2} aria-hidden="true" className="ao-dd__chev" />
+              {nav.services} <ChevronDown size={15} strokeWidth={2} aria-hidden="true" className="ao-dd__chev" />
             </button>
             <AnimatePresence>
               {servicesOpen && (
@@ -300,21 +328,20 @@ export function SiteNav() {
                   exit={{ opacity: 0, y: 4 }}
                   transition={{ duration: 0.18, ease: EASE }}
                 >
-                  {SERVICES.map(({ key, name, line, art, soon }) => (
-                    <a key={key} href={`/#${key}`} onClick={section(key)} className="ao-dd__svc">
-                      <img src={iconSrc(art)} width="200" height="200" alt="" />
-                      <span><strong>{name}</strong><small>{soon ? 'Coming soon' : line}</small></span>
-                    </a>
+                  {services.map((s) => (
+                    <SiteLink key={s.key} to={target(s)} onClick={close} className="ao-dd__svc">
+                      <img src={iconSrc(s.art)} width="200" height="200" alt="" />
+                      <span><strong>{s.name}</strong><small>{s.soon ? 'Coming soon' : s.line}</small></span>
+                    </SiteLink>
                   ))}
                 </motion.div>
               )}
             </AnimatePresence>
-          </div>
-          <a href="/#how" onClick={section('how')}>How it works</a>
-          <a href="/#why" onClick={section('why')}>Why Apnazo</a>
+          </div>}
+          {links.map(([to, label]) => <SiteLink key={to} to={to} onClick={close}>{label}</SiteLink>)}
           <div className="ao-dd" ref={ddRef}>
             <button type="button" aria-expanded={partnersOpen} aria-haspopup="true" onClick={() => setPartnersOpen((v) => !v)}>
-              Partner with us <ChevronDown size={15} strokeWidth={2} aria-hidden="true" className="ao-dd__chev" />
+              {nav.partner} <ChevronDown size={15} strokeWidth={2} aria-hidden="true" className="ao-dd__chev" />
             </button>
             <AnimatePresence>
               {partnersOpen && (
@@ -325,14 +352,14 @@ export function SiteNav() {
                   exit={{ opacity: 0, y: 4 }}
                   transition={{ duration: 0.18, ease: EASE }}
                 >
-                  {PARTNER_LINKS.map(({ to, icon: Icon, title, body }) => (
-                    <Link key={to} to={to} className="ao-dd__item" {...NEW_TAB}>
-                      <span className="ao-dd__icon"><Icon size={21} strokeWidth={2} aria-hidden="true" /></span>
+                  {nav.links.map(({ to, icon, title, body }, i) => (
+                    <SiteLink key={i} to={to} className="ao-dd__item">
+                      <span className="ao-dd__icon"><SiteIcon name={icon} size={21} /></span>
                       <span><strong>{title}</strong><span>{body}</span></span>
                       <ArrowUpRight className="ao-dd__go" size={18} strokeWidth={2} aria-hidden="true" />
-                    </Link>
+                    </SiteLink>
                   ))}
-                  <Link to="/partner" className="ao-dd__foot" {...NEW_TAB}>Already a partner? Sign in <ArrowUpRight size={15} strokeWidth={2.25} aria-hidden="true" /></Link>
+                  <Link to="/partner" className="ao-dd__foot" {...NEW_TAB}>{nav.signin} <ArrowUpRight size={15} strokeWidth={2.25} aria-hidden="true" /></Link>
                 </motion.div>
               )}
             </AnimatePresence>
@@ -340,10 +367,10 @@ export function SiteNav() {
         </nav>
 
         <div className="ao-nav__cta">
-          <Link to="/partner" className="ao-btn ao-btn--ghost ao-btn--sm" {...NEW_TAB}><Users size={16} strokeWidth={2.2} aria-hidden="true" />Partner login</Link>
-          {APP_LIVE
-            ? <a className="ao-btn ao-btn--primary ao-btn--sm" href={PLAY_URL} target="_blank" rel="noreferrer">Get the app</a>
-            : <a className="ao-btn ao-btn--primary ao-btn--sm" href="/#partners" onClick={section('partners')}>Join us</a>}
+          <Link to="/partner" className="ao-btn ao-btn--ghost ao-btn--sm" {...NEW_TAB}><Users size={16} strokeWidth={2.2} aria-hidden="true" />{nav.login}</Link>
+          {app.live
+            ? <a className="ao-btn ao-btn--primary ao-btn--sm" href={app.user} target="_blank" rel="noreferrer">Get the app</a>
+            : <SiteLink className="ao-btn ao-btn--primary ao-btn--sm" to={partnersTo}>{nav.join}</SiteLink>}
         </div>
         <button
           type="button"
@@ -368,15 +395,14 @@ export function SiteNav() {
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.2, ease: EASE }}
           >
-            <p className="ao-nav__group">Our services</p>
+            {services.length > 0 && <p className="ao-nav__group">{nav.services}</p>}
             <div className="ao-nav__svcs">
-              {SERVICES.map(({ key, nav, art }) => <a key={key} href={`/#${key}`} onClick={section(key)}><img src={iconSrc(art)} width="200" height="200" alt="" />{nav}</a>)}
+              {services.map((s) => <SiteLink key={s.key} to={target(s)} onClick={close}><img src={iconSrc(s.art)} width="200" height="200" alt="" />{s.nav || s.name}</SiteLink>)}
             </div>
-            <a href="/#how" onClick={section('how')}>How it works</a>
-            <a href="/#why" onClick={section('why')}>Why Apnazo</a>
-            <p className="ao-nav__group">Partner with us</p>
-            {PARTNER_LINKS.map(({ to, title }) => <Link key={to} to={to} {...NEW_TAB}>{title}</Link>)}
-            <Link to="/partner" {...NEW_TAB}>Partner sign in</Link>
+            {links.map(([to, label]) => <SiteLink key={to} to={to} onClick={close}>{label}</SiteLink>)}
+            <p className="ao-nav__group">{nav.partner}</p>
+            {nav.links.map(({ to, title }, i) => <SiteLink key={i} to={to}>{title}</SiteLink>)}
+            <Link to="/partner" {...NEW_TAB}>{nav.login}</Link>
             <StoreButton />
           </motion.nav>
         )}
@@ -388,49 +414,38 @@ export function SiteNav() {
 /* ---------- footer ---------- */
 
 export function SiteFooter() {
-  const location = useLocation()
-  const navigate = useNavigate()
-  const section = (id) => (e) => {
-    e.preventDefault()
-    if (location.pathname === '/') scrollToId(id)
-    else navigate(`/#${id}`)
-  }
+  const site = useSite()
+  const f = site.footer
+  const services = f.showServices ? shownServices(site) : []
   return (
-    <footer className="ao-foot">
+    <footer className="ao-foot" data-sec="footer">
       <div className="ao-wrap">
         <div className="ao-foot__top">
           <div className="ao-foot__brand">
             <Logo size={62} light />
-            <p className="ao-foot__lead">Your one super app for everyday life. Many services, many local businesses, one account.</p>
-            <StoreButton tone="light" />
+            <p className="ao-foot__lead">{f.lead}</p>
+            {f.badge && <StoreButton tone="light" />}
           </div>
           <nav className="ao-foot__cols" aria-label="Footer">
-            <div>
-              <h4>Services</h4>
-              <div className="ao-foot__svcs">
-                {SERVICES.map(({ key, nav }) => <a key={key} href={`/#${key}`} onClick={section(key)}>{nav}</a>)}
+            {services.length > 0 && (
+              <div>
+                <h4>{f.servicesTitle}</h4>
+                <div className="ao-foot__svcs">
+                  {services.map((s) => <SiteLink key={s.key} to={serviceDetail(site, s) ? `/#${s.key}` : '/#services'}>{s.nav || s.name}</SiteLink>)}
+                </div>
               </div>
-            </div>
-            <div>
-              <h4>Partners</h4>
-              <Link to="/restaurant-partner" {...NEW_TAB}>Restaurants and stores</Link>
-              <Link to="/delivery-partner" {...NEW_TAB}>Delivery partners</Link>
-              <Link to="/partner" {...NEW_TAB}>Partner sign in</Link>
-            </div>
-            <div>
-              <h4>Apnazo</h4>
-              <a href="/#why" onClick={section('why')}>Why Apnazo</a>
-              <a href="/#how" onClick={section('how')}>How it works</a>
-              <a href="/#faq" onClick={section('faq')}>Questions</a>
-              <Link to="/support">Support</Link>
-              <Link to="/terms">Terms</Link>
-              <Link to="/privacy">Privacy</Link>
-            </div>
+            )}
+            {f.columns.map((c, i) => (
+              <div key={i}>
+                <h4>{c.title}</h4>
+                {c.links.filter(([, to]) => linkLeads(site, to)).map(([label, to], j) => <SiteLink key={j} to={to}>{label}</SiteLink>)}
+              </div>
+            ))}
           </nav>
         </div>
         <div className="ao-foot__bottom">
-          <span>© {new Date().getFullYear()} Apnazo</span>
-          <span className="az-script">Life. Simplified.</span>
+          <span>© {new Date().getFullYear()} {f.copyright}</span>
+          <span className="az-script">{f.tagline}</span>
         </div>
       </div>
     </footer>

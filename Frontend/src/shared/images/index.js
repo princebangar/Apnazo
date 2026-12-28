@@ -1,0 +1,54 @@
+/**
+ * The website's own default and fallback pictures. They are part of the build, so they never wait for the upload folder or for another
+ * site. Pictures that an admin, a partner or a customer uploaded come from the server and do not belong here.
+ */
+export { default as ribsImg } from './ribs.webp';
+export { default as foodImg } from './food.webp';
+export { default as burgersImg } from './burgers.webp';
+export { default as dessertImg } from './dessert.webp';
+export { default as chefImg } from './chef.webp';
+export { default as calculatorImg } from './calculator.webp';
+export { default as cafeImg } from './cafe.webp';
+export { default as pastaImg } from './pasta.webp';
+export { default as officeImg } from './office.webp';
+export { default as terraceImg } from './terrace.webp';
+export { default as fineDiningImg } from './fine-dining.webp';
+export { default as drivingImg } from './driving.webp';
+export { default as roadTripImg } from './road-trip.webp';
+export { default as person1Img } from './person-1.webp';
+export { default as person2Img } from './person-2.webp';
+export { default as person3Img } from './person-3.webp';
+export { default as coffeeImg } from './coffee.webp';
+export { default as coffeeBeansImg } from './coffee-beans.webp';
+export { default as friedRiceImg } from './fried-rice.webp';
+export { default as vegBowlImg } from './veg-bowl.webp';
+export { default as restaurantInteriorImg } from './restaurant-interior.webp';
+export { default as blog1Img } from './blog-1.webp';
+export { default as startersImg } from './starters.webp';
+export { default as tacosImg } from './tacos.webp';
+export { default as pizzaImg } from './pizza.webp';
+export { default as curryNaanImg } from './curry-naan.webp';
+export { default as burgerImg } from './burger.webp';
+export { default as ramenImg } from './ramen.webp';
+export { default as personalCareImg } from './personal-care.webp';
+export { default as friesImg } from './fries.webp';
+export { default as margheritaImg } from './margherita.webp';
+export { default as cakeImg } from './cake.webp';
+export { default as sushiImg } from './sushi.webp';
+export { default as parcelsImg } from './parcels.webp';
+export { default as petImg } from './pet.webp';
+export { default as bathroomImg } from './bathroom.webp';
+export { default as curriesImg } from './curries.webp';
+export { default as riceImg } from './rice.webp';
+export { default as vegetablesImg } from './vegetables.webp';
+export { default as penneImg } from './penne.webp';
+export { default as colaImg } from './cola.webp';
+export { default as wrapsImg } from './wraps.webp';
+export { default as milkImg } from './milk.webp';
+export { default as flagInImg } from './flag-in.webp';
+export { default as stardustImg } from './stardust.webp';
+export { default as googleImg } from './google.svg';
+export { default as razorpayImg } from './razorpay.svg';
+export { default as restaurantPinImg } from './restaurant-pin.svg';
+export { default as customerPinImg } from './customer-pin.svg';
+export { initialsAvatar, showFallback } from './helpers.js';

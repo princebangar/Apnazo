@@ -1,3 +1,4 @@
+import { initialsAvatar } from '@/shared/images';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -1185,7 +1186,7 @@ const ParcelTracking = () => {
             <div className="flex items-center gap-4">
               <div className="relative">
                 <div className="w-16 h-16 rounded-[24px] bg-slate-900 overflow-hidden border-2 border-white shadow-sm">
-                  <img src={`https://ui-avatars.com/api/?name=${driver.name.replace(' ', '+')}&background=0f172a&color=fff&bold=true`} alt="Driver" className="w-full h-full object-cover" />
+                  <img src={initialsAvatar(driver.name, { background: '#0f172a', bold: true })} alt="Driver" className="w-full h-full object-cover" />
                 </div>
                 <div className="absolute -bottom-1 -right-1 bg-white px-2 py-0.5 rounded-full border border-gray-100 flex items-center gap-1 shadow-sm">
                   <Star size={10} className="text-amber-400 fill-amber-400" />

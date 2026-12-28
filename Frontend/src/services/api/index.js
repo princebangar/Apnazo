@@ -234,6 +234,10 @@ export const platformSettingsAPI = {
   saveFirebaseAccount: (serviceAccount) =>
     apiClient.put("/platform/settings/profile/firebase", { serviceAccount }, { contextModule: "admin" }),
   removeFirebaseAccount: () => apiClient.delete("/platform/settings/profile/firebase", { contextModule: "admin" }),
+  /** The public website's pages: "landing" | "partner" | "restaurant" | "delivery". `content` is null until one is saved. */
+  getSiteContent: (page) => apiClient.get(`/platform/settings/site-content/${page}`, { contextModule: "admin" }),
+  /** `rev` is the one that was loaded; the server refuses a save made from an older copy (409). */
+  saveSiteContent: (page, payload) => apiClient.put(`/platform/settings/site-content/${page}`, payload, { contextModule: "admin" }),
 };
 
 

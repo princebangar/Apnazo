@@ -1,3 +1,4 @@
+import { initialsAvatar } from '@/shared/images';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -966,7 +967,7 @@ const ParcelSearchingDriver = () => {
                       </div>
                       <div className="absolute -left-2 bottom-0 h-16 w-16 overflow-hidden rounded-full border-[4px] border-white shadow-2xl bg-slate-200">
                         <img
-                          src={driver.profileImage || `https://ui-avatars.com/api/?name=${(driver.name || 'DC').replace(' ', '+')}&background=cbd5e1&color=0f172a`}
+                          src={driver.profileImage || initialsAvatar(driver.name || 'DC', { background: '#cbd5e1', color: '#0f172a' })}
                           className="h-full w-full object-cover"
                           alt="Driver"
                         />

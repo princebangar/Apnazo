@@ -1,3 +1,4 @@
+import { initialsAvatar } from '@/shared/images';
 // No static icons
 
 export const PAGE_SIZE = 4;
@@ -16,7 +17,7 @@ export const pickFirstString = (...values) => {
 };
 
 export const buildAvatarFallback = (name = 'Captain') =>
-  `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=E2E8F0&color=0F172A&bold=true`;
+  initialsAvatar(name, { background: '#E2E8F0', color: '#0F172A', bold: true });
 
 export const isLikelyVehiclePhoto = (value) => {
   const url = String(value || '').trim().toLowerCase();

@@ -1,3 +1,4 @@
+import { customerPinImg, restaurantPinImg } from '@/shared/images';
 import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { 
   GoogleMap, 
@@ -153,13 +154,13 @@ export const LiveMap = ({ onMapClick, onMapLoad, onPathReceived, onPolylineRecei
   }, []);
 
   const restaurantMarkerUrl = useMemo(() => {
-    if (!activeOrder) return 'https://cdn-icons-png.flaticon.com/512/3170/3170733.png';
-    return activeOrder.restaurantImage || activeOrder.restaurant?.logo || activeOrder.restaurant?.profileImage || 'https://cdn-icons-png.flaticon.com/512/3170/3170733.png';
+    if (!activeOrder) return restaurantPinImg;
+    return activeOrder.restaurantImage || activeOrder.restaurant?.logo || activeOrder.restaurant?.profileImage || restaurantPinImg;
   }, [activeOrder]);
 
   const customerMarkerUrl = useMemo(() => {
-    if (!activeOrder) return 'https://cdn-icons-png.flaticon.com/512/1275/1275302.png';
-    return activeOrder.customerImage || activeOrder.user?.logo || activeOrder.user?.profileImage || 'https://cdn-icons-png.flaticon.com/512/1275/1275302.png';
+    if (!activeOrder) return customerPinImg;
+    return activeOrder.customerImage || activeOrder.user?.logo || activeOrder.user?.profileImage || customerPinImg;
   }, [activeOrder]);
 
   const lastCenteredPosRef = useRef(null);

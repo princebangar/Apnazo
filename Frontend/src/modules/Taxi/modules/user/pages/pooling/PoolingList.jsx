@@ -1,3 +1,4 @@
+import { initialsAvatar } from '@/shared/images';
 import React, { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { 
@@ -197,7 +198,7 @@ const PoolingList = () => {
                     <div className="flex items-center gap-4">
                       <div className="relative">
                         <div className="h-10 w-10 overflow-hidden rounded-2xl bg-slate-100 border-2 border-white shadow-sm ring-1 ring-slate-50">
-                          <img src={`https://ui-avatars.com/api/?name=${route.driverName || 'Verified'}&background=4f46e5&color=fff&bold=true&font-size=0.45`} alt="" className="w-full h-full object-cover" />
+                          <img src={initialsAvatar(route.driverName || 'Verified', { background: '#4f46e5', bold: true })} alt="" className="w-full h-full object-cover" />
                         </div>
                         <div className="absolute -right-1 -bottom-1 h-4 w-4 rounded-full bg-emerald-500 border-2 border-white flex items-center justify-center">
                           <ShieldCheck size={8} className="text-white" />

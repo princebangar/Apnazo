@@ -1,3 +1,4 @@
+import { restaurantPinImg } from '@/shared/images';
 import React, { useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
@@ -80,7 +81,7 @@ export const PickupActionModal = ({
     order.restaurantId?.ownerPhone ||
     '';
   const items = order.items || [];
-  const restaurantLogo = order.restaurantImage || order.restaurant?.logo || order.restaurant?.profileImage || 'https://cdn-icons-png.flaticon.com/512/3170/3170733.png';
+  const restaurantLogo = order.restaurantImage || order.restaurant?.logo || order.restaurant?.profileImage || restaurantPinImg;
 
   return (
     <div className="absolute inset-0 z-[110] flex items-end justify-center">

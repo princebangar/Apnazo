@@ -1,3 +1,4 @@
+import { foodImg, pastaImg, showFallback } from '@/shared/images';
 import { useState, useEffect } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { ArrowLeft, Search, MoreVertical, ChevronRight, Star, RotateCcw, AlertCircle, Loader2, Clock, X, Share2, MessageCircle, Send, Copy, Mail, MessagesSquare, Link2 } from "lucide-react"
@@ -736,7 +737,7 @@ Order again from this restaurant in the ${companyName} app.`
             const firstItemImage = order.items?.[0]?.image
             const restaurantImage = firstItemImage
               || order.restaurantImage
-              || "https://images.unsplash.com/photo-1604908176997-125188eb3c52?auto=format&fit=crop&w=200&q=80"
+              || foodImg
             const location = order.restaurantLocation || `${order.address?.city || ''}, ${order.address?.state || ''}`.trim() || 'Location not available'
 
             return (
@@ -751,7 +752,7 @@ Order again from this restaurant in the ${companyName} app.`
                         alt={order.restaurant}
                         className="w-full h-full object-cover"
                         onError={(e) => {
-                          e.target.src = "https://images.unsplash.com/photo-1555949258-eb67b1ef0ceb?auto=format&fit=crop&w=100&q=80"
+                          showFallback(e, pastaImg)
                         }}
                       />
                     </div>

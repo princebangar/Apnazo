@@ -1,3 +1,4 @@
+import { initialsAvatar } from '@/shared/images';
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
@@ -395,7 +396,7 @@ const PoolingHome = () => {
                 <div className="flex -space-x-3">
                    {[1,2,3,4].map(i => (
                      <div key={i} className="w-8 h-8 rounded-full border-2 border-slate-900 bg-slate-800 overflow-hidden">
-                        <img src={`https://ui-avatars.com/api/?name=U${i}&background=random`} alt="" />
+                        <img src={initialsAvatar(`U${i}`)} alt="" />
                      </div>
                    ))}
                 </div>

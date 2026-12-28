@@ -7,6 +7,7 @@ const debugError = (...args) => {}
  * Centralized management for restaurant foods across the restaurant module
  */
 
+import { curriesImg, margheritaImg, pizzaImg, riceImg, vegBowlImg } from '@/shared/images';
 import { usdToInr } from './currency'
 
 // Default foods data (matching existing hardcoded data)
@@ -15,7 +16,7 @@ const DEFAULT_FOODS = [
     id: 1,
     name: "Medu Vada",
     nameArabic: "ميدو فادا",
-    image: "https://images.unsplash.com/photo-1585937421612-70a008356fbe?w=200&h=200&fit=crop",
+    image: curriesImg,
     category: "Varieties",
     rating: 0.0,
     reviews: 0,
@@ -44,7 +45,7 @@ const DEFAULT_FOODS = [
     id: 2,
     name: "grilled lemon herb Mediterranea...",
     nameArabic: "",
-    image: "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=200&h=200&fit=crop",
+    image: vegBowlImg,
     category: "Varieties",
     rating: 0.0,
     reviews: 0,
@@ -69,7 +70,7 @@ const DEFAULT_FOODS = [
     id: 3,
     name: "Meat Pizza",
     nameArabic: "",
-    image: "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=200&h=200&fit=crop",
+    image: pizzaImg,
     category: "Varieties",
     rating: 4.7,
     reviews: 3,
@@ -94,7 +95,7 @@ const DEFAULT_FOODS = [
     id: 4,
     name: "Cheese Pizza",
     nameArabic: "",
-    image: "https://images.unsplash.com/photo-1574071318508-1cdbab80d002?w=400&h=300&fit=crop",
+    image: margheritaImg,
     category: "Italian",
     rating: 0.0,
     reviews: 0,
@@ -119,7 +120,7 @@ const DEFAULT_FOODS = [
     id: 5,
     name: "Thai Fried Rice",
     nameArabic: "",
-    image: "https://images.unsplash.com/photo-1603133872878-684f208fb84b?w=400&h=300&fit=crop",
+    image: riceImg,
     category: "Varieties",
     rating: 0.0,
     reviews: 0,
