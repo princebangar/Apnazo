@@ -5,7 +5,7 @@ import { sessions as defaultSessions } from '../../../../core/auth/sessions.js';
 import { verifyRefreshToken } from '../../../../core/auth/token.js';
 import { Customer } from '../../../../core/customers/customer.model.js';
 import { toCustomerProfile } from './customer.serializers.js';
-import { rewardCustomerReferral } from './referral.js';
+import { recordSignupReferral } from '../../../../core/referrals/program.js';
 
 /**
  * Customer sign-in: a code to the phone, then tokens. There is no separate sign-up: the first correct code for a number
@@ -29,7 +29,7 @@ export const cleanName = (v) => {
 
 const newReferralCode = () => crypto.randomBytes(5).toString('hex').toUpperCase().slice(0, 8);
 
-export const createCustomerAuth = ({ otp = defaultOtp, sessions = defaultSessions, Model = Customer, rewardReferral = rewardCustomerReferral } = {}) => {
+export const createCustomerAuth = ({ otp = defaultOtp, sessions = defaultSessions, Model = Customer, rewardReferral = recordSignupReferral } = {}) => {
     const saveToken = async (id, field, token) => {
         if (typeof token !== 'string' || !token.trim() || token.length > 4096) return;
         await Model.updateOne({ _id: id }, { $pull: { [field]: token } });
@@ -41,15 +41,18 @@ export const createCustomerAuth = ({ otp = defaultOtp, sessions = defaultSession
     const findByPhone = (phone) => Model.findOne({ phone, deletedAt: null });
 
     const create = async (phone, name, ref) => {
-        let referredBy = null;
-        if (typeof ref === 'string' && /^[A-Za-z0-9]{4,20}$/.test(ref.trim())) {
-            const inviter = await Model.findOne({ referralCode: ref.trim().toUpperCase(), isActive: { $ne: false }, deletedAt: null }).select('_id').lean();
-            referredBy = inviter?._id ?? null;
-        }
         try {
-            const created = await Model.create({ phone, countryCode: '+91', ...(name ? { name } : {}), isVerified: true, referralCode: newReferralCode(), referredBy });
-            // Pays the inviter when the referral rules allow it; never fails the sign-in.
-            if (referredBy) await rewardReferral({ referrerId: referredBy, refereeId: created._id, refereePhone: phone });
+            const created = await Model.create({ phone, countryCode: '+91', ...(name ? { name } : {}), isVerified: true, referralCode: newReferralCode() });
+            // The app-wide referral program (core/referrals/program.js): a friend's, a restaurant's / store's or a rider's code is recorded
+            // and paid when the admin's rules allow (on sign-up or on the first delivered order). Never fails the sign-in.
+            const code = typeof ref === 'string' ? ref.trim() : '';
+            if (/^[A-Za-z0-9-]{4,20}$/.test(code)) {
+                const r = await rewardReferral({ customerId: created._id, phone, code });
+                if (r?.status && r.status !== 'skipped' && r.status !== 'error') {
+                    const fresh = await Model.findById(created._id);
+                    if (fresh) return fresh;
+                }
+            }
             return created;
         } catch (err) {
             if (err?.code !== 11000) throw err;

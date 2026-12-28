@@ -108,3 +108,41 @@ export const FoodOffer = mongoose.models.FoodOffer || mongoose.model('FoodOffer'
 export const FoodOfferUsage = mongoose.models.FoodOfferUsage || mongoose.model('FoodOfferUsage', offerUsageSchema);
 export const FoodBogoOffer = mongoose.models.FoodBogoOffer || mongoose.model('FoodBogoOffer', bogoOfferSchema);
 export const FoodFreebieOffer = mongoose.models.FoodFreebieOffer || mongoose.model('FoodFreebieOffer', freebieOfferSchema);
+
+/**
+ * Day offers ("Sunday Special"): the admin's section of dishes at a special price on chosen days (rules in
+ * core/promotions/dayOffers.js). One row per dish (unique), plus one settings document for the section itself.
+ * Admin-only: who pays is chosen per row (fundedBy).
+ */
+const dayOfferSchema = new mongoose.Schema(
+    {
+        itemId: { type: ObjectId, ref: 'FoodItem', required: true, unique: true },
+        restaurantId: { type: ObjectId, ref: 'FoodRestaurant', required: true, index: true }, // copied from the item, for listing and cleanup
+        discountType: { type: String, enum: ['percentage', 'flat'], default: 'percentage' },
+        discountValue: { type: Number, required: true, min: 0 },
+        maxDiscount: { type: Number, default: null, min: 0 }, // percentage only; null = no cap
+        // 'platform': the customer pays less and the platform makes the difference up to the seller; 'restaurant': the seller sells for less.
+        fundedBy: { type: String, enum: ['platform', 'restaurant'], default: 'platform' },
+        maxQtyPerOrder: { type: Number, default: null, min: 1, max: 99 }, // units per order at the offer price; null = no cap
+        startDate: { type: Date, default: null },
+        endDate: { type: Date, default: null }, // exclusive
+        isActive: { type: Boolean, default: true, index: true },
+        sortOrder: { type: Number, default: 0 },
+    },
+    { collection: 'food_day_offers', timestamps: true },
+);
+dayOfferSchema.index({ isActive: 1, sortOrder: 1, createdAt: -1 });
+
+const dayOfferSectionSchema = new mongoose.Schema(
+    {
+        key: { type: String, default: 'default', unique: true },
+        title: { type: String, trim: true, default: 'Sunday Special' },
+        description: { type: String, trim: true, default: '' },
+        days: { type: [Number], default: [0] }, // 0 = Sunday ... 6 = Saturday, India time
+        isActive: { type: Boolean, default: true },
+    },
+    { collection: 'food_day_offer_section', timestamps: true },
+);
+
+export const FoodDayOffer = mongoose.models.FoodDayOffer || mongoose.model('FoodDayOffer', dayOfferSchema);
+export const FoodDayOfferSection = mongoose.models.FoodDayOfferSection || mongoose.model('FoodDayOfferSection', dayOfferSectionSchema);

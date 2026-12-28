@@ -15,6 +15,7 @@ const PartnerApp = lazyWithPreload('partner-app', () => import('../modules/partn
 const DeveloperApp = lazy(() => import('../modules/Developer/DeveloperApp'))
 const LandingPage = lazy(() => import('../modules/landing/LandingPage'))
 const PartnerPage = lazy(() => import('../modules/landing/PartnerPage'))
+const InvitePage = lazy(() => import('../modules/landing/InvitePage'))
 import ProtectedRoute from '@food/components/ProtectedRoute'
 import BrandSplash from '../shared/components/BrandSplash'
 import { lazyWithPreload } from '../shared/utils/lazyPreload'
@@ -172,6 +173,8 @@ const AppRoutes = () => {
         <Route path="/" element={<Suspense fallback={<BrandSplash />}><LandingPage /></Suspense>} />
         <Route path="/restaurant-partner" element={<Suspense fallback={<BrandSplash />}><PartnerPage kind="restaurant" /></Suspense>} />
         <Route path="/delivery-partner" element={<Suspense fallback={<BrandSplash />}><PartnerPage kind="delivery" /></Suspense>} />
+        {/* an invite link from a customer, a restaurant / store or a rider: on to Google Play with the code */}
+        <Route path="/r/:code" element={<Suspense fallback={<BrandSplash />}><InvitePage /></Suspense>} />
 
         {/* Auth Module */}
         <Route path="/login/*" element={<Suspense fallback={<PageLoader />}><AuthApp /></Suspense>} />

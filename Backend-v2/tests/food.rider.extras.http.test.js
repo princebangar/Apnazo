@@ -604,52 +604,56 @@ describe('rider extras: onboarding, vehicle check, emergency reassignment, bill 
         const applicant = (phone, over = {}) => FoodDeliveryPartner.create({ phone, name: `Applicant ${phone}`, status: 'pending', referredBy: rider._id, ...over });
         const referralPaid = async () => (await WalletTransaction.find({ ownerId: rider._id, key: /^referral:DELIVERY_PARTNER:/ }).lean()).reduce((t, x) => t + x.amountPaise, 0);
 
-        test('paid to the referrer when the admin approves the new rider, once; the cap holds under parallel approvals; every decision is logged; never blocks the approval', async () => {
-            await writeFoodReferralSettings({ referralRewardDelivery: 30, referralLimitDelivery: 2 });
+        const Done = { countDocuments: async () => 1 };
+        const firstDelivery = (p) => rewardRiderReferral(p._id, { event: 'delivery', Order: Done });
+
+        test('nothing on approval; paid on the first delivery, once; the cap holds under parallel deliveries; every decision is logged', async () => {
+            await writeFoodReferralSettings({ referralRewardDelivery: 30, referralLimitDelivery: 2, referralDeliveryRewardOn: 'approval' }); // the old rule no longer exists
             const sa = A(await admin());
             const b1 = await applicant('9877200001');
+            const shown = (await sa('GET', '/delivery/join-requests')).body.data.requests.find((x) => x.id === String(b1._id));
+            assert.deepEqual([shown.referrer.kind, shown.referrer.id, shown.referrer.name], ['driver', String(rider._id), rider.name], 'the admin sees who brought the rider before approving');
+            assert.equal((await sa('GET', `/delivery/${b1._id}`)).body.data.delivery.referrer.id, String(rider._id));
             const ok1 = await sa('PATCH', `/delivery/${b1._id}/approve`);
             assert.equal(ok1.status, 200, ok1.text);
-            assert.equal(ok1.body.data.referral.status, 'credited');
-            assert.equal(await referralPaid(), 3000);
-            assert.equal((await FoodDeliveryPartner.findById(rider._id).lean()).referralCount, 1);
-            assert.equal((await sa('PATCH', `/delivery/${b1._id}/approve`)).body.data.changed, false);
+            assert.equal(ok1.body.data.referral.status, 'pending');
+            assert.equal(await referralPaid(), 0, 'nothing on approval');
             await sa('PATCH', `/delivery/${b1._id}/reject`, { reason: 'test reject' });
+            assert.equal((await firstDelivery(b1)).status, 'skipped', 'not approved: nothing');
             await sa('PATCH', `/delivery/${b1._id}/approve`);
-            assert.equal(await referralPaid(), 3000, 're-approval pays nothing more');
+            assert.equal((await firstDelivery(b1)).status, 'credited');
+            assert.equal((await firstDelivery(b1)).status, 'duplicate');
+            assert.equal(await referralPaid(), 3000);
 
-            const [b2, b3] = await Promise.all([applicant('9877200002'), applicant('9877200003')]);
-            const both = await Promise.all([sa('PATCH', `/delivery/${b2._id}/approve`), sa('PATCH', `/delivery/${b3._id}/approve`)]);
-            assert.deepEqual(both.map((r) => r.status), [200, 200], 'approval never blocked');
+            const more = await Promise.all([applicant('9877200002'), applicant('9877200003')]);
+            for (const b of more) await sa('PATCH', `/delivery/${b._id}/approve`);
+            await Promise.all(more.map(firstDelivery));
             assert.equal(await referralPaid(), 6000, 'cap of 2 rewards');
             const logs = await FoodReferralLog.find({ role: 'DELIVERY_PARTNER' }).lean();
-            assert.equal(logs.length, 3);
             assert.deepEqual(logs.map((l) => l.status).sort(), ['credited', 'credited', 'rejected']);
             assert.equal(logs.find((l) => l.status === 'rejected').reason, 'limit_reached');
             const legs = await LedgerEntry.find({ kind: 'rider.referral' }).lean();
             assert.equal(legs.reduce((t, l) => t + (l.direction === 'credit' ? l.amountPaise : -l.amountPaise), 0), 0, 'balanced');
-
             const stats = (await R('GET', '/referrals/stats')).body.data;
             assert.deepEqual([stats.rewardAmount, stats.referralCount, stats.totalReferralEarnings, stats.stats.totalReferrals], [30, 2, 60, 3]);
 
-            // reward switched off: logged as rejected, approval still fine
             await writeFoodReferralSettings({ referralRewardDelivery: 0 });
             const b4 = await applicant('9877200004');
-            assert.equal((await sa('PATCH', `/delivery/${b4._id}/approve`)).body.data.referral.reason, 'reward_disabled');
+            await sa('PATCH', `/delivery/${b4._id}/approve`);
+            assert.equal((await firstDelivery(b4)).reason, 'reward_disabled');
         });
 
         test('one reward per phone ever; a referrer who is no longer active earns nothing', async () => {
             await writeFoodReferralSettings({ referralRewardDelivery: 25, referralLimitDelivery: 10 });
             const sa = A(await admin());
-            const b1 = await applicant('9877300001');
-            await sa('PATCH', `/delivery/${b1._id}/approve`);
+            const join = async (phone) => { const b = await applicant(phone); await sa('PATCH', `/delivery/${b._id}/approve`); return b; };
+            const b1 = await join('9877300001');
+            await firstDelivery(b1);
             // the same person closes the account and signs up again with the same phone
             await FoodDeliveryPartner.updateOne({ _id: b1._id }, { $set: { deletedAt: new Date(), phone: 'deleted:1' } });
-            const again = await applicant('9877300001');
-            assert.equal((await sa('PATCH', `/delivery/${again._id}/approve`)).body.data.referral.reason, 'phone_already_rewarded');
+            assert.equal((await firstDelivery(await join('9877300001'))).reason, 'phone_already_rewarded');
             await FoodDeliveryPartner.updateOne({ _id: rider._id }, { $set: { status: 'deactivated' } });
-            const b2 = await applicant('9877300002');
-            assert.equal((await sa('PATCH', `/delivery/${b2._id}/approve`)).body.data.referral.reason, 'referrer_not_active');
+            assert.equal((await firstDelivery(await join('9877300002'))).reason, 'referrer_not_active');
             assert.equal(await referralPaid(), 2500);
         });
 
@@ -700,12 +704,11 @@ describe('rider extras: onboarding, vehicle check, emergency reassignment, bill 
             assert.equal(legs.reduce((t, l) => t + (l.direction === 'credit' ? l.amountPaise : -l.amountPaise), 0), 0, 'balanced');
         });
 
-        test('"pay on delivery": parallel deliveries pay once; a rider nobody referred is skipped; switching back to "on approval" settles a waiting row at the next delivery', async () => {
+        test('"pay on delivery": parallel deliveries pay once; a rider nobody referred is skipped', async () => {
             await writeFoodReferralSettings({ referralRewardDelivery: 20, referralLimitDelivery: 5, referralDeliveryRewardOn: 'delivery', referralDeliveriesRequired: 1 });
             const sa = A(await admin());
-            const [b1, b2] = await Promise.all([applicant('9877500001'), applicant('9877500002')]);
+            const b1 = await applicant('9877500001');
             await sa('PATCH', `/delivery/${b1._id}/approve`);
-            await sa('PATCH', `/delivery/${b2._id}/approve`);
             const Order = { countDocuments: async () => 3 };
             const both = await Promise.all([rewardRiderReferral(b1._id, { event: 'delivery', Order }), rewardRiderReferral(b1._id, { event: 'delivery', Order })]);
             assert.deepEqual(both.map((x) => x.status).sort(), ['credited', 'duplicate']);
@@ -713,11 +716,6 @@ describe('rider extras: onboarding, vehicle check, emergency reassignment, bill 
             assert.equal((await FoodDeliveryPartner.findById(rider._id).lean()).referralCount, 1, 'the losing call gave its claim back');
             assert.equal((await rewardRiderReferral(other._id, { event: 'delivery', Order })).status, 'skipped');
             assert.equal((await rewardRiderReferral('not-an-id', { event: 'delivery' })).status, 'skipped');
-
-            await writeFoodReferralSettings({ referralDeliveryRewardOn: 'approval' });
-            assert.equal((await rewardRiderReferral(b2._id, { event: 'delivery', Order: { countDocuments: async () => 0 } })).status, 'credited', 'decided at once under "on approval"');
-            assert.equal(await referralPaid(), 4000);
-            assert.equal((await sa('PATCH', `/delivery/${(await applicant('9877500003'))._id}/approve`)).body.data.referral.status, 'credited', 'and new approvals pay at once again');
         });
 
         test('the delivery listener reacts only to delivered orders that carry a rider', async () => {

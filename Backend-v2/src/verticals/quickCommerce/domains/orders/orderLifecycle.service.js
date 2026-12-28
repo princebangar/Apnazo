@@ -63,7 +63,7 @@ const toDeliveryAddress = (addr, fallbackName, fallbackPhone) => {
 
 const toOrderItem = (line) => ({
     ...pick(line, ['name', 'variantId', 'variantName', 'variantPrice', 'price', 'quantity', 'isVeg', 'image', 'notes', 'foodPackagingCharge',
-        'addons', 'addonsTotal', 'isFreebie', 'freebie', 'isBogoFree', 'bogo', 'isCombo', 'comboComponents', 'isReturnable', 'returnDays']),
+        'addons', 'addonsTotal', 'isFreebie', 'freebie', 'isBogoFree', 'bogo', 'isCombo', 'comboComponents', 'isReturnable', 'returnDays', 'specialOffer']),
     itemId: String(line.itemId),
 });
 

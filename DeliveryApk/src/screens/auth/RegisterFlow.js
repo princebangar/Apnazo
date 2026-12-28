@@ -370,7 +370,7 @@ export default function RegisterFlow({ phone, form, setForm, step, setStep, inne
         <Field label="Confirm account number" value={b.accountNumber2} onChangeText={v => setBank('accountNumber2', v)} kind="account" required error={e.accountNumber2} />
         <Field label="IFSC code" value={b.ifscCode} onChangeText={v => setBank('ifscCode', v)} kind="ifsc" required error={e.ifscCode} placeholder="SBIN0001234" />
         <Field label="UPI ID (optional)" value={b.upiId} onChangeText={v => setBank('upiId', v)} kind="upi" error={e.upiId} placeholder="name@bank" />
-        <Field label="Referral code (optional)" value={form.ref} onChangeText={v => set('ref', v)} format={t => t.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 8)} autoCapitalize="characters" hint="Enter it if a partner invited you" />
+        <Field label="Referral code (optional)" value={form.ref} onChangeText={v => set('ref', v)} format={t => t.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 8)} autoCapitalize="characters" hint="Enter it if anyone on Apnazo invited you" />
         <Card flat style={{ marginVertical: space.md }}>
           <Line label="Name" value={form.name} />
           <Line label="Vehicle" value={[opts.vehicles.find(o => o.key === vehicleType)?.label, plate].filter(Boolean).join(' ')} />

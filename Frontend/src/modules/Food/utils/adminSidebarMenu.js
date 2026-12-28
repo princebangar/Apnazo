@@ -339,6 +339,18 @@ export const adminSidebarMenu = [
         ],
       },
 
+      // DINING (food only): restaurants that take table bookings, their categories, and each one's floor and bookings
+      {
+        type: "expandable",
+        label: "Dining",
+        icon: "UtensilsCrossed",
+        subItems: [
+          { label: "Dining restaurants", path: "/admin/food/dining-list" },
+          { label: "Dining categories", path: "/admin/food/dining-management" },
+          { label: "Tables & bookings", path: "/admin/food/dining-tables" },
+        ],
+      },
+
       // 9. MARKETING
       {
         type: "expandable",
@@ -347,6 +359,7 @@ export const adminSidebarMenu = [
         subItems: [
           { label: "Banners & Sliders", path: "/admin/food/banners" },
           { label: "Coupons & Discounts", path: "/admin/food/coupons" },
+          { label: "Sunday Special", path: "/admin/food/sunday-special" },
           { label: "Cashback Offers", path: "/admin/food/cashback" },
           { label: "Refer & Earn", path: "/admin/food/referral-settings" },
         ],

@@ -81,6 +81,7 @@ const AddonsList = lazy(() => import("@food/pages/admin/addons/AddonsList"));
 const BasicCampaign = lazy(() => import("@food/pages/admin/campaigns/BasicCampaign"));
 const FoodCampaign = lazy(() => import("@food/pages/admin/campaigns/FoodCampaign"));
 const Coupons = lazy(() => import("@food/pages/admin/Coupons"));
+const SundaySpecial = lazy(() => import("@food/pages/admin/SundaySpecial"));
 const Cashback = lazy(() => import("@food/pages/admin/Cashback"));
 const Banners = lazy(() => import("@food/pages/admin/Banners"));
 const PromotionalBanner = lazy(() => import("@food/pages/admin/PromotionalBanner"));
@@ -169,6 +170,7 @@ const AddonActivation = lazy(() => import("@food/pages/admin/system/AddonActivat
 const LandingPageManagement = lazy(() => import("@food/pages/admin/system/LandingPageManagement"));
 const DiningManagement = lazy(() => import("@food/pages/admin/system/DiningManagement"));
 const DiningList = lazy(() => import("@food/pages/admin/system/DiningList"));
+const DiningTables = lazy(() => import("@food/pages/admin/system/DiningTables"));
 const EditRestaurant = lazy(() => import("@food/pages/admin/restaurant/EditRestaurant"));
 const OutletsPage = lazy(() => import("@food/pages/admin/outlets/OutletsPage"));
 const OutletForm = lazy(() => import("@food/pages/admin/outlets/OutletForm"));
@@ -343,6 +345,8 @@ const verticalAdminRoutes = (
             <Route path="campaigns/basic" element={<BasicCampaign />} />
             <Route path="campaigns/food" element={<FoodCampaign />} />
             <Route path="coupons" element={<Coupons />} />
+            {/* Sunday Special (food) / Sunday Bazaar (quick commerce): the admin's day offers */}
+            <Route path="sunday-special" element={<SundaySpecial />} />
             <Route path="cashback" element={<Cashback />} />
             <Route path="banners" element={<Banners />} />
             <Route path="promotional-banner" element={<PromotionalBanner />} />
@@ -440,6 +444,7 @@ const verticalAdminRoutes = (
             <Route path="hero-banner-management" element={<LandingPageManagement />} />
             <Route path="dining-management" element={<DiningManagement />} />
             <Route path="dining-list" element={<DiningList />} />
+            <Route path="dining-tables" element={<DiningTables />} />
 
             {/* SUPPORT & FEEDBACK: tickets, safety reports, enquiries, reviews, emergency numbers, FAQs. */}
             <Route path="support/tickets" element={<MasterTickets />} />

@@ -1,11 +1,9 @@
 /**
- * When the referrer is paid, in words. Each business's admin picks it: 'approval' (the admin approves the friend) or
- * 'delivery' (the friend has finished `deliveries` deliveries). Businesses that disagree get a wording true for both.
+ * When the referrer is paid, in words: after the new rider's first `deliveries` deliveries (each business's admin sets the number),
+ * never on approval. Businesses that disagree get a wording true for both.
  */
 export function paidWhen(rows) {
-  const rules = [...new Set(rows.map(r => (r.on === 'delivery' ? `delivery:${r.deliveries}` : 'approval')))];
-  if (rules.length !== 1) return 'once your friend is approved and, where the business asks for it, has finished their first deliveries';
-  if (rules[0] === 'approval') return 'once our team approves your friend';
-  const n = Number(rules[0].split(':')[1]) || 1;
-  return n > 1 ? `once your friend has completed ${n} deliveries` : 'once your friend completes their first delivery';
+  const counts = [...new Set(rows.map(r => Number(r.deliveries) || 1))];
+  if (counts.length !== 1) return 'once your friend has finished their first deliveries';
+  return counts[0] > 1 ? `once your friend has completed ${counts[0]} deliveries` : 'once your friend completes their first delivery';
 }

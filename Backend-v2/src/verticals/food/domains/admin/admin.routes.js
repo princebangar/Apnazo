@@ -20,10 +20,12 @@ import { createDeliveryAdminRouter } from './delivery.admin.routes.js';
 import { createRiderOpsAdminRouter } from './riderOps.admin.routes.js';
 import { createCustomersAdminRouter } from './customers.admin.routes.js';
 import { createOffersAdminRouter } from './offers.admin.routes.js';
+import { createDayOffersAdminRouter } from './dayOffers.admin.routes.js';
 import { createMoneyToolsAdminRouter } from './moneyTools.admin.routes.js';
 import { createZonesAdminRouter } from './zones.admin.routes.js';
 import { createDashboardAdminRouter } from './dashboard.admin.routes.js';
 import { createEngageAdminRouter } from './engage.admin.routes.js';
+import { createDiningAdminRouter } from '../dining/tableBooking.routes.js';
 import { createCancellationAdminRouter } from './cancellation.admin.routes.js';
 import { createPricingAdminRouter, createBusinessAdminRouter, createBusinessPublicRouter, createPlatformSettingsRouter, createPublicEnvRouter } from './settings.admin.routes.js';
 import { createCmsAdminRouter, createLandingMounts } from '../landing/landing.routes.js';
@@ -53,6 +55,7 @@ export const buildAdminRouter = ({ lifecycle, dispatch, deps = {} }) => {
     admin.delete('/fcm-tokens/remove', removeToken);
     // Order matters where a fixed path would otherwise be read as an id (/delivery/support-tickets vs /delivery/:id).
     admin.use(createEngageAdminRouter());
+    admin.use(createDiningAdminRouter()); // table booking: floors, booking rules, all bookings
     admin.use(createAdminPagesRouter(deps.pages || {})); // cashback, wallet bonus/add fund, expense report, SEO, notification settings, add rider
     admin.use(createCmsAdminRouter());
     admin.use(createDashboardAdminRouter());
@@ -70,6 +73,7 @@ export const buildAdminRouter = ({ lifecycle, dispatch, deps = {} }) => {
     admin.use(createDeliveryAdminRouter());
     admin.use(createCustomersAdminRouter());
     admin.use(createOffersAdminRouter());
+    admin.use(createDayOffersAdminRouter()); // Sunday Special / Sunday Bazaar (paths say day-deals)
     admin.use(createPricingAdminRouter());
     admin.use(createCancellationAdminRouter());
     admin.use(createBusinessAdminRouter(deps.business || {}));

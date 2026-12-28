@@ -39,17 +39,40 @@ export const mapStore = r => ({
   distanceKm: Number.isFinite(Number(r.distanceKm)) ? Number(r.distanceKm) : null,
   opensAt: r.opensAt || '',
   offer: typeof r.offer === 'string' ? r.offer.trim() : '', // the restaurant's own offer line, shown only when it has one
+  tableBooking: r.diningSettings?.isEnabled === true, // dine-in: the restaurant takes table bookings
   location: r.location?.coordinates ? { lng: r.location.coordinates[0], lat: r.location.coordinates[1] } : null,
 });
 
-/** One menu item. `price` is what the customer pays; `mrp` is shown struck through when there is a discount. */
-export const mapDish = (d, shop) => ({
+/**
+ * The admin's day offer on a dish or product today ("Sunday Special" / "Sunday Bazaar"), or null. The server applies it at checkout;
+ * this is what the card shows. For a dish sold by sizes `price` is the cheapest size's offer price ("from").
+ */
+export const mapDayOffer = o =>
+  o && Number(o.price) > 0
+    ? {
+        title: o.title || '',
+        label: o.label || '',
+        price: Number(o.price),
+        normalPrice: Number(o.normalPrice) || 0,
+        fromPrice: o.fromPrice === true,
+        maxQty: Number(o.maxQtyPerOrder) || 0,
+      }
+    : null;
+
+/** One menu item. `price` is what the customer pays; `mrp` is shown struck through when there is a discount (a day offer included). */
+export const mapDish = (d, shop) => {
+  const day = mapDayOffer(d.dayOffer);
+  return mapDishBase(d, shop, day);
+};
+
+const mapDishBase = (d, shop, day) => ({
   id: String(d._id || d.id),
   category: d.categoryName || 'Menu',
   name: d.name,
   desc: d.description || '',
-  price: Number(d.price) || 0,
-  mrp: Number(d.basePrice) > Number(d.price) ? Number(d.basePrice) : 0,
+  price: day ? day.price : Number(d.price) || 0,
+  mrp: day && day.normalPrice > day.price ? day.normalPrice : Number(d.basePrice) > Number(d.price) ? Number(d.basePrice) : 0,
+  dayOffer: day,
   veg: String(d.foodType || '').toLowerCase() !== 'non-veg' && String(d.foodType || '').toLowerCase() !== 'non veg',
   // every photo the partner added (cover first); an older item with one photo has just that one
   images: (Array.isArray(d.images) && d.images.length ? d.images : [d.image]).filter(Boolean).map(assetUrl),

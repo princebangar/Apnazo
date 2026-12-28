@@ -27,6 +27,7 @@ const EMPTY = {
   restaurantName: "",
   ownerName: "",
   ownerEmail: "",
+  referralCode: "",
   storeType: "grocery",
   addressLine1: "",
   addressLine2: "",
@@ -364,6 +365,7 @@ export default function PartnerApply() {
               <TextInput label="Owner name" required={isRequired("ownerName")} value={form.ownerName} onChange={set("ownerName")} autoComplete="name" />
               <TextInput label="Email" required={isRequired("ownerEmail")} value={form.ownerEmail} onChange={set("ownerEmail")} type="email" autoComplete="email" />
             </div>
+            <TextInput label="Referral code" value={form.referralCode} onChange={(v) => set("referralCode")(v.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8))} placeholder="Enter it if anyone on Apnazo invited you" autoComplete="off" />
             {!isMedical && (
               <label className="block">
                 <span className="mb-1 block text-sm font-medium text-ink">What kind of store</span>

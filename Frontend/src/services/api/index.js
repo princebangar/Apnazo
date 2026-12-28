@@ -654,6 +654,15 @@ export const adminAPI = {
       params,
       contextModule: "admin",
     }),
+  /** Table booking: a restaurant's floor (tables on a grid) and booking rules, and its bookings. */
+  getDiningFloor: (restaurantId) =>
+    apiClient.get(`/food/admin/dining/restaurants/${String(restaurantId)}/floor`, { contextModule: "admin" }),
+  saveDiningFloor: (restaurantId, body) =>
+    apiClient.put(`/food/admin/dining/restaurants/${String(restaurantId)}/floor`, body ?? {}, { contextModule: "admin" }),
+  saveDiningBookingSettings: (restaurantId, body) =>
+    apiClient.patch(`/food/admin/dining/restaurants/${String(restaurantId)}/booking-settings`, body ?? {}, { contextModule: "admin" }),
+  getDiningBookings: (params = {}) =>
+    apiClient.get("/food/admin/dining/bookings", { params, contextModule: "admin" }),
   updateRestaurantDiningSettings: (restaurantId, body) =>
     apiClient.patch(
       `/food/admin/dining/restaurants/${String(restaurantId)}`,
@@ -886,6 +895,19 @@ export const adminAPI = {
     apiClient.put("/food/admin/store99", body ?? {}, { contextModule: "admin" }),
   setStore99Exclusion: (id, excluded) =>
     apiClient.patch(`/food/admin/store99/items/${String(id)}/exclusion`, { excluded: Boolean(excluded) }, { contextModule: "admin" }),
+  /** Sunday Special (food) / Sunday Bazaar (quick commerce): the admin's day offers. Paths say day-deals: ad blockers drop "offers". */
+  getDayDeals: () =>
+    apiClient.get("/food/admin/day-deals", { contextModule: "admin" }),
+  saveDayDealSection: (body) =>
+    apiClient.put("/food/admin/day-deals/section", body ?? {}, { contextModule: "admin" }),
+  searchDayDealItems: (params = {}) =>
+    apiClient.get("/food/admin/day-deals/items", { params, contextModule: "admin" }),
+  createDayDeal: (body) =>
+    apiClient.post("/food/admin/day-deals", body ?? {}, { contextModule: "admin" }),
+  updateDayDeal: (id, body) =>
+    apiClient.patch(`/food/admin/day-deals/${String(id)}`, body ?? {}, { contextModule: "admin" }),
+  deleteDayDeal: (id) =>
+    apiClient.delete(`/food/admin/day-deals/${String(id)}`, { contextModule: "admin" }),
   /** Combos (admin). Approve / reject use approveFoodItem / rejectFoodItem. */
   getCombos: (params = {}) =>
     apiClient.get("/food/admin/combos", { params, contextModule: "admin" }),
@@ -1250,6 +1272,13 @@ export const adminAPI = {
     apiClient.put("/food/admin/referral-settings", body ?? {}, {
       contextModule: "admin",
     }),
+  /** The app-wide referral program: one set of rules for every module (the Food and Quick panels edit the same values). */
+  getReferralProgram: () =>
+    apiClient.get("/food/admin/referral-program", { contextModule: "admin" }),
+  saveReferralProgram: (body) =>
+    apiClient.put("/food/admin/referral-program", body ?? {}, { contextModule: "admin" }),
+  getReferralProgramLogs: (params = {}) =>
+    apiClient.get("/food/admin/referral-program/logs", { params, contextModule: "admin" }),
 
   /** Riders asking to be released from an accepted order ("Can't take this order") */
   getOrderEmergencyRequests: (params) =>

@@ -16,6 +16,7 @@ import { listActiveBrands } from '../menu/itemBrands.js';
 import { images as defaultImages } from './images.js';
 import { config as defaultConfig } from '../../../../platform/config/env.js';
 import { hmacSha256Hex, safeSignatureEqual } from '../../../../platform/util/safeCompare.js';
+import { restaurantCustomerInvites } from './customerReferralSources.js';
 
 /**
  * The restaurant partner's endpoints under /v1/food/restaurant. Three are public (sign-up, the sign-up document upload and
@@ -237,6 +238,8 @@ export const createPartnerRouter = ({ authenticate, limiters, account, menu, off
     router.get('/finance', asyncHandler(async (req, res) => send(res, 'Finance fetched', await finance.finance(rid(req), req.query))));
     // refer and earn: the owner's code, what an invite pays and who they invited
     router.get('/referral', asyncHandler(async (req, res) => send(res, 'Referral fetched', await referral.get(rid(req)))));
+    // the app-wide program: customers this partner invited (paid on their first delivered order), the code and the share link
+    router.get('/customer-invites', asyncHandler(async (req, res) => send(res, 'Customer invites fetched', await restaurantCustomerInvites(rid(req)))));
     router.get('/report', asyncHandler(async (req, res) => send(res, 'Report fetched', await finance.report(rid(req), req.query))));
     router.get('/earnings/daily', asyncHandler(async (req, res) => send(res, 'Earnings fetched', await finance.dailyEarnings(rid(req), req.query))));
     router.get('/withdrawals', asyncHandler(async (req, res) => send(res, 'Withdrawals fetched', await finance.withdrawals(rid(req), req.query))));

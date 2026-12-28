@@ -1,3 +1,4 @@
+import { invitedByField } from '../../../../core/referrals/joinReferral.js';
 import mongoose from 'mongoose';
 
 /**
@@ -69,6 +70,7 @@ const partnerSchema = new mongoose.Schema(
         bankUpdatedAt: { type: Date, default: null },
         referralCode: { type: String, trim: true, default: undefined },
         referredBy: { type: mongoose.Schema.Types.ObjectId, default: null },
+        invitedBy: invitedByField(), // brought by anyone else: a customer, a restaurant / store, or a rider of another module (core/referrals/joinReferral.js)
         referralCount: { type: Number, default: 0, min: 0 }, // riders this one referred who were rewarded (the cap counts these)
         appliedAt: { type: Date, default: null },
         approvedAt: { type: Date, default: null },
@@ -80,6 +82,7 @@ const partnerSchema = new mongoose.Schema(
 );
 partnerSchema.index({ phone: 1 }, { unique: true });
 partnerSchema.index({ location: '2dsphere' }, { sparse: true });
+partnerSchema.index({ 'invitedBy.id': 1 }, { sparse: true });
 partnerSchema.index({ referralCode: 1 }, { unique: true, partialFilterExpression: { referralCode: { $type: 'string' } } });
 
 partnerSchema.pre('save', function dropBadPoint(next) {

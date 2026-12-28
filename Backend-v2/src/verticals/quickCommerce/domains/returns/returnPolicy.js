@@ -1,4 +1,5 @@
 import { round2 } from '../../../../core/pricing/money.js';
+import { platformSubsidyOfLines } from '../../../../core/promotions/dayOffers.js';
 
 /**
  * What of a delivered order can be returned, and what it is worth. Pure (no database, no clock of its own).
@@ -69,7 +70,12 @@ export const returnMoney = (order, picked = []) => {
     const left = Math.max(0, round2((Number(p.total) || 0) - (Number(order?.payment?.refund?.amount) || 0)));
     const refund = Math.min(left, Math.max(0, round2(value - discount + tax)));
     const ownDiscount = p.discountFundedByPlatform ? 0 : discount;
+    // What settlement paid the seller on top for these units under a platform-funded day offer: theirs to give back as well.
+    const subsidy = platformSubsidyOfLines(picked.map((x) => {
+        const it = order.items?.[x.lineIndex];
+        return it ? { ...it, quantity: x.quantity } : null;
+    }));
     const commission = round2((Number(p.restaurantCommission) || 0) * ratio);
-    const storeShare = Math.min(refund, Math.max(0, round2(value + tax - ownDiscount - commission)));
+    const storeShare = Math.min(refund, Math.max(0, round2(value + tax + subsidy - ownDiscount - commission)));
     return { itemsValue: round2(value), discount, tax, refund, storeShare };
 };

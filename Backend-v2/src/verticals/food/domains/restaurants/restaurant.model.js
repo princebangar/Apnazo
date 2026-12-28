@@ -1,3 +1,4 @@
+import { invitedByField } from '../../../../core/referrals/joinReferral.js';
 import mongoose from 'mongoose';
 
 /**
@@ -121,6 +122,7 @@ const restaurantSchema = new mongoose.Schema(
         referralCode: { type: String, trim: true, uppercase: true, index: { unique: true, sparse: true } },
         referredBy: { type: mongoose.Schema.Types.ObjectId, ref: 'FoodRestaurant', default: undefined, index: true },
         referralCount: { type: Number, default: 0, min: 0 },
+        invitedBy: invitedByField(), // brought by anyone else: a customer, a rider, or a partner of another module (core/referrals/joinReferral.js)
         // A pending change to the compliance documents, kept apart from the ones on file
         // so the outlet keeps trading meanwhile.
         documentReview: { type: mongoose.Schema.Types.Mixed, default: undefined },
@@ -164,6 +166,13 @@ const restaurantSchema = new mongoose.Schema(
             // Which dining categories the restaurant is listed under (admin-managed).
             categoryIds: { type: [mongoose.Schema.Types.ObjectId], default: [] },
             primaryCategoryId: { type: mongoose.Schema.Types.ObjectId, default: null },
+            // Table booking (domains/dining): start times every slotMinutes, a booking holds its table for durationMinutes, bookable
+            // up to advanceDays ahead and at least minNoticeMinutes before; autoConfirm off means the restaurant accepts each one.
+            slotMinutes: { type: Number, default: 30 },
+            durationMinutes: { type: Number, default: 90 },
+            advanceDays: { type: Number, default: 7 },
+            minNoticeMinutes: { type: Number, default: 30 },
+            autoConfirm: { type: Boolean, default: true },
         },
         menu: { sections: { type: Array, default: [] } },
         petpoojaEnabled: { type: Boolean, default: false },
@@ -253,6 +262,7 @@ restaurantSchema.pre('validate', function normalizeDerivedFields(next) {
     next();
 });
 
+restaurantSchema.index({ 'invitedBy.id': 1 }, { sparse: true });
 restaurantSchema.index({ ownerPhone: 1 });
 restaurantSchema.index({ restaurantName: 1 });
 restaurantSchema.index({ restaurantNameNormalized: 1 });

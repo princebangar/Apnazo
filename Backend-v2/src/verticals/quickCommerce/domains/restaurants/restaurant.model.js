@@ -1,3 +1,4 @@
+import { invitedByField } from '../../../../core/referrals/joinReferral.js';
 import mongoose from 'mongoose';
 
 /**
@@ -84,6 +85,7 @@ const restaurantSchema = new mongoose.Schema(
         referralCode: { type: String, trim: true, uppercase: true, index: { unique: true, sparse: true } },
         referredBy: { type: mongoose.Schema.Types.ObjectId, ref: 'QCSeller', default: undefined, index: true },
         referralCount: { type: Number, default: 0, min: 0 },
+        invitedBy: invitedByField(), // brought by anyone else: a customer, a rider, or a partner of another module (core/referrals/joinReferral.js)
         panNumber: { type: String },
         nameOnPan: { type: String },
         gstRegistered: { type: Boolean, default: false },
@@ -249,6 +251,7 @@ restaurantSchema.pre('validate', function normalizeDerivedFields(next) {
     next();
 });
 
+restaurantSchema.index({ 'invitedBy.id': 1 }, { sparse: true });
 restaurantSchema.index({ ownerPhone: 1 });
 restaurantSchema.index({ restaurantName: 1 });
 restaurantSchema.index({ restaurantNameNormalized: 1 });

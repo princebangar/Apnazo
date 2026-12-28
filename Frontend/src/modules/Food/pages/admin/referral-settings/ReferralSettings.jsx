@@ -3,6 +3,7 @@ import { Save, Loader2, Gift } from "lucide-react"
 import { Button } from "@food/components/ui/button"
 import { adminAPI } from "@food/api"
 import { toast } from "sonner"
+import AppReferralProgram from "./AppReferralProgram"
 
 const debugError = (...args) => {}
 
@@ -10,17 +11,32 @@ const NUMBER_KEYS = [
   "referralRewardUser", "referralRewardFriend", "referralRewardDelivery", "referralLimitUser",
   "referralLimitDelivery", "referralRewardRestaurant", "referralLimitRestaurant",
 ]
-/** Server values -> form state. The rider rule defaults to the old behaviour (paid when the admin approves). */
+/** Server values -> form state. Nobody is paid on approval: the reward waits for the new partner's first orders. */
 const toForm = (s = {}) => ({
   ...Object.fromEntries(NUMBER_KEYS.map((k) => [k, s[k] ?? ""])),
-  referralDeliveryRewardOn: s.referralDeliveryRewardOn === "delivery" ? "delivery" : "approval",
   referralDeliveriesRequired: String(s.referralDeliveriesRequired ?? 1),
+  referralRestaurantOrdersRequired: String(s.referralRestaurantOrdersRequired ?? 1),
 })
 
-const RIDER_RULES = [
-  { value: "approval", title: "On registration", hint: "Paid when you approve the new rider" },
-  { value: "delivery", title: "On first order", hint: "Paid when the new rider completes deliveries" },
-]
+const orders = (v) => Math.min(100, Math.max(1, Math.floor(Number(v) || 1)))
+
+/** How many delivered orders the new partner needs before whoever brought them is paid. */
+function OrdersField({ id, label, value, onChange, hint }) {
+  return (
+    <>
+      <label htmlFor={id} className="block text-sm text-slate-600 mb-1 mt-3">{label}</label>
+      <input
+        id={id}
+        value={value}
+        onChange={(e) => onChange(String(e.target.value ?? "").replace(/\D/g, "").slice(0, 3))}
+        inputMode="numeric"
+        className="w-full border border-slate-200 rounded-lg px-3 py-2"
+        placeholder="1 = first order"
+      />
+      <p className="text-xs text-slate-500 mt-2">{hint}</p>
+    </>
+  )
+}
 
 export default function ReferralSettings() {
   const [loading, setLoading] = useState(false)
@@ -60,8 +76,8 @@ export default function ReferralSettings() {
         referralLimitDelivery: settings.referralLimitDelivery === "" ? 0 : Number(settings.referralLimitDelivery),
         referralRewardRestaurant: settings.referralRewardRestaurant === "" ? 0 : Number(settings.referralRewardRestaurant),
         referralLimitRestaurant: settings.referralLimitRestaurant === "" ? 0 : Number(settings.referralLimitRestaurant),
-        referralDeliveryRewardOn: settings.referralDeliveryRewardOn,
-        referralDeliveriesRequired: Math.min(100, Math.max(1, Math.floor(Number(settings.referralDeliveriesRequired) || 1))),
+        referralDeliveriesRequired: orders(settings.referralDeliveriesRequired),
+        referralRestaurantOrdersRequired: orders(settings.referralRestaurantOrdersRequired),
         isActive: true,
       }
       const res = await adminAPI.createOrUpdateReferralSettings(body)
@@ -99,17 +115,19 @@ export default function ReferralSettings() {
           <h1 className="text-2xl font-bold text-slate-900">Referral Settings</h1>
         </div>
         <p className="text-sm text-slate-600">
-          Configure referral reward amounts and maximum credits per referrer.
+          Rewards for invites: customers, restaurants, stores and delivery partners bringing new customers (the whole app), and anyone bringing a new restaurant, store or delivery partner.
         </p>
       </div>
+
+      <AppReferralProgram />
 
       <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
         <div className="p-6">
           <div className="flex items-center justify-between mb-6">
             <div>
-              <h2 className="text-xl font-bold text-slate-900">Configuration</h2>
+              <h2 className="text-xl font-bold text-slate-900">New partners joining</h2>
               <p className="text-sm text-slate-500 mt-1">
-                These values apply instantly to new referrals.
+                Anyone can bring them with their own code: a customer, a restaurant, a store or a delivery partner. Whoever brings them is paid these amounts after the new partner's first order, never on approval. The Food and Quick panels each set the amounts for their own new partners.
               </p>
             </div>
             <Button
@@ -137,36 +155,9 @@ export default function ReferralSettings() {
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Customer invites (the old "User Referral" card) moved to the app-wide program above; its old values are kept and sent back unchanged. */}
               <div className="border border-slate-200 rounded-xl p-4">
-                <h3 className="font-semibold text-slate-900 mb-3">User Referral</h3>
-                <label className="block text-sm text-slate-600 mb-1">Reward amount (₹)</label>
-                <input
-                  value={settings.referralRewardUser}
-                  onChange={onChange("referralRewardUser")}
-                  inputMode="numeric"
-                  className="w-full border border-slate-200 rounded-lg px-3 py-2"
-                  placeholder="e.g. 50"
-                />
-                <label className="block text-sm text-slate-600 mb-1 mt-3">Reward for the invited friend (₹)</label>
-                <input
-                  value={settings.referralRewardFriend}
-                  onChange={onChange("referralRewardFriend")}
-                  inputMode="numeric"
-                  className="w-full border border-slate-200 rounded-lg px-3 py-2"
-                  placeholder="e.g. 50 (0 = friend gets nothing)"
-                />
-                <label className="block text-sm text-slate-600 mb-1 mt-3">Max credits per referrer</label>
-                <input
-                  value={settings.referralLimitUser}
-                  onChange={onChange("referralLimitUser")}
-                  inputMode="numeric"
-                  className="w-full border border-slate-200 rounded-lg px-3 py-2"
-                  placeholder="e.g. 10"
-                />
-              </div>
-
-              <div className="border border-slate-200 rounded-xl p-4">
-                <h3 className="font-semibold text-slate-900 mb-3">Delivery Partner Referral</h3>
+                <h3 className="font-semibold text-slate-900 mb-3">Someone brings a new delivery partner</h3>
                 <label className="block text-sm text-slate-600 mb-1">Reward amount (₹)</label>
                 <input
                   value={settings.referralRewardDelivery}
@@ -183,47 +174,18 @@ export default function ReferralSettings() {
                   className="w-full border border-slate-200 rounded-lg px-3 py-2"
                   placeholder="e.g. 5"
                 />
-                <span className="block text-sm text-slate-600 mb-1 mt-3" id="rider-reward-on">When is the referrer paid?</span>
-                <div role="radiogroup" aria-labelledby="rider-reward-on" className="grid grid-cols-2 gap-2">
-                  {RIDER_RULES.map((r) => {
-                    const on = settings.referralDeliveryRewardOn === r.value
-                    return (
-                      <button
-                        key={r.value}
-                        type="button"
-                        role="radio"
-                        aria-checked={on}
-                        onClick={() => setSettings((prev) => ({ ...prev, referralDeliveryRewardOn: r.value }))}
-                        className={`text-left rounded-lg border px-3 py-2 transition-colors ${on ? "border-accent-orange bg-orange-50 ring-1 ring-accent-orange" : "border-slate-200 hover:border-slate-300"}`}
-                      >
-                        <span className="block text-sm font-semibold text-slate-900">{r.title}</span>
-                        <span className="block text-xs text-slate-500 mt-0.5">{r.hint}</span>
-                      </button>
-                    )
-                  })}
-                </div>
-                {settings.referralDeliveryRewardOn === "delivery" && (
-                  <>
-                    <label className="block text-sm text-slate-600 mb-1 mt-3">Deliveries the new rider must complete</label>
-                    <input
-                      value={settings.referralDeliveriesRequired}
-                      onChange={(e) => setSettings((prev) => ({ ...prev, referralDeliveriesRequired: String(e.target.value ?? "").replace(/\D/g, "").slice(0, 3) }))}
-                      inputMode="numeric"
-                      className="w-full border border-slate-200 rounded-lg px-3 py-2"
-                      placeholder="1 = first delivery"
-                    />
-                  </>
-                )}
-                <p className="text-xs text-slate-500 mt-2">
-                  {settings.referralDeliveryRewardOn === "delivery"
-                    ? `The referrer is paid after the new rider's ${Number(settings.referralDeliveriesRequired) > 1 ? `${settings.referralDeliveriesRequired} completed deliveries` : "first completed delivery"}. Riders already approved and still waiting are paid under the rule in force at that time.`
-                    : "The referrer is paid as soon as you approve the new rider's application."}
-                </p>
+                <OrdersField
+                  id="ref-rider-orders"
+                  label="Paid after how many deliveries of the new rider?"
+                  value={settings.referralDeliveriesRequired}
+                  onChange={(v) => setSettings((prev) => ({ ...prev, referralDeliveriesRequired: v }))}
+                  hint={`Paid after the new rider's ${orders(settings.referralDeliveriesRequired) > 1 ? `first ${orders(settings.referralDeliveriesRequired)} completed deliveries` : "first completed delivery"}. Approving the rider pays nothing.`}
+                />
               </div>
 
               <div className="border border-slate-200 rounded-xl p-4">
-                <h3 className="font-semibold text-slate-900 mb-3">Restaurant Referral</h3>
-                <label className="block text-sm text-slate-600 mb-1">Restaurant referral reward (₹)</label>
+                <h3 className="font-semibold text-slate-900 mb-3">Someone brings a new restaurant / store</h3>
+                <label className="block text-sm text-slate-600 mb-1">Reward amount (₹)</label>
                 <input
                   value={settings.referralRewardRestaurant}
                   onChange={onChange("referralRewardRestaurant")}
@@ -231,13 +193,20 @@ export default function ReferralSettings() {
                   className="w-full border border-slate-200 rounded-lg px-3 py-2"
                   placeholder="e.g. 500"
                 />
-                <label className="block text-sm text-slate-600 mb-1 mt-3">Restaurant referral limit</label>
+                <label className="block text-sm text-slate-600 mb-1 mt-3">Max credits per referrer</label>
                 <input
                   value={settings.referralLimitRestaurant}
                   onChange={onChange("referralLimitRestaurant")}
                   inputMode="numeric"
                   className="w-full border border-slate-200 rounded-lg px-3 py-2"
                   placeholder="e.g. 5 (0 = off)"
+                />
+                <OrdersField
+                  id="ref-shop-orders"
+                  label="Paid after how many orders of the new restaurant / store?"
+                  value={settings.referralRestaurantOrdersRequired}
+                  onChange={(v) => setSettings((prev) => ({ ...prev, referralRestaurantOrdersRequired: v }))}
+                  hint={`Paid after ${orders(settings.referralRestaurantOrdersRequired) > 1 ? `its first ${orders(settings.referralRestaurantOrdersRequired)} delivered orders` : "its first delivered order"}. Approving it pays nothing.`}
                 />
               </div>
             </div>

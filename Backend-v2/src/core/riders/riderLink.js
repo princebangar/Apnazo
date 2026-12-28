@@ -58,6 +58,27 @@ export const createRiderLink = ({ db = () => mongoose.connection, sessions = def
 };
 
 /**
+ * One rider, two accounts: the ids this rider has in Food and Quick (found by phone, the only link). Unknown ids come back alone.
+ * Read by collection / model name, so no vertical's code is imported.
+ */
+export const riderAccountIds = async (riderId, { db = () => mongoose.connection } = {}) => {
+    if (!/^[a-f\d]{24}$/i.test(String(riderId ?? ''))) return [riderId];
+    const cols = Object.values(RIDER_COLLECTION).map((name) => db().collection(name));
+    const own = (await Promise.all(cols.map((c) => c.findOne({ _id: new mongoose.Types.ObjectId(String(riderId)) }, { projection: { phone: 1 } })))).find(Boolean);
+    if (!own?.phone) return [String(riderId)];
+    const rows = await Promise.all(cols.map((c) => c.findOne({ phone: own.phone, deletedAt: null }, { projection: { _id: 1 } })));
+    return [...new Set([String(riderId), ...rows.filter(Boolean).map((r) => String(r._id))])];
+};
+
+/** Orders this rider has delivered on the OTHER business's account(s). */
+export const deliveriesElsewhere = async (riderId, { models = mongoose.models } = {}) => {
+    const ids = (await riderAccountIds(riderId)).filter((x) => x !== String(riderId)).map((x) => new mongoose.Types.ObjectId(x));
+    if (!ids.length) return 0;
+    const counts = await Promise.all(['FoodOrder', 'QCOrder'].map((n) => (models[n] ? models[n].countDocuments({ 'dispatch.deliveryPartnerId': { $in: ids }, orderStatus: 'delivered' }) : 0)));
+    return counts.reduce((a, b) => a + b, 0);
+};
+
+/**
  * A rider applies once and may ask for BOTH businesses (deliveryType 'both', the default): when the sign-up is saved on one vertical, a
  * pending application with the same details is opened on the other. Vehicle type does not matter; a rider who asked for only the
  * business they signed up on gets no second application. Each vertical's admin still approves (or turns away) on their own.

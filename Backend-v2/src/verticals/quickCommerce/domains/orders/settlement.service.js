@@ -12,6 +12,7 @@ import { resolveCommissionRate, computeCommissionAmount } from './commissionRate
  * Splits a DELIVERED order's money, once. Rupees on the order, integer paise in the ledger.
  *
  *   restaurant gets  food (+ GST on it when the prices are tax-exclusive) (+ packaging when it is the restaurant's)
+ *                    plus what the platform funds of a day offer (`platformItemSubsidy`)
  *                    minus a discount the restaurant funded, minus commission on `commissionableAmount`
  *   rider gets       the order's stamped riderTotalPayout (base + surge + incentive + the tip)
  *   platform keeps   whatever is left of the customer's total. Negative when the platform funded a coupon or
@@ -35,12 +36,14 @@ export const computeSplit = (order, commissionRate = 0) => {
         + (p.pricesIncludeGst ? 0 : (Number(p.tax) || 0))
         + (p.packagingMode === 'RESTAURANT' ? (Number(p.packagingFee) || 0) : 0));
     const restaurantFundedDiscount = p.discountFundedByPlatform ? 0 : round2(p.discount);
+    // A day offer the PLATFORM funds: the customer paid the offer price, the seller is paid as if sold at the price before it.
+    const platformItemSubsidy = Math.max(0, round2(p.platformItemSubsidy || 0));
     const base = Number(p.commissionableAmount ?? p.subtotal) || 0;
     // A plain number is a percentage; a resolved rate ({ type, value }) may also be a flat amount.
     const commission = commissionRate && typeof commissionRate === 'object'
         ? computeCommissionAmount(base, commissionRate)
         : round2(base * Math.min(100, Math.max(0, Number(commissionRate) || 0)) / 100);
-    const restaurant = Math.max(0, round2(foodGross - restaurantFundedDiscount - commission));
+    const restaurant = Math.max(0, round2(foodGross + platformItemSubsidy - restaurantFundedDiscount - commission));
     const rider = Math.max(0, round2(order.riderTotalPayout || 0));
     const platform = round2(total - restaurant - rider);
     return { total, tip, restaurant, rider, platform, commission };

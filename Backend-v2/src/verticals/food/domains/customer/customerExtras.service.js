@@ -1,8 +1,10 @@
+import { joinInvites } from '../../../../core/referrals/joinReferral.js';
 import mongoose from 'mongoose';
 import { z } from 'zod';
 import { ApiError } from '../../../../platform/errors/ApiError.js';
 import { Customer } from '../../../../core/customers/customer.model.js';
 import { getSummary, listMoves, sumMoves } from '../../../../core/wallet/customerWallet.js';
+import { inviteLinkFor, inviterSummary, readProgramSettings } from '../../../../core/referrals/program.js';
 import { get as getSetting } from '../../../../core/settings/resolver.js';
 import { FoodOrder } from '../../../../engines/commerce/orders/order.model.js';
 import { SafetyReport } from '../admin/engage.models.js';
@@ -67,38 +69,56 @@ export const publicFeeSettings = async ({ Partner = FoodDeliveryPartner } = {}) 
 export const createCustomerExtras = ({ Order = FoodOrder, Restaurant = FoodRestaurant, support = null, now = () => new Date() } = {}) => {
     // ------------------------------------------------------------------------------------------------------ referrals
     const referralBase = async (userId) => {
-        const [me, wallet, s] = await Promise.all([
+        // The app-wide program (core/referrals/program.js) is what pays now; the count adds rewards paid by the old per-module rules.
+        const [me, wallet, s, mine] = await Promise.all([
             Customer.findById(oid(userId)).select('referralCount referralCode').lean(),
             getSummary(userId),
-            referralSettings(),
+            readProgramSettings(),
+            inviterSummary('customer', userId, { limit: 1 }),
         ]);
+        const on = s.customer.enabled;
         return {
             referralCode: me?.referralCode || '',
-            referralCount: Number(me?.referralCount) || 0,
+            referralCount: (Number(me?.referralCount) || 0) + mine.rewarded,
             totalReferralEarnings: Number(wallet?.referralEarnings) || 0,
-            rewardAmount: Math.max(0, Number(s.referralRewardUser) || 0),
-            friendRewardAmount: Math.max(0, Number(s.referralRewardFriend) || 0),
+            rewardAmount: on ? s.customer.reward : 0,
+            friendRewardAmount: on ? s.customer.friendReward : 0,
+            // when the inviter is paid: 'signup' (the friend joins) or 'first_order' (the friend's first delivered order)
+            rewardOn: s.customer.rewardOn,
+            inviteLink: inviteLinkFor(me?.referralCode || ''),
         };
     };
     const referralStats = async (userId) => ({ stats: await referralBase(userId) });
 
+    /** The friends this customer invited: the app-wide program's, then any decided by the old per-module rules (history). */
     const referralDetails = async (userId) => {
-        const [base, logs] = await Promise.all([
+        const [base, mine, joins, logs] = await Promise.all([
             referralBase(userId),
+            inviterSummary('customer', userId),
+            joinInvites('customer', userId), // new restaurants, stores and riders this customer can bring
             FoodReferralLog.find({ referrerId: oid(userId), role: 'USER' }).sort({ createdAt: -1 }).limit(100).lean(),
         ]);
         const referees = logs.length ? await Customer.find({ _id: { $in: logs.map((l) => l.refereeId) } }).select('name phone profileImage').lean() : [];
         const by = new Map(referees.map((r) => [String(r._id), r]));
-        const invitedFriends = logs.map((l) => {
-            const r = by.get(String(l.refereeId));
-            return {
-                id: String(l._id), refereeId: String(l.refereeId), name: String(r?.name || '').trim() || 'Friend', phone: maskPhone(r?.phone),
-                profileImage: r?.profileImage || '', status: l.status, reason: l.reason || '', rewardAmount: Number(l.rewardAmount) || 0,
-                earnedAmount: l.status === 'credited' ? Number(l.rewardAmount) || 0 : 0, invitedAt: l.createdAt,
-            };
-        });
-        const count = (s) => invitedFriends.filter((f) => f.status === s).length;
-        return { stats: { ...base, totalInvited: invitedFriends.length, creditedCount: count('credited'), pendingCount: count('pending'), rejectedCount: count('rejected') }, invitedFriends };
+        const fresh = await Customer.find({ _id: { $in: mine.friends.map((f) => oid(f.refereeId)) } }).select('phone').lean();
+        const phoneOf = new Map(fresh.map((r) => [String(r._id), r.phone]));
+        const seen = new Set(mine.friends.map((f) => f.refereeId));
+        const invitedFriends = [
+            ...mine.friends.map((f) => ({
+                id: f.id, refereeId: f.refereeId, name: f.name === 'Customer' ? 'Friend' : f.name, phone: maskPhone(phoneOf.get(f.refereeId)),
+                profileImage: f.profileImage, status: f.status, reason: f.reason, rewardAmount: f.earnedAmount, earnedAmount: f.earnedAmount, invitedAt: f.invitedAt,
+            })),
+            ...logs.filter((l) => !seen.has(String(l.refereeId))).map((l) => {
+                const r = by.get(String(l.refereeId));
+                return {
+                    id: String(l._id), refereeId: String(l.refereeId), name: String(r?.name || '').trim() || 'Friend', phone: maskPhone(r?.phone),
+                    profileImage: r?.profileImage || '', status: l.status, reason: l.reason || '', rewardAmount: Number(l.rewardAmount) || 0,
+                    earnedAmount: l.status === 'credited' ? Number(l.rewardAmount) || 0 : 0, invitedAt: l.createdAt,
+                };
+            }),
+        ];
+        const count = (st) => invitedFriends.filter((f) => f.status === st).length;
+        return { stats: { ...base, totalInvited: invitedFriends.length, creditedCount: count('credited'), pendingCount: count('pending'), rejectedCount: count('rejected') }, invitedFriends, joins };
     };
 
     // ------------------------------------------------------------------------------------------------------ cashback / refunds

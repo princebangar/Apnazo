@@ -51,6 +51,17 @@ const customerSchema = new mongoose.Schema(
         referralCode: { type: String },
         referredBy: { type: mongoose.Schema.Types.ObjectId, ref: 'Customer', default: null, index: true },
         referralCount: { type: Number, default: 0, min: 0 },
+        // Who invited this account (core/referrals/program.js): a customer, a partner (restaurant / store) or a rider, from any module.
+        invitedBy: {
+            type: new mongoose.Schema({
+                kind: { type: String, enum: ['customer', 'partner', 'driver'] },
+                id: { type: mongoose.Schema.Types.ObjectId },
+                vertical: { type: String, default: '' },
+                code: { type: String, default: '' },
+                at: { type: Date },
+            }, { _id: false }),
+            default: undefined,
+        },
         isVerified: { type: Boolean, default: false },
         isActive: { type: Boolean, default: true, index: true },
         role: { type: String, default: 'USER' },

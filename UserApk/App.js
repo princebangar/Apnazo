@@ -60,7 +60,9 @@ export default function App() {
         const status = d?.type === 'order_status' && d.orderMongoId;
         // the birthday / anniversary greeting opens the offers list, where the customer's own coupons are on top
         const occasion = d?.type === 'occasion_offer';
-        if (!chat && !status && !occasion) return;
+        // a table booking update (confirmed, declined, cancelled by the restaurant) opens that booking
+        const table = d?.type === 'table_booking' && d.bookingId;
+        if (!chat && !status && !occasion && !table) return;
         let tries = 0;
         const go = () => {
           if (!navigationRef.isReady()) {
@@ -68,6 +70,7 @@ export default function App() {
             return;
           }
           if (occasion) navigationRef.navigate('Coupons', {});
+          else if (table) navigationRef.navigate('TableBookingDetail', { id: String(d.bookingId) });
           else if (chat) navigationRef.navigate('RideChat', { kind: 'order', orderId: String(d.orderId), vertical: d.vertical === 'qc' ? 'qc' : 'food' });
           else navigationRef.navigate('OrderDetail', { id: String(d.orderMongoId), type: String(d.orderId || '').startsWith('QCO') ? 'grocery' : 'food' });
         };

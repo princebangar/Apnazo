@@ -38,6 +38,7 @@ import {
   Moon,
   BadgePercent,
   IndianRupee,
+  CalendarHeart,
 } from 'lucide-react-native';
 import { DeferredTheme, useTheme, useThemedStyles, radius, shadow } from '../theme';
 import { useBottomSpace } from '../utils/safeArea';
@@ -585,6 +586,8 @@ const FoodTab = React.memo(function FoodTab({
   const brandDishes = useAsync(`dishes:food:${pkey}:b:${brandId}`, () => listPopularDishes('food', { point: where.point, brandId }), { enabled: !!where.point && !!brandId });
   const banners = useAsync(feeds.banners[0], feeds.banners[1], { enabled: !!where.point, persist: true });
   const shelf99 = useAsync(feeds.shelf99[0], feeds.shelf99[1], { enabled: !!where.point, persist: true });
+  // not persisted: a section that ran yesterday must not show from the phone's copy today
+  const dayDeals = useAsync(feeds.dayDeals[0], feeds.dayDeals[1], { enabled: !!where.point });
   const outOfService = stores.data?.serviceable === false;
 
   const isReady = !!stores.data && !!dishes.data;
@@ -617,6 +620,7 @@ const FoodTab = React.memo(function FoodTab({
     brands.reload(),
     banners.reload(),
     shelf99.reload(),
+    dayDeals.reload(),
     foodSearch.active ? foodSearch.retry() : null,
   ]);
 
@@ -693,6 +697,12 @@ const FoodTab = React.memo(function FoodTab({
     () => (shelf99.data?.dishes || []).filter(d => d.available && d.storeOpen !== false && (diet === 'all' || (diet === 'veg' ? d.veg : !d.veg))),
     [shelf99.data, diet],
   );
+  // the Sunday Special rail: only while the section runs (and not past the end it was loaded for)
+  const dayDishes = useMemo(() => {
+    const d = dayDeals.data;
+    if (!d?.live || (d.endsAt && d.endsAt <= Date.now())) return [];
+    return (d.dishes || []).filter(x => x.available && x.storeOpen !== false && (diet === 'all' || (diet === 'veg' ? x.veg : !x.veg)));
+  }, [dayDeals.data, diet]);
   const shownDishes = useMemo(() => {
     // The feed already holds only open restaurants near this place. The restaurant list arrives page by page, so a dish whose
     // restaurant is not loaded yet stays; it is dropped only when that restaurant is loaded and closed.
@@ -900,6 +910,20 @@ const FoodTab = React.memo(function FoodTab({
           ) : (
             <>
               {loadingFoodBanners ? <HomeBannerSkeleton /> : <HomeBanners banners={banners.data || []} onOpen={onOpenBanner} />}
+
+              {/* the admin's day offer ("Sunday Special"): on its days only, high on the page; View All opens the whole section */}
+              {dayDishes.length ? (
+                <View style={{ marginBottom: 16 }}>
+                  {heading(dayDeals.data.title, 'DayDeals', CalendarHeart, { vertical: 'food' })}
+                  <HRail
+                    data={dayDishes}
+                    contentStyle={{ gap: 12, paddingBottom: 6 }}
+                    render={(dish, i) => (
+                      <DishCard index={i} dish={dish} store={foodStoreOf(dish)} onOpen={() => openDish(dish)} onChoose={d => onChoose(d, foodStoreOf(dish))} />
+                    )}
+                  />
+                </View>
+              ) : null}
 
               {heading(mealHeading || 'Popular Dishes', 'FoodDishList', Flame, { kind: 'popular', title: mealHeading || 'Popular Dishes' })}
               {loadingDishes ? (
@@ -1175,6 +1199,9 @@ const DailyneedsTab = React.memo(function DailyneedsTab({
       .map(st => (st.image || st.logo || st.id !== qcStoreId ? st : { ...st, image: shopPhoto }))
       .sort((a, b) => Number(b.open) - Number(a.open));
     if (sellerList.length >= 1) out.push({ key: 'stores', title: 'Top Sellers', items: sellerList, cat: null, stores: true });
+    // the admin's day offer ("Sunday Bazaar") on this store's products today: right under the sellers
+    const bazaar = avail.filter(p => p.dayOffer);
+    if (bazaar.length) out.push({ key: 'daydeals', title: bazaar[0].dayOffer.title || 'Sunday Bazaar', items: bazaar.slice(0, 12), cat: null, day: true });
     const offers = avail.filter(p => off(p) > 0).sort((a, b) => off(b) - off(a)).slice(0, 10);
     if (offers.length >= 3) out.push({ key: 'offers', title: 'Top Offers', items: offers, cat: null });
     const by = new Map();
@@ -1382,7 +1409,9 @@ const DailyneedsTab = React.memo(function DailyneedsTab({
                   <DeferIf on={!sec.stores} height={250} delay={60 + 110 * i}>
                     <View style={{ marginTop: i === 0 ? 0 : 14 }}>
                       {/* Top Sellers opens the full sellers list, Top Offers the shelf with "offers only" on, a category its own shelf */}
-                      {heading(sec.title, sec.stores ? 'GrocerySellers' : 'Grocery', null, sec.cat ? { cat: sec.cat } : sec.key === 'offers' ? { offers: true } : undefined)}
+                      {sec.day
+                        ? heading(sec.title, 'DayDeals', CalendarHeart, { vertical: 'qc' })
+                        : heading(sec.title, sec.stores ? 'GrocerySellers' : 'Grocery', null, sec.cat ? { cat: sec.cat } : sec.key === 'offers' ? { offers: true } : undefined)}
                       <HRail
                         data={sec.items}
                         contentStyle={{ gap: 10, paddingBottom: 6 }}

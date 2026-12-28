@@ -1,5 +1,5 @@
 import { prefetch } from '../hooks/useAsync';
-import { get99Store, listBanners, listItemBrands, listPopularDishes, listStoresNear } from './commerce';
+import { get99Store, getDayDeals, listBanners, listItemBrands, listPopularDishes, listStoresNear } from './commerce';
 
 /** The place part of a Home cache key (about 100 m): the same place gives the same key, so a list loaded ahead is found by the screen. */
 export const homePointKey = point => (point ? `${point.lat.toFixed(3)},${point.lng.toFixed(3)}` : 'none');
@@ -17,6 +17,8 @@ export const foodHomeFeeds = point => {
     brands: [`brands:food:${pkey}`, () => listItemBrands('food', { point })],
     banners: [`banners:food:${pkey}`, () => listBanners({ point })],
     shelf99: [`store99:home:${pkey}`, () => get99Store(12, { point })],
+    // the admin's "Sunday Special": only while it runs today
+    dayDeals: [`daydeals:food:home:${pkey}`, () => getDayDeals('food', { point, limit: 12 })],
   };
 };
 

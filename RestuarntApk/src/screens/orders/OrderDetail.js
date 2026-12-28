@@ -152,6 +152,11 @@ export default function OrderDetail({ visible, ord, qc, vegControls, readOnly, b
                     <AppText style={[s.itemTitle, { color: colors.text }]} numberOfLines={2}>{it.name}</AppText>
                   </View>
                   <AppText style={[s.itemSub, { color: colors.textSecondary }]} numberOfLines={1}>{`${it.free === 'bogo' ? `${it.qty} free (Buy 1 Get 1)` : it.free ? `${it.qty} free gift` : `${it.qty} × ${money(it.price)}`}${it.variant ? ` · ${it.variant}` : ''}`}</AppText>
+                  {it.offer ? (
+                    <AppText style={[s.itemSub, { color: colors.success }]} numberOfLines={2}>
+                      {`${it.offer.label}: was ${money(it.offer.priceBefore)}${it.offer.platformPays ? ' · you are paid the full price' : ''}`}
+                    </AppText>
+                  ) : null}
                 </View>
                 <AppText style={[s.itemTotal, { color: it.free ? colors.success : colors.text }]}>{it.free ? 'FREE' : money(it.price * it.qty)}</AppText>
               </View>

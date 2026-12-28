@@ -292,6 +292,21 @@ export default function SignupStep1() {
             {errors.email && <p className="text-red-500 text-sm mt-1">{errors.email}</p>}
           </div>
 
+          {/* Anyone's code: a customer, a restaurant, a store or another delivery partner */}
+          <div>
+            <label htmlFor="signup-ref" className="block text-sm font-medium text-gray-700 mb-1">Referral code (optional)</label>
+            <input
+              id="signup-ref"
+              type="text"
+              name="ref"
+              value={formData.ref || ""}
+              onChange={(e) => { const v = e.target.value.replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 24); setFormData((prev) => ({ ...prev, ref: v })) }}
+              autoComplete="off"
+              className="w-full px-4 py-3 border rounded-xl bg-[#F8F9FA] border-gray-200 focus:outline-none focus:border-[#F38F24] focus:ring-1 focus:ring-[#F38F24] transition-all font-semibold text-[#1A1A1A]"
+              placeholder="Enter it if anyone on Apnazo invited you"
+            />
+          </div>
+
           {/* Address */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">

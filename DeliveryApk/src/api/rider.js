@@ -50,6 +50,8 @@ export const updateProfile = (v, form) => api(v, `${D}/profile`, { method: 'PATC
 export const updateBank = (v, form) => api(v, `${D}/profile/bank-details`, { method: 'PATCH', body: form, form: true });
 export const deleteAccount = v => api(v, `${D}/profile/account`, { method: 'DELETE' });
 export const fetchReferral = v => api(v, `${D}/referrals/stats`);
+// inviting CUSTOMERS to the Apnazo app (paid on that customer's first delivered order): { code, link, enabled, reward, limit, invited, rewarded, earned, friends }
+export const fetchCustomerInvites = v => api(v, `${D}/customer-invites`);
 export const fetchTickets = (v, q) => api(v, `${D}/support-tickets${qs(q)}`);
 export const createTicket = (v, body) => api(v, `${D}/support-tickets`, { method: 'POST', body });
 export const fetchTicket = (v, id) => api(v, `${D}/support-tickets/${id}`);

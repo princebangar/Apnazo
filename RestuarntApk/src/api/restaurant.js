@@ -76,6 +76,13 @@ export const fetchReport = ({ range = 'week', from, to, outlet = 'all' } = {}) =
   return api(`${BASE}/report?${q}`); // { period, outlet, outlets, totals, previous, change, series, topItems, peakHours, paymentMix, byOutlet }
 };
 export const fetchReferral = () => api(`${BASE}/referral`); // { code, reward, limit, stats: { invited, approved, earned }, referrals }
+// Inviting CUSTOMERS (the app-wide program): { code, link, enabled, reward, limit, rewardOn, invited, pending, rewarded, rejected, earned, friends }
+export const fetchCustomerInvites = () => api(`${BASE}/customer-invites`);
+
+// Dine-in table bookings: the day's bookings and totals, the floor at a time (who holds each table), and moving a booking along.
+export const fetchDiningBookings = date => api(`${BASE}/dining/bookings${date ? `?date=${encodeURIComponent(date)}` : ''}`);
+export const fetchDiningFloor = (date, slot) => api(`${BASE}/dining/floor?date=${encodeURIComponent(date)}&slot=${encodeURIComponent(slot)}`);
+export const updateDiningBooking = (id, status, reason) => api(`${BASE}/dining/bookings/${id}/status`, { method: 'PATCH', body: { status, ...(reason ? { reason } : {}) } });
 export const fetchRules = () => api(`${BASE}/rules`); // { commission, delivery, tax, payouts }: what the platform charges and how payouts work
 export const fetchTimings = () => api(`${BASE}/outlet-timings`); // { outletTimings: { Monday: { isOpen, openingTime, closingTime }, ... }, isAcceptingOrders }
 export const saveTimingsApi = outletTimings => api(`${BASE}/outlet-timings`, { method: 'PUT', body: { outletTimings } });

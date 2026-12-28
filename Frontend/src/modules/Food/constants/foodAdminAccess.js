@@ -254,6 +254,7 @@ export const PATH_RESOURCE_RULES = {
   '/admin/food/order-refunds/new': 'orders',
   
   '/admin/food/coupons': 'promotions',
+  '/admin/food/sunday-special': 'promotions',
   '/admin/food/referral-settings': 'referrals',
   
   '/admin/food/customers': 'customers',
@@ -295,6 +296,7 @@ export const PATH_RESOURCE_RULES = {
   
   '/admin/food/dining-management': 'dining',
   '/admin/food/dining-list': 'dining',
+  '/admin/food/dining-tables': 'dining',
   
   '/admin/food/broadcast-notification': 'cms',
   '/admin/food/business-setup': 'settings',

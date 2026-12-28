@@ -1,3 +1,4 @@
+import { resolveJoinInviter } from '../../../../core/referrals/joinReferral.js';
 import jwt from 'jsonwebtoken';
 import { ApiError } from '../../../../platform/errors/ApiError.js';
 import { config as defaultConfig } from '../../../../platform/config/env.js';
@@ -279,14 +280,15 @@ export const createPartnerOnboarding = ({ foodAuth, config = defaultConfig, Rest
             const hasPlace = body.zoneId || (body.latitude !== undefined && body.longitude !== undefined);
             const zoneId = hasPlace ? await zoneFor({ zoneId: body.zoneId, latitude: body.latitude, longitude: body.longitude }) : undefined;
             // An unknown referral code is refused (a typo would cost the friend their reward); the code is stored and paid when an admin approves.
-            let referredBy;
+            let brought = {};
             const code = str(body.referralCode);
             if (code) {
                 const ref = await findReferrer(code, { Restaurant });
-                if (!ref) throw ApiError.badRequest('That referral code is not valid. Check it, or leave it empty.', { code: 'INVALID_REFERRAL' });
-                referredBy = ref._id;
+                const other = ref ? null : await resolveJoinInviter(code, { phone });
+                if (!ref && !other) throw ApiError.badRequest('That referral code is not valid. Check it, or leave it empty.', { code: 'INVALID_REFERRAL' });
+                brought = { referredBy: ref?._id, invitedBy: other?.invitedBy }; // a store's code, or a customer's, a rider's or a restaurant's
             }
-            const doc = { ...(referredBy ? { referredBy } : {}), restaurantName: name, ownerName: owner, ownerPhone: phone, primaryContactNumber: phone, storeType, ...(zoneId ? { zoneId } : {}), status: 'pending', applicationSubmittedAt: new Date(), pureVegRestaurant: false };
+            const doc = { ...brought, restaurantName: name, ownerName: owner, ownerPhone: phone, primaryContactNumber: phone, storeType, ...(zoneId ? { zoneId } : {}), status: 'pending', applicationSubmittedAt: new Date(), pureVegRestaurant: false };
             for (const [path, value] of Object.entries(set)) {
                 const parts = path.split('.'); let cur = doc;
                 for (const part of parts.slice(0, -1)) { cur[part] = cur[part] && typeof cur[part] === 'object' ? cur[part] : {}; cur = cur[part]; }
@@ -318,8 +320,12 @@ export const createPartnerOnboarding = ({ foodAuth, config = defaultConfig, Rest
         const code = str(body.referralCode);
         if (code) {
             const ref = await findReferrer(code, { Restaurant });
-            if (!ref) throw ApiError.badRequest('That referral code is not valid. Check it, or leave it empty.', { code: 'INVALID_REFERRAL' });
-            if (!seller.referredBy && String(ref._id) !== String(seller._id)) set.referredBy = ref._id;
+            const other = ref ? null : await resolveJoinInviter(code, { phone });
+            if (!ref && !other) throw ApiError.badRequest('That referral code is not valid. Check it, or leave it empty.', { code: 'INVALID_REFERRAL' });
+            if (!seller.referredBy && !seller.invitedBy?.id) {
+                if (ref && String(ref._id) !== String(seller._id)) set.referredBy = ref._id;
+                else if (other?.invitedBy) set.invitedBy = other.invitedBy;
+            }
         }
         // Only the documents the admin turned down can change: one the admin accepted is never touched, whatever is sent. A named document must really be corrected.
         const { groups: fixGroups, explicit } = fix || whatToFix(rejectedGroups(seller.documentChecks), seller.extraDocuments, GROUPS);

@@ -24,7 +24,7 @@ import { rejectedExtras, extrasReasonSummary, judgeExtra, approveExtras, extraDo
 import { createPartnerOutletDetails } from '../partner/partnerOutlet.service.js';
 import { tellOwner } from './lib/ownerNotice.js';
 import { tellAccount } from '../../../../core/notifications/accountNotice.js';
-import { rewardRestaurantReferral } from '../partner/restaurantReferral.js';
+import { withReferrers as addReferrers } from '../../../../core/referrals/joinReferral.js';
 import { ok, parse, oid, isId, qs, qBool, pageOf, metaOf, searchRe, pick, csvCell } from './lib/kit.js';
 
 const SECRET_FIELDS = '-portalPassword -fcmTokens -fcmTokenMobile';
@@ -108,14 +108,8 @@ const tidyBody = (input) => {
     return b;
 };
 
-/** Who brought each applicant (their referral code), so the admin sees it before approving: approval pays the referrer. */
-const withReferrers = async (rows) => {
-    const ids = [...new Set(rows.map((x) => String(x.referredBy || '')).filter(Boolean))];
-    if (!ids.length) return rows;
-    const refs = await FoodRestaurant.find({ _id: { $in: ids } }).select('restaurantName ownerName referralCode').lean();
-    const by = new Map(refs.map((x) => [String(x._id), { id: String(x._id), name: x.restaurantName || '', ownerName: x.ownerName || '', code: x.referralCode || '' }]));
-    return rows.map((x) => (x.referredBy && by.has(String(x.referredBy)) ? { ...x, referrer: by.get(String(x.referredBy)) } : x));
-};
+/** Who brought each applicant, so the admin sees it before approving (the reward is paid later, after the first orders). */
+const withReferrers = (rows) => addReferrers(rows, { Model: FoodRestaurant, kind: 'partner', vertical: 'food', nameField: 'restaurantName', phoneField: 'ownerPhone' });
 
 const present = (r, { full = false } = {}) => {
     const o = { ...r, id: String(r._id), name: r.restaurantName };
@@ -239,7 +233,6 @@ export const createRestaurantsAdminRouter = () => {
         if (!updated) return ok(res, { restaurant: { _id: id, id, status }, changed: false }, `Restaurant already ${status}`);
         await recordAudit(req, `restaurant.${status === 'approved' ? 'approve' : 'reject'}`, { entity: 'restaurant', entityId: id, before: { status: before.status }, after: { status, reason: extra.reason } });
         await tellOwner(id, 'outlet', { approved: status === 'approved', name: updated.restaurantName, ownerName: updated.ownerName, reason: extra.reason, entityId: id });
-        if (status === 'approved') await rewardRestaurantReferral(id); // the friend who brought this restaurant is paid now (never throws)
         return ok(res, { restaurant: present(updated), changed: true }, `Restaurant ${status}`);
     };
 
@@ -390,7 +383,7 @@ export const createRestaurantsAdminRouter = () => {
     r.get('/restaurants/:id', need('restaurants'), asyncHandler(async (req, res) => {
         const doc = await load(req);
         const [items, orders] = await Promise.all([FoodItem.countDocuments({ restaurantId: doc._id }), FoodOrder.countDocuments({ restaurantId: doc._id })]);
-        ok(res, { restaurant: { ...present(doc, { full: true }), menuItemCount: items, orderCount: orders } });
+        ok(res, { restaurant: { ...present((await withReferrers([doc]))[0], { full: true }), menuItemCount: items, orderCount: orders } });
     }));
 
     r.get('/restaurants/:id/insights', need('restaurants'), asyncHandler(async (req, res) => {

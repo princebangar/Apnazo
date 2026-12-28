@@ -20,6 +20,7 @@ import { ok, parse, oid, isId, qs, pageOf, metaOf, searchRe, rupeesToPaise, mone
 import { listPayouts, decidePayout } from './lib/payouts.js';
 import { tellAccount } from '../../../../core/notifications/accountNotice.js';
 import { createDriverServices, SERVICES } from '../../../../core/riders/driverServices.js';
+import { withReferrers as addReferrers } from '../../../../core/referrals/joinReferral.js';
 import { rewardRiderReferral } from '../rider/riderReferral.js';
 import { DOC_KEYS, RIDER_DOCS, docLabel } from '../../../../core/riders/riderDocs.js';
 import { privateLink } from '../../../../core/files/storage.js';
@@ -75,6 +76,9 @@ export const createDeliveryAdminRouter = ({ Partner = FoodDeliveryPartner, Order
         return p;
     };
 
+    /** Who brought each rider, shown before approving. */
+    const withReferrers = (rows) => addReferrers(rows, { Model: Partner, kind: 'driver', vertical: 'food', nameField: 'name', phoneField: 'phone' });
+
     // --------------------------------------------------------------------------------------------- lists
     const listBy = (statusFilter) => asyncHandler(async (req, res) => {
         const { page, limit, skip } = pageOf(req.query, { def: 50, max: 1000 });
@@ -85,7 +89,7 @@ export const createDeliveryAdminRouter = ({ Partner = FoodDeliveryPartner, Order
             Partner.find(filter).select('-fcmTokens').sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
             Partner.countDocuments(filter),
         ]);
-        const list = rows.map((p) => present(p));
+        const list = (await withReferrers(rows)).map((p) => present(p));
         ok(res, { deliveryPartners: list, requests: list, total, page, limit, meta: metaOf(total, page, limit), pagination: { ...metaOf(total, page, limit), pages: metaOf(total, page, limit).totalPages } });
     });
     r.get('/delivery/join-requests', need('delivery'), listBy((req) => ({ status: ['pending', 'rejected'].includes(qs(req.query, 'status', 12)) ? qs(req.query, 'status', 12) : 'pending' })));
@@ -130,7 +134,7 @@ export const createDeliveryAdminRouter = ({ Partner = FoodDeliveryPartner, Order
         const p = await Partner.findOneAndUpdate({ _id: cur._id, status: { $ne: to }, deletedAt: null }, { $set: set }, { new: true }).select('-fcmTokens').lean();
         if (!p) return ok(res, { delivery: present(cur), changed: false }, `Delivery partner already ${to}`);
         await recordAudit(req, `delivery.${to === 'approved' ? 'approve' : 'reject'}`, { entity: 'delivery_partner', entityId: cur._id, before: { status: cur.status }, after: { status: to, reason: extra.reason, docs: (extra.docs || []).map((d) => d.key) } });
-        // The rider who referred this one is paid on approval (once per account; never fails the approval).
+        // The decision is told to the rider. Whoever referred them is NOT paid here: approval only notes who is waiting, the first deliveries pay.
         await tellAccount('DELIVERY_PARTNER', cur._id, to === 'approved'
             ? { title: 'You are approved', message: 'Your delivery partner account is approved. Go online to start taking orders.', link: '/delivery', kind: 'rider_approved', key: 'approved' }
             : { title: 'Your application was not approved', message: p.rejectionReason ? `Reason: ${p.rejectionReason}. Open the app to fix it and send it again.` : 'Open the app to see what to fix and send it again.', link: '/delivery', kind: 'rider_rejected', key: `rejected:${Date.now()}` });
@@ -342,7 +346,7 @@ export const createDeliveryAdminRouter = ({ Partner = FoodDeliveryPartner, Order
 
     // Last, so a fixed path such as /delivery/withdrawals is never read as an id.
     r.get('/delivery/:id', need('delivery'), asyncHandler(async (req, res) => {
-        const p = await load(req);
+        const [p] = await withReferrers([await load(req)]);
         const [wallet, activeOrders] = await Promise.all([Wallet.findOne({ ownerType: 'DELIVERY_PARTNER', ownerId: p._id }).lean(), Order.countDocuments({ 'dispatch.deliveryPartnerId': p._id, orderStatus: { $in: ACTIVE } })]);
         // Every photo as a link the reviewer can open (private ones are short-lived signed links), keyed by the name used when turning one away.
         const docLinks = Object.fromEntries(RIDER_DOCS.map((d) => [d.key, p[d.key] ? (d.visibility === 'public' ? p[d.key] : privateLink(p[d.key])) : null]));

@@ -11,6 +11,7 @@ import { FoodAddon } from '../menu/addon.model.js';
 import { FoodOffer } from '../offers/offers.models.js';
 import { isFoodAvailableNow, describeTodaysWindow, describeServing } from '../menu/availability.js';
 import { getLiveBogoOffersByItem, describeBogoBadge } from '../offers/bogo.service.js';
+import { liveDayOffers, dayOfferBadge, describeSection } from '../offers/dayOffers.service.js';
 import { LandingSettings } from '../../../../core/content/cms.models.js';
 import { applyComboVisibility } from '../menu/comboService.js';
 import { readStore99, store99PriceOf } from '../menu/store99.js';
@@ -151,6 +152,7 @@ export const createPublicRestaurants = ({ now = () => new Date() } = {}) => {
         const items = await applyComboVisibility(await FoodItem.find({ restaurantId: r._id, isActive: { $ne: false }, approvalStatus: 'approved' })
             .select('-petpoojaItemId -rejectionReason -requestedAt -approvedAt -rejectedAt').sort({ name: 1 }).lean());
         const bogo = await getLiveBogoOffersByItem([r._id], now()); // the dish's "Buy 1 Get 1 Free" badge, as the dish feed sends it
+        const day = await liveDayOffers({ at: now(), restaurantIds: [r._id] }); // today's "Sunday Special" price, when there is one
         const catIds = [...new Set(items.map((i) => i.categoryId && String(i.categoryId)).filter(Boolean))];
         const cats = await FoodCategory.find({ _id: { $in: catIds } }).select('name parentId sortOrder isActive').lean();
         const parentIds = [...new Set(cats.map((c) => c.parentId && String(c.parentId)).filter(Boolean))];
@@ -166,7 +168,7 @@ export const createPublicRestaurants = ({ now = () => new Date() } = {}) => {
             const cat = it.categoryId ? catById.get(String(it.categoryId)) : null;
             // A deactivated category (or one inside a deactivated parent) takes its dishes off the customer menu.
             if (cat && (cat.isActive === false || (cat.parentId && catById.get(String(cat.parentId))?.isActive === false))) continue;
-            const entry = { ...toMenuItem(it), bogo: describeBogoBadge(bogo, it._id) };
+            const entry = { ...toMenuItem(it), bogo: describeBogoBadge(bogo, it._id), dayOffer: dayOfferBadge(day.offers.get(String(it._id)), it, day.section) };
             if (!cat) { section('other', it.categoryName || 'Others', 9999).items.push(entry); continue; }
             const parent = cat.parentId ? catById.get(String(cat.parentId)) : null;
             if (!parent) { section(String(cat._id), cat.name, cat.sortOrder).items.push(entry); continue; }
@@ -263,7 +265,9 @@ export const createPublicRestaurants = ({ now = () => new Date() } = {}) => {
 
     /**
      * GET /public/foods: the cross-restaurant dish feed (home category rails, the 99 store, under-250).
-     *   ?zoneId  ?categorySlug|category (matched on dish and category name)  ?promo=99-store|switch99|store99|under-250  ?limit (1-1000, default 500)
+     *   ?zoneId  ?categorySlug|category (matched on dish and category name)  ?promo=99-store|switch99|store99|under-250|day-deals  ?limit (1-1000, default 500)
+     * day-deals: the admin's "Sunday Special" dishes, only while the section is live today (with `section` saying when it runs). Every
+     * row of every feed carries `dayOffer` (its offer price today) or null.
      * Only approved, listed dishes of approved restaurants. Out-of-stock dishes are SENT (the app greys them out) and
      * `isAvailableNow` says whether the serving window is open. The 99 store is the admin's flag on the dish capped by the
      * landing page's price ceiling; under-250 is a pure price band. Price is what the customer pays (cheapest size for a
@@ -274,6 +278,7 @@ export const createPublicRestaurants = ({ now = () => new Date() } = {}) => {
         const promo = String(q.promo || q.promoSlug || '').trim().toLowerCase();
         const is99 = ['switch99', '99-store', 'store99'].includes(promo);
         const isU250 = ['under-250', 'under250'].includes(promo);
+        const isDay = ['day-deals', 'sunday', 'sunday-special'].includes(promo);
         const rFilter = { status: 'approved', deletedAt: null };
         const coverage = await loadCoverage(parseFrom(q));
         if (coverage.applies && coverage.outside) return { foods: [], total: 0, serviceable: false, message: OUT_OF_SERVICE_MESSAGE };
@@ -286,9 +291,13 @@ export const createPublicRestaurants = ({ now = () => new Date() } = {}) => {
             .select('_id restaurantName zoneId profileImage rating isAcceptingOrders location serviceRadiusKm openingTime closingTime openDays outletTimings pausedUntil timezone holidays').lean();
         // Only restaurants that serve the customer's point, and (for the live feed) only the ones taking orders right now.
         const rests = allRests.filter((r) => servesPoint(coverage, r) && (!activeOnly || openNow(r, now())));
-        if (!rests.length) return { foods: [], total: 0, serviceable: true };
+        const day = await liveDayOffers({ at: now(), restaurantIds: rests.map((r) => r._id) });
+        const dayExtra = isDay ? { section: describeSection(day.section, now()) } : {};
+        if (!rests.length) return { foods: [], total: 0, serviceable: true, ...dayExtra };
+        if (isDay && !day.offers.size) return { foods: [], total: 0, serviceable: true, ...dayExtra };
         const byId = new Map(rests.map((r) => [String(r._id), r]));
         const filter = { restaurantId: { $in: rests.map((r) => r._id) }, approvalStatus: 'approved', isActive: { $ne: false } };
+        if (isDay) filter._id = { $in: [...day.offers.keys()].map((id) => new mongoose.Types.ObjectId(id)) };
         if (diet) filter.foodType = diet;
         if (isId(q.brandId)) filter.itemBrandId = new mongoose.Types.ObjectId(String(q.brandId)); // "Shop by brand": one brand's dishes
         if (terms.length) {
@@ -341,12 +350,16 @@ export const createPublicRestaurants = ({ now = () => new Date() } = {}) => {
                     name: c.nameSnapshot || '', variantName: c.variantNameSnapshot || '', listUnitPrice: Number(c.listUnitPrice) || 0,
                 })) : [],
                 preparationTime: f.preparationTime || '', bogo: describeBogoBadge(bogo, f._id),
+                // a 99 Store row is already at its special price: the day offer is not added on top (the cart never stacks them)
+                dayOffer: shelfPrice !== null ? null : dayOfferBadge(day.offers.get(String(f._id)), f, day.section),
+                dayOfferSort: day.offers.get(String(f._id))?.sortOrder ?? 0,
             };
-        }).filter((f) => (is99 ? f.store99Price !== null : isU250 ? f.price <= 250 : true))
+        }).filter((f) => (is99 ? f.store99Price !== null : isU250 ? f.price <= 250 : isDay ? f.dayOffer !== null : true))
             // the live feed shows only what can be ordered now: in its serving window, in stock, from an open restaurant
             .filter((f) => !activeOnly || (f.isAvailableNow && f.restaurantIsOpen))
             .slice(0, limit);
-        return { foods, total: foods.length, serviceable: true, ...(is99 ? { store } : {}) };
+        if (isDay) foods.sort((a, b) => a.dayOfferSort - b.dayOfferSort);
+        return { foods, total: foods.length, serviceable: true, ...(is99 ? { store } : {}), ...dayExtra };
     };
 
     /**

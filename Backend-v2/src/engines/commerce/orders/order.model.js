@@ -71,6 +71,17 @@ const orderItemSchemaFor = (addonModel = 'FoodAddon') => new mongoose.Schema(
         // Sold from the 99 Store at the dish's special price: `price` is that price and `listPrice` the normal price at the time (a snapshot).
         store99: { type: Boolean, default: false },
         listPrice: { type: Number, min: 0, default: undefined },
+        // Sold at a day offer's price ("Sunday Special" / "Sunday Bazaar", core/promotions/dayOffers.js): `price` is the offer price and
+        // `priceBefore` what the line would have cost. `fundedBy` 'platform' means settlement pays the seller the difference.
+        specialOffer: {
+            type: new mongoose.Schema({
+                offerId: { type: String, trim: true, default: '' },
+                fundedBy: { type: String, enum: ['platform', 'restaurant'], default: 'platform' },
+                label: { type: String, trim: true, default: '' },
+                priceBefore: { type: Number, min: 0, default: 0 },
+            }, { _id: false }),
+            default: undefined,
+        },
         comboComponents: {
             type: [new mongoose.Schema(
                 {
@@ -149,6 +160,10 @@ const pricingSchema = new mongoose.Schema(
         discountFundedByPlatform: { type: Boolean },
         // What the buy-one-get-one units were worth. Recorded, not deducted.
         bogoSavings: { type: Number, default: 0, min: 0 },
+        // Day offers on this order: what the customer saved ({ title, savings, platformFunded, restaurantFunded, lines }), and the part
+        // the PLATFORM funds, which settlement adds to the seller's share. No default: an older order has none.
+        dayOffer: { type: Mixed, default: null },
+        platformItemSubsidy: { type: Number, min: 0 },
         // The customer's bill, line by line, exactly as shown. Stored because every input can
         // move later (GST rate, platform fee), and a bill re-derived months on is not the bill
         // anyone agreed to.

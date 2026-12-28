@@ -1,3 +1,4 @@
+import { resolveJoinInviter } from '../../../../core/referrals/joinReferral.js';
 import mongoose from 'mongoose';
 import { ApiError } from '../../../../platform/errors/ApiError.js';
 import { otp as defaultOtp, phoneProofs as defaultProofs } from '../../../../core/otp/otp.js';
@@ -108,11 +109,13 @@ export const createPartnerAccount = ({
         }
         try {
             // A referral code that does not exist is refused (it would be a typo, and the friend would miss their reward); a code is never refused for being the owner's own phone: that just pays nothing.
-            let referredBy;
+            // Anyone can bring a partner: a partner of this module, or a customer, a rider or a partner of another module.
+            let brought = {};
             if (f.referralCode) {
                 const ref = await findReferrer(f.referralCode);
-                if (!ref) throw ApiError.badRequest('That referral code is not valid. Check it, or leave it empty.', { code: 'INVALID_REFERRAL' });
-                referredBy = ref._id;
+                const other = ref ? null : await resolveJoinInviter(f.referralCode, { phone });
+                if (!ref && !other) throw ApiError.badRequest('That referral code is not valid. Check it, or leave it empty.', { code: 'INVALID_REFERRAL' });
+                brought = { referredBy: ref?._id, invitedBy: other?.invitedBy };
             }
             const hasPin = f.latitude !== undefined && f.longitude !== undefined;
             const zoneId = f.zoneId || hasPin ? await pickZone(f.zoneId, f.latitude, f.longitude) : undefined;
@@ -147,7 +150,7 @@ export const createPartnerAccount = ({
                 fssaiNumber: f.fssaiNumber, fssaiExpiry: f.fssaiExpiry ? new Date(f.fssaiExpiry) : undefined, fssaiImage: fssaiImage || undefined, extraDocuments,
                 bankName: f.bankName, accountNumber: f.accountNumber, ifscCode: f.ifscCode, accountHolderName: f.accountHolderName || f.ownerName, accountType: f.accountType, upiId: f.upiId || undefined,
                 profileImage: profileImage || undefined, menuImages, bankUpdatedAt: now(),
-                status: 'pending', rejectionReason: '', rejectedAt: undefined, isAcceptingOrders: true, ...(referredBy ? { referredBy } : {}),
+                status: 'pending', rejectionReason: '', rejectedAt: undefined, isAcceptingOrders: true, ...brought,
             };
 
             let existing = await Restaurant.findOne({

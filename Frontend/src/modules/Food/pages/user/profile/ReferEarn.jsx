@@ -41,6 +41,7 @@ export default function ReferEarn() {
     rejectedCount: 0,
   });
   const [invitedFriends, setInvitedFriends] = useState([]);
+  const [joins, setJoins] = useState({ offers: [], people: [] });
 
   useEffect(() => {
     let cancelled = false;
@@ -61,6 +62,8 @@ export default function ReferEarn() {
             rejectedCount: Number(nextStats.rejectedCount) || 0,
           });
           setInvitedFriends(Array.isArray(nextInvited) ? nextInvited : []);
+          const j = res?.data?.data?.joins || {};
+          setJoins({ offers: j.offers || [], people: j.people || [] });
         }
       } catch (error) {
         if (!cancelled) {
@@ -187,6 +190,27 @@ export default function ReferEarn() {
             </CardContent>
           </Card>
         </div>
+
+        {joins.offers.length > 0 && (
+          <Card className="bg-white dark:bg-[#1a1a1a] rounded-2xl border-0 dark:border-gray-800 shadow-sm mb-3">
+            <CardContent className="p-4">
+              <h2 className="text-sm font-semibold text-gray-900 dark:text-white">Bring a restaurant, store or rider</h2>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 mb-2">They enter your code {refId ? <strong>{refId}</strong> : null} when they register as a partner. You are paid after their first orders.</p>
+              {joins.offers.map((o) => (
+                <div key={`${o.role}:${o.vertical}`} className="flex justify-between gap-3 py-1.5 text-sm text-gray-700 dark:text-gray-300">
+                  <span>{o.role === "DELIVERY_PARTNER" ? `${o.label} (${o.vertical === "food" ? "Food" : "Quick"})` : o.label}</span>
+                  <span className="font-semibold">{o.reward > 0 ? `\u20B9${o.reward}` : "Not switched on"}</span>
+                </div>
+              ))}
+              {joins.people.map((p) => (
+                <div key={p.id} className="flex justify-between gap-3 py-1.5 text-xs text-gray-500 dark:text-gray-400 border-t border-gray-100 dark:border-gray-800">
+                  <span className="truncate">{p.name} · {p.label}</span>
+                  <span className="shrink-0">{p.status === "credited" ? `Earned \u20B9${p.earnedAmount}` : p.status === "rejected" ? "Not rewarded" : p.status === "pending" ? "Waiting for first order" : "Waiting for approval"}</span>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        )}
 
         <Card className="bg-white dark:bg-[#1a1a1a] rounded-2xl border-0 dark:border-gray-800 shadow-sm">
           <CardContent className="p-4">

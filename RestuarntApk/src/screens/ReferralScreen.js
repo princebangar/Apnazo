@@ -8,6 +8,8 @@ import { radius, useTheme } from '../theme';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fetchReferral } from '../api/restaurant';
 import { Skeleton, SkeletonScreen } from '../components/Skeleton';
+import CustomerInvitesPanel from './CustomerInvitesPanel';
+import OtherInvitesPanel from './OtherInvitesPanel';
 
 const REASONS = {
   reward_disabled: 'Rewards were off',
@@ -22,7 +24,8 @@ const day = d => {
   return t && !isNaN(t) ? t.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
 };
 
-export default function ReferralScreen() {
+/** Partners inviting partners: another restaurant / store owner signs up with this code and this partner is paid after its first orders. */
+function PartnerInvites() {
   const { colors } = useTheme();
   const { isQc, Outlet } = useVocab();
   const insets = useSafeAreaInsets();
@@ -67,7 +70,7 @@ export default function ReferralScreen() {
     if (r.status === 'rejected') return { text: 'Not approved', bg: colors.warningLight, fg: colors.warning };
     if (r.rewardStatus === 'credited') return { text: `Reward credited ${money(r.reward)}`, bg: colors.successLight, fg: colors.success };
     if (r.rewardStatus === 'rejected') return { text: 'Not rewarded', bg: colors.warningLight, fg: colors.warning };
-    if (r.rewardStatus === 'pending') return { text: 'Reward pending', bg: colors.surface, fg: colors.textSecondary };
+    if (r.rewardStatus === 'pending') return { text: 'Waiting for first order', bg: colors.surface, fg: colors.textSecondary };
     return { text: 'Waiting for approval', bg: colors.surface, fg: colors.textSecondary };
   };
 
@@ -112,7 +115,7 @@ export default function ReferralScreen() {
         <AppText style={styles.code} selectable accessibilityLabel={`Your referral code is ${data?.code || ''}`}>{data?.code || '-'}</AppText>
         <AppText style={styles.heroNote}>
           {reward > 0
-            ? `You earn ${money(reward)} when a friend you refer is approved${limit > 0 ? `, up to ${limit} friends` : ''}.`
+            ? `You earn ${money(reward)} after your friend's first ${data?.ordersRequired > 1 ? `${data.ordersRequired} orders` : 'order'}${limit > 0 ? `, up to ${limit} friends` : ''}.`
             : 'Rewards are not switched on right now.'}
         </AppText>
         <TouchableOpacity style={styles.btn} onPress={share} accessibilityRole="button" accessibilityLabel="Share your referral code">
@@ -181,4 +184,38 @@ const createStyles = colors => StyleSheet.create({
   empty: { alignItems: 'center', padding: 24 },
   stateTitle: { color: colors.text, fontSize: fs.section, fontWeight: fw.semibold, marginTop: 10 },
   stateText: { color: colors.textSecondary, fontSize: fs.body, textAlign: 'center', marginTop: 4, marginBottom: 8 },
+});
+
+/**
+ * Refer & Earn: every kind of invite, one screen, one code. Customers (the app-wide program: paid on the customer's first delivered order) and
+ * partners (another restaurant / store owner: paid after their first orders), and
+ * everyone else (delivery partners, and the other business's restaurants / stores).
+ */
+export default function ReferralScreen() {
+  const { colors } = useTheme();
+  const { isQc } = useVocab();
+  const styles = useMemo(() => createTabStyles(colors), [colors]);
+  const [tab, setTab] = useState('customers');
+  const tabs = [['customers', 'Customers'], ['partners', isQc ? 'Stores' : 'Restaurants'], ['others', 'Others']];
+  return (
+    <View style={{ flex: 1 }}>
+      <View style={styles.tabs} accessibilityRole="tablist">
+        {tabs.map(([k, label]) => {
+          const on = tab === k;
+          return (
+            <TouchableOpacity key={k} onPress={() => setTab(k)} style={[styles.tab, on && { backgroundColor: colors.primary }]} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={`Invite ${label.toLowerCase()}`}>
+              <AppText style={[styles.tabText, { color: on ? colors.white : colors.textSecondary }]}>{label}</AppText>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+      {tab === 'customers' ? <CustomerInvitesPanel /> : tab === 'partners' ? <PartnerInvites /> : <OtherInvitesPanel />}
+    </View>
+  );
+}
+
+const createTabStyles = colors => StyleSheet.create({
+  tabs: { flexDirection: 'row', margin: 16, marginBottom: 0, padding: 4, borderRadius: radius.md, backgroundColor: colors.cardBg, borderColor: colors.cardBorder, borderWidth: 1 },
+  tab: { flex: 1, minHeight: 44, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
+  tabText: { fontSize: fs.secondary, fontWeight: fw.semibold },
 });

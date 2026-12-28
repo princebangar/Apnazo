@@ -21,6 +21,7 @@ import {
   CheckCircle2,
   ChevronRight,
   Gift,
+  Armchair,
   Power,
   Plus,
   ShoppingBag,
@@ -606,6 +607,7 @@ export function ProfileScreen() {
               <SettingsRow tint={colors.green} Icon={WalletIcon} label="Wallet" hint={walletLoaded ? `Balance ₹${formatMoney(walletBalance)}` : 'Your balance and payments'} actionLabel="Add money" onAction={() => nav.navigate('AddMoney')} onPress={() => nav.navigate('Wallet')} />
             ) : null}
             <SettingsRow tint={colors.purple} Icon={Bell} label="Notifications" hint="Order and offer updates" onPress={() => nav.navigate('Notifications')} />
+            <SettingsRow tint={colors.primary} Icon={Armchair} label="Table bookings" hint="Your dine-in reservations" onPress={() => nav.navigate('TableBookings')} />
           </Section>
         </Reveal>
 

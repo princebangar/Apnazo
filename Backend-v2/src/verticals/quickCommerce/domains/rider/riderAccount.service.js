@@ -1,3 +1,4 @@
+import { resolveJoinInviter } from '../../../../core/referrals/joinReferral.js';
 import mongoose from 'mongoose';
 import { z } from 'zod';
 import { ApiError } from '../../../../platform/errors/ApiError.js';
@@ -124,11 +125,17 @@ export const createRiderAccount = ({
             if (!profilePhoto) throw ApiError.badRequest('A profile photo is required');
             if (!aadharPhoto || !drivingLicensePhoto || !rcPhoto || !vehicleFrontPhoto || !vehicleBackPhoto) throw ApiError.badRequest('Photos of your Aadhaar, driving licence, vehicle RC and the front and back of your vehicle are required');
 
-            let referredBy = null;
+            let referredBy = null; let invitedBy; // invitedBy: a customer, a restaurant / store, or a rider of another module
             if (f.ref) {
                 const refId = mongoose.Types.ObjectId.isValid(f.ref) && f.ref.length === 24 ? oid(f.ref) : null;
                 const referrer = await Partner.findOne({ status: 'approved', deletedAt: null, ...(refId ? { $or: [{ _id: refId }, { referralCode: String(f.ref).toUpperCase() }] } : { referralCode: String(f.ref).toUpperCase() }) }).select('_id').lean();
                 referredBy = referrer?._id ?? null;
+                if (!referredBy && !refId) {
+                    const other = await resolveJoinInviter(f.ref, { phone: f.phone });
+                    // a typo would cost the friend their reward, so it is said here, not dropped
+                    if (!other) throw ApiError.badRequest('That referral code is not valid. Check it, or leave it empty.', { code: 'INVALID_REFERRAL' });
+                    invitedBy = other.invitedBy;
+                }
             }
             const fields = {
                 name: f.name, phone: f.phone, countryCode: f.countryCode || '+91', email: f.email || '', address: f.address, city: f.city, state: f.state || '',
@@ -143,11 +150,11 @@ export const createRiderAccount = ({
             let saved;
             if (existing) {
                 if (existing.status !== 'rejected') throw ApiError.conflict(existing.status === 'pending' ? 'Your application is already under review.' : 'This number is already registered. Please sign in.', { code: 'ALREADY_REGISTERED' });
-                existing.set({ ...fields, ...(existing.referredBy ? {} : { referredBy }) });
+                existing.set({ ...fields, ...(existing.referredBy || existing.invitedBy?.id ? {} : { referredBy, invitedBy }) });
                 saved = await existing.save();
             } else {
                 for (let attempt = 0; ; attempt += 1) {
-                    try { saved = await Partner.create({ ...fields, referredBy, referralCode: referralCode() }); break; } catch (err) {
+                    try { saved = await Partner.create({ ...fields, referredBy, invitedBy, referralCode: referralCode() }); break; } catch (err) {
                         if (err?.code === 11000 && err.keyPattern?.referralCode && attempt < 3) continue;
                         throw err;
                     }

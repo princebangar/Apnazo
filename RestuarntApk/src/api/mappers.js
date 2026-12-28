@@ -105,6 +105,9 @@ export const mapOrder = (o, commissionRate = 0) => {
       image: i.image || '',
       // a unit given for nothing: 'bogo' (buy one get one) or 'gift' (the free item above an order amount); it is still cooked and packed
       free: i.isBogoFree ? 'bogo' : i.isFreebie ? 'gift' : '',
+      // sold at the admin's day-offer price ("Sunday Special" / "Sunday Bazaar"): its name, the price before it, and whether the platform
+      // makes the difference up (then the store is paid the price before)
+      offer: i.specialOffer ? { label: i.specialOffer.label || 'Special offer', priceBefore: num(i.specialOffer.priceBefore), platformPays: i.specialOffer.fundedBy === 'platform' } : null,
     })),
     customerNote: o.note || '',
     // Set only for a bulk order: how the approval stands and by when the store must answer (the server enforces it).

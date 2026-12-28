@@ -6,9 +6,10 @@ import { startPartnerApp, multipart, PNG, JPG } from './helpers/qcPartnerHarness
 import { makeRestaurant } from './helpers/qcFactories.js';
 import { signAccessToken } from '../src/core/auth/token.js';
 import { config } from '../src/platform/config/env.js';
+import { Customer } from '../src/core/customers/customer.model.js';
 import { QCSeller } from '../src/verticals/quickCommerce/domains/restaurants/restaurant.model.js';
 import { QCReferralLog, QCReferralSettings, readQCReferralSettings } from '../src/verticals/quickCommerce/domains/customer/referral.js';
-import { rewardRestaurantReferral, createPartnerReferral, ensureReferralCode } from '../src/verticals/quickCommerce/domains/partner/restaurantReferral.js';
+import { rewardRestaurantReferral as rewardIt, createPartnerReferral, ensureReferralCode } from '../src/verticals/quickCommerce/domains/partner/restaurantReferral.js';
 import { createPartnerAccount } from '../src/verticals/quickCommerce/domains/partner/partnerAccount.service.js';
 import { createPartnerOnboarding } from '../src/verticals/quickCommerce/domains/partner/onboarding.service.js';
 import { OtpChallenge, PhoneProof } from '../src/core/otp/otp.js';
@@ -26,6 +27,9 @@ const form = (phone, over = {}) => ({
 });
 
 const setReward = (reward, limit) => QCReferralSettings.create({ referralRewardRestaurant: reward, referralLimitRestaurant: limit, isActive: true });
+
+const delivered = (n) => ({ countDocuments: async () => n });
+const rewardRestaurantReferral = (id, n = 1) => rewardIt(id, { Order: delivered(n) }); // the friend has n delivered orders
 
 describe('QC store referral: service level (code, sign-up in both paths, reward on approval)', () => {
     const t = {};
@@ -57,7 +61,7 @@ describe('QC store referral: service level (code, sign-up in both paths, reward 
     });
 
     test('settings carry the store keys (default 0) and survive a write', async () => {
-        assert.deepEqual(await readQCReferralSettings(), { referralRewardUser: 0, referralRewardDelivery: 0, referralLimitUser: 0, referralLimitDelivery: 0, referralRewardRestaurant: 0, referralLimitRestaurant: 0, referralDeliveryRewardOn: 'approval', referralDeliveriesRequired: 1 });
+        assert.deepEqual(await readQCReferralSettings(), { referralRewardUser: 0, referralRewardDelivery: 0, referralLimitUser: 0, referralLimitDelivery: 0, referralRewardRestaurant: 0, referralLimitRestaurant: 0, referralDeliveryRewardOn: 'delivery', referralDeliveriesRequired: 1, referralRestaurantOrdersRequired: 1 });
     });
 
     test('/register: a friend signs up with the code (any case); a wrong code is refused with INVALID_REFERRAL and nothing is created', async () => {
@@ -84,13 +88,25 @@ describe('QC store referral: service level (code, sign-up in both paths, reward 
         assert.equal((await QCSeller.findOne({ ownerPhoneLast10: '9855555555' }).lean()).referredBy, undefined);
     });
 
+    test('/qc/partner/application: a customer\'s code works too, at the first send and once at a later one', async () => {
+        const asha = await Customer.create({ phone: '9300000001', name: 'Asha', referralCode: 'A5AA1234' });
+        const body = (phone, over = {}) => ({ termsAccepted: true, restaurantName: `Corner Store ${phone}`, ownerName: 'Ravi', ownerEmail: 'ravi@example.com', ...over });
+        await onboarding.submitApplication(tokenFor('9844444444'), body('9844444444', { referralCode: 'a5aa1234' }));
+        const first = await QCSeller.findOne({ ownerPhoneLast10: '9844444444' }).lean();
+        assert.deepEqual([first.invitedBy.kind, String(first.invitedBy.id), first.referredBy], ['customer', String(asha._id), undefined]);
+        await onboarding.submitApplication(tokenFor('9855555555'), body('9855555555'));
+        await onboarding.submitApplication(tokenFor('9855555555'), body('9855555555', { referralCode: 'A5AA1234' }));
+        assert.equal(String((await QCSeller.findOne({ ownerPhoneLast10: '9855555555' }).lean()).invitedBy.id), String(asha._id));
+    });
+
     test('credited once into the referrer wallet with a balanced ledger posting, and shown in the owner\'s referral list', async () => {
         await setReward(100, 5);
         const f = await friend();
+        assert.deepEqual(await rewardRestaurantReferral(f._id, 0), { status: 'pending', ordersDone: 0, ordersRequired: 1 }, 'approved, no order yet: nothing is paid');
         const r = await rewardRestaurantReferral(f._id);
         assert.deepEqual([r.status, r.amount], ['credited', 100]);
         assert.equal(await balance(), 10000);
-        assert.equal((await rewardRestaurantReferral(f._id)).status, 'duplicate', 'a second approval pays nothing');
+        assert.equal((await rewardRestaurantReferral(f._id)).status, 'duplicate', 'a second order pays nothing');
         assert.equal(await balance(), 10000);
         const legs = await LedgerEntry.find({ postingKey: `referral:RESTAURANT:${f._id}` }).lean();
         assert.equal(legs.reduce((n, l) => n + (l.direction === 'debit' ? l.amountPaise : -l.amountPaise), 0), 0);

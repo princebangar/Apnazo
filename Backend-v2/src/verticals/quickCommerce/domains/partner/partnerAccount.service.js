@@ -1,3 +1,4 @@
+import { resolveJoinInviter } from '../../../../core/referrals/joinReferral.js';
 import mongoose from 'mongoose';
 import { ApiError } from '../../../../platform/errors/ApiError.js';
 import { otp as defaultOtp, phoneProofs as defaultProofs } from '../../../../core/otp/otp.js';
@@ -104,11 +105,13 @@ export const createPartnerAccount = ({
         }
         try {
             // A referral code that does not exist is refused (a typo would cost the friend their reward); the owner's own phone is not refused: that just pays nothing.
-            let referredBy;
+            // Anyone can bring a partner: a partner of this module, or a customer, a rider or a partner of another module.
+            let brought = {};
             if (f.referralCode) {
                 const ref = await findReferrer(f.referralCode, { Restaurant });
-                if (!ref) throw ApiError.badRequest('That referral code is not valid. Check it, or leave it empty.', { code: 'INVALID_REFERRAL' });
-                referredBy = ref._id;
+                const other = ref ? null : await resolveJoinInviter(f.referralCode, { phone });
+                if (!ref && !other) throw ApiError.badRequest('That referral code is not valid. Check it, or leave it empty.', { code: 'INVALID_REFERRAL' });
+                brought = { referredBy: ref?._id, invitedBy: other?.invitedBy };
             }
             const zoneId = await pickZone(f.zoneId, f.latitude, f.longitude);
             const [panImage, gstImage, fssaiImage] = await Promise.all(['panImage', 'gstImage', 'fssaiImage'].map((field) =>
@@ -135,7 +138,7 @@ export const createPartnerAccount = ({
                 fssaiNumber: f.fssaiNumber, fssaiExpiry: new Date(f.fssaiExpiry), fssaiImage,
                 accountNumber: f.accountNumber, ifscCode: f.ifscCode, accountHolderName: f.accountHolderName, accountType: f.accountType,
                 profileImage: profileImage || undefined, menuImages, bankUpdatedAt: now(),
-                status: 'pending', rejectionReason: '', rejectedAt: undefined, isAcceptingOrders: true, ...(referredBy ? { referredBy } : {}),
+                status: 'pending', rejectionReason: '', rejectedAt: undefined, isAcceptingOrders: true, ...brought,
             };
 
             // One seller, one store: the number's single store (whatever its name) is the one that is reopened if it was turned down.

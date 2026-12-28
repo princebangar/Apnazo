@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { Crown, Star, Clock, Store, UtensilsCrossed, Search, X, MapPin, ArrowLeft, Share2, ChevronUp, ChevronDown, LayoutGrid, Bike, Leaf, BadgePercent } from 'lucide-react-native';
+import { Crown, Star, Clock, Store, UtensilsCrossed, Search, X, MapPin, ArrowLeft, Share2, ChevronUp, ChevronDown, ChevronRight, LayoutGrid, Bike, Leaf, BadgePercent, Armchair } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme, useThemedStyles, radius, shadow } from '../theme';
 import { useBottomSpace } from '../utils/safeArea';
@@ -777,6 +777,17 @@ export function RestaurantScreen() {
                   <Text style={s.offerLine} numberOfLines={2}>{r.offer}</Text>
                 </View>
               ) : null}
+              {/* dine-in: the restaurant takes table bookings (free; the bill is paid there) */}
+              {r.tableBooking ? (
+                <Press onPress={() => nav.navigate('TableBooking', { storeId: r.id })} accessibilityRole="button" accessibilityLabel="Book a table" style={s.bookRow}>
+                  <Armchair size={18} color={colors.primary} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={s.bookTitle}>Book a table</Text>
+                    <Text style={s.bookSub}>Free · pick your table, pay at the restaurant</Text>
+                  </View>
+                  <ChevronRight size={18} color={colors.textSecondary} />
+                </Press>
+              ) : null}
               {closed ? (
                 <Text style={s.closedNote}>
                   Closed now. This restaurant is not taking orders right now, but you can still
@@ -976,6 +987,9 @@ const makeStyles = colors => StyleSheet.create({
   infoChip: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 30, paddingHorizontal: 10, borderRadius: radius.pill, backgroundColor: colors.chipBg },
   infoChipText: { fontSize: 12, fontWeight: '500', color: colors.textSecondary },
   offerLine: { flex: 1, fontSize: 13, fontWeight: '700', color: colors.verticals.food.ink },
+  bookRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, marginTop: 10, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+  bookTitle: { fontSize: 14, fontWeight: '700', color: colors.text },
+  bookSub: { fontSize: 12, color: colors.textSecondary, marginTop: 1 },
   topBar: { position: 'absolute', top: 0, left: 0, right: 0, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, backgroundColor: colors.bg, borderBottomWidth: 1, borderBottomColor: colors.borderLight, zIndex: 10 },
   barBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   barTitle: { flex: 1, fontSize: 15, fontWeight: '700', color: colors.text, textAlign: 'center' },

@@ -103,3 +103,41 @@ export const QCOffer = mongoose.models.QCOffer || mongoose.model('QCOffer', offe
 export const QCOfferUsage = mongoose.models.QCOfferUsage || mongoose.model('QCOfferUsage', offerUsageSchema);
 export const QCBogoOffer = mongoose.models.QCBogoOffer || mongoose.model('QCBogoOffer', bogoOfferSchema);
 export const QCFreebieOffer = mongoose.models.QCFreebieOffer || mongoose.model('QCFreebieOffer', freebieOfferSchema);
+
+/**
+ * Day offers ("Sunday Bazaar"): the admin's section of products at a special price on chosen days (rules in
+ * core/promotions/dayOffers.js). One row per product (unique), plus one settings document for the section itself.
+ * Admin-only: who pays is chosen per row (fundedBy).
+ */
+const dayOfferSchema = new mongoose.Schema(
+    {
+        itemId: { type: ObjectId, ref: 'QCItem', required: true, unique: true },
+        restaurantId: { type: ObjectId, ref: 'QCSeller', required: true, index: true }, // copied from the item, for listing and cleanup
+        discountType: { type: String, enum: ['percentage', 'flat'], default: 'percentage' },
+        discountValue: { type: Number, required: true, min: 0 },
+        maxDiscount: { type: Number, default: null, min: 0 }, // percentage only; null = no cap
+        // 'platform': the customer pays less and the platform makes the difference up to the seller; 'restaurant': the seller sells for less.
+        fundedBy: { type: String, enum: ['platform', 'restaurant'], default: 'platform' },
+        maxQtyPerOrder: { type: Number, default: null, min: 1, max: 99 }, // units per order at the offer price; null = no cap
+        startDate: { type: Date, default: null },
+        endDate: { type: Date, default: null }, // exclusive
+        isActive: { type: Boolean, default: true, index: true },
+        sortOrder: { type: Number, default: 0 },
+    },
+    { collection: 'qc_day_offers', timestamps: true },
+);
+dayOfferSchema.index({ isActive: 1, sortOrder: 1, createdAt: -1 });
+
+const dayOfferSectionSchema = new mongoose.Schema(
+    {
+        key: { type: String, default: 'default', unique: true },
+        title: { type: String, trim: true, default: 'Sunday Bazaar' },
+        description: { type: String, trim: true, default: '' },
+        days: { type: [Number], default: [0] }, // 0 = Sunday ... 6 = Saturday, India time
+        isActive: { type: Boolean, default: true },
+    },
+    { collection: 'qc_day_offer_section', timestamps: true },
+);
+
+export const QCDayOffer = mongoose.models.QCDayOffer || mongoose.model('QCDayOffer', dayOfferSchema);
+export const QCDayOfferSection = mongoose.models.QCDayOfferSection || mongoose.model('QCDayOfferSection', dayOfferSectionSchema);

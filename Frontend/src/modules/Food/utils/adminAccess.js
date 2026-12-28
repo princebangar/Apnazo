@@ -198,6 +198,7 @@ const PAGE_RULES = [
   ["/order-detect-delivery", "orders"],
   ["/order-refunds", "orders"],
   ["/coupons", "promotions"],
+  ["/sunday-special", "promotions"],
   ["/99-store", "promotions"],
   ["/cashback", "promotions"],
   ["/referral-settings", "referrals"],

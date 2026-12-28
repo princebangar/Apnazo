@@ -40,6 +40,7 @@ import StorefrontScreen from '../screens/StorefrontScreen';
 import OutletSetupScreen from '../screens/OutletSetupScreen';
 import OutletsScreen from '../screens/OutletsScreen';
 import ReferralScreen from '../screens/ReferralScreen';
+import DiningScreen from '../screens/DiningScreen';
 import RulesScreen from '../screens/RulesScreen';
 import { useVocab } from '../utils/vertical';
 import CombosScreen from '../screens/CombosScreen';
@@ -73,6 +74,8 @@ export default function AppNavigator() {
   }, [show]);
   // A tapped order notification ("Order cancelled", "New order" ...) opens that order in the Orders tab.
   useEffect(() => onPushOpened(d => {
+    // a table booking (new, cancelled by the guest) opens the day's bookings
+    if (d?.type === 'table_booking') { navigate('dining'); return; }
     if (!d?.orderMongoId || (d.type !== 'order_status' && d.type !== 'new_order')) return;
     navigate('orders', `order:${d.orderMongoId}:${d.orderId || ''}:${Date.now()}`); // the time makes a second tap on the same order open it again
   }), [navigate]);
@@ -119,6 +122,7 @@ export default function AppNavigator() {
       case 'outlet': return `${vocab.Outlet} Details`;
       case 'outlets': return vocab.isQc ? 'My Store' : 'My Outlets';
       case 'referral': return 'Refer & Earn';
+      case 'dining': return 'Table Bookings';
       case 'rules': return 'Commission & Payouts';
       case 'combos': return 'Combos';
       case 'outletEdit': return `Edit ${vocab.Outlet}`;
@@ -160,6 +164,7 @@ export default function AppNavigator() {
       case 'earnings': return <EarningsWalletScreen />;
       case 'outlets': return <OutletsScreen onNavigate={navigate} />;
       case 'referral': return <ReferralScreen />;
+      case 'dining': return <DiningScreen />;
       case 'rules': return <RulesScreen />;
       case 'combos': return <CombosScreen />;
       case 'outletEdit': return <OutletSetupScreen key={screenArg} outletId={screenArg} onNavigate={navigate} />;

@@ -228,6 +228,8 @@ export async function quote(vertical, args) {
     offer: bogoSummary(d?.items, p.bogo),
     // free item above an order amount: what this cart unlocked (and whether it was taken) or how far the next one is
     freebie: freebieSummary(p.freebie, d?.items),
+    // the admin's day offer ("Sunday Special" / "Sunday Bazaar"): like the free units, already out of `subtotal`; named on the bill
+    dayOffer: Number(p.dayOffer?.savings) > 0 ? { title: p.dayOffer.title || 'Sunday Special', savings: Number(p.dayOffer.savings) } : null,
     tip: Number(p.tip) || 0,
     total: Number(p.total) || 0,
     // The server echoes the code even when it refuses it: only a coupon it applied (or one that took money off) counts.
@@ -429,6 +431,12 @@ export async function getReferralDetails() {
     earned: Number(st.totalReferralEarnings) || 0,
     reward: Number(st.rewardAmount) || 0, // what the inviter earns
     friendReward: Number(st.friendRewardAmount) || 0, // what the invited friend gets
+    // when the inviter is paid: 'signup' or 'first_order' (the friend's first delivered order); one program for every module
+    rewardOn: st.rewardOn === 'first_order' ? 'first_order' : 'signup',
+    link: st.inviteLink || '',
+    // the same code brings new restaurants, stores and delivery partners: what each pays, and who joined
+    joinOffers: d?.joins?.offers || [],
+    joinPeople: d?.joins?.people || [],
     friends: (d?.invitedFriends || []).map(f => ({
       id: String(f.id),
       name: f.name || 'Friend',
@@ -497,6 +505,86 @@ export async function get99Store(limit = 60, { point } = {}) {
     })),
   };
 }
+
+/**
+ * The admin's day-offer section: "Sunday Special" in Food, "Sunday Bazaar" in Dailyneeds. Lists dishes / products only while it is live
+ * today (India time), from the stores that serve the point. `endsAt` / `startsAt` say when this run ends or the next one starts.
+ */
+export async function getDayDeals(vertical = 'food', { point, limit = 60 } = {}) {
+  const d = await publicApi(`${base(vertical)}/restaurant/public/foods${qs({ promo: 'day-deals', limit, ...pointParams(point) })}`);
+  const sec = d?.section || {};
+  const live = sec.live === true && sec.active !== false;
+  return {
+    live,
+    title: sec.title || (vertical === 'qc' ? 'Sunday Bazaar' : 'Sunday Special'),
+    description: sec.description || '',
+    daysLabel: sec.daysLabel || '',
+    endsAt: sec.endsAt ? new Date(sec.endsAt).getTime() : null,
+    startsAt: sec.startsAt ? new Date(sec.startsAt).getTime() : null,
+    dishes: live
+      ? (d?.foods || []).map(f => ({
+          ...mapDish(f, f.restaurantName),
+          storeId: String(f.restaurantId),
+          storeName: f.restaurantName,
+          storeOpen: f.restaurantIsOpen !== false,
+        }))
+      : [],
+  };
+}
+
+// ---- table booking (dine-in) --------------------------------------------------------------------------------------------
+// Free to book; the bill is paid at the restaurant. The server checks every rule again and refuses a table someone else took.
+const mapBooking = b => ({
+  id: String(b.id),
+  code: b.bookingId,
+  storeId: b.restaurantId,
+  storeName: b.restaurantName || 'Restaurant',
+  storeImage: assetUrl(b.restaurantImage),
+  address: b.restaurantAddress || '',
+  date: b.date,
+  slot: b.slot,
+  startAt: b.startAt ? new Date(b.startAt).getTime() : 0,
+  endAt: b.endAt ? new Date(b.endAt).getTime() : 0,
+  guests: Number(b.guests) || 1,
+  tables: b.tables || [],
+  status: b.status,
+  note: b.specialRequest || '',
+  cancelledBy: b.cancelledBy || '',
+  reason: b.reason || '',
+});
+export async function getTableBookingInfo(storeId) {
+  const d = await publicApi(`/food/dining/restaurants/${storeId}/booking-info`);
+  return {
+    enabled: d?.enabled === true,
+    store: { id: String(d?.restaurant?.id || storeId), name: d?.restaurant?.name || 'Restaurant', image: assetUrl(d?.restaurant?.image), address: d?.restaurant?.address || '' },
+    maxGuests: Number(d?.maxGuests) || 6,
+    durationMinutes: Number(d?.durationMinutes) || 90,
+    autoConfirm: d?.autoConfirm !== false,
+    dates: (d?.dates || []).map(x => ({ date: x.date, label: x.label, open: x.open === true })),
+  };
+}
+export async function getTableSlots(storeId, date, guests) {
+  const d = await publicApi(`/food/dining/restaurants/${storeId}/slots${qs({ date, guests })}`);
+  return (d?.slots || []).map(x => ({ time: x.time, available: x.available === true, freeTables: Number(x.freeTables) || 0 }));
+}
+export async function getTableFloor(storeId, date, slot, guests) {
+  const d = await publicApi(`/food/dining/restaurants/${storeId}/floor${qs({ date, slot, guests })}`);
+  return {
+    cols: Number(d?.cols) || 12,
+    rows: Number(d?.rows) || 16,
+    tables: (d?.tables || []).map(t => ({ id: String(t.id), label: t.label, seats: Number(t.seats) || 1, area: t.area || '', shape: t.shape || 'square', x: Number(t.x) || 0, y: Number(t.y) || 0, status: t.status, fits: t.fits === true })),
+  };
+}
+export async function bookTable({ storeId, date, slot, guests, tableIds, note }) {
+  const d = await api('/food/dining/bookings', { method: 'POST', body: { restaurantId: storeId, date, slot, guests, tableIds, specialRequest: note || undefined } });
+  return mapBooking(d.booking);
+}
+export async function listTableBookings() {
+  const d = await api('/food/dining/bookings');
+  return { upcoming: (d?.upcoming || []).map(mapBooking), past: (d?.past || []).map(mapBooking) };
+}
+export const getTableBooking = async id => mapBooking((await api(`/food/dining/bookings/${id}`)).booking);
+export const cancelTableBooking = async (id, reason) => mapBooking((await api(`/food/dining/bookings/${id}/cancel`, { method: 'PATCH', body: { reason: reason || undefined } })).booking);
 
 /** The finger is on a restaurant card: ask for its details and menu now, so the screen opens with them already in. */
 export const prefetchRestaurant = id => {

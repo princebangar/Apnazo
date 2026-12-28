@@ -57,6 +57,8 @@ import {
 import WalletTxnScreen from '../screens/WalletTxnScreen';
 import WishlistScreen from '../screens/WishlistScreen';
 import { Store99Screen } from '../screens/Store99Screen';
+import { DayDealsScreen } from '../screens/DayDealsScreen';
+import { TableBookingScreen, TableBookingsScreen, TableBookingDetailScreen } from '../screens/TableBookingScreens';
 import { FoodDishListScreen } from '../screens/FoodDishListScreen';
 import { GrocerySellersScreen } from '../screens/GrocerySellersScreen';
 import {
@@ -401,6 +403,12 @@ function AppStack() {
       <Stack.Screen name="RideChat" component={RideChatScreen} />
       {/* the 99 Store is a section of the Food tab; "View All" there opens this */}
       <Stack.Screen name="Store99" component={Store99Screen} />
+      {/* Sunday Special (Food) / Sunday Bazaar (Dailyneeds): the admin's day offers; params { vertical } */}
+      <Stack.Screen name="DayDeals" component={DayDealsScreen} />
+      {/* dine-in table booking: a restaurant's "Book a table" opens TableBooking { storeId }; Profile > Table bookings the list */}
+      <Stack.Screen name="TableBooking" component={TableBookingScreen} />
+      <Stack.Screen name="TableBookings" component={TableBookingsScreen} />
+      <Stack.Screen name="TableBookingDetail" component={TableBookingDetailScreen} />
       <Stack.Screen name="FoodDishList" component={FoodDishListScreen} />
       <Stack.Screen name="GrocerySellers" component={GrocerySellersScreen} />
       <Stack.Screen name="Services" component={ServicesScreen} />

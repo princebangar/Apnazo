@@ -4,6 +4,7 @@ import { Alert } from '../components/AppAlert';
 import Switch from '../components/MaterialSwitch';
 import AppText, { AppTextInput } from '../components/AppText';
 import {
+  Armchair,
   FileSpreadsheet,
   Clock,
   MapPin,
@@ -300,6 +301,19 @@ export default function HubScreen({ onNavigate }) {
       {/* 4. CUSTOMER REVIEWS & CLAIMS */}
       <AppText style={[styles.groupHeading, { color: colors.textMuted }]}>Customer Experience</AppText>
       <View style={[styles.card, { backgroundColor: colors.cardBg, borderColor: colors.cardBorder }]}>
+        {/* dine-in: restaurants only (customers book tables in the Apnazo app) */}
+        {!qc && (
+          <>
+            <HubMenuItem
+              icon={Armchair}
+              title="Table Bookings"
+              sub="Today's dine-in bookings, requests and your floor"
+              onPress={() => onNavigate('dining')}
+              colors={colors}
+            />
+            <View style={[styles.divider, { backgroundColor: colors.border }]} />
+          </>
+        )}
         <HubMenuItem
           icon={Star}
           title="Ratings & Reviews"
@@ -352,7 +366,7 @@ export default function HubScreen({ onNavigate }) {
         <HubMenuItem
           icon={Gift}
           title="Refer & Earn"
-          sub={qc ? 'Invite another store and earn a reward' : 'Invite another restaurant and earn a reward'}
+          sub={qc ? 'Invite customers and other stores, earn rewards' : 'Invite customers and other restaurants, earn rewards'}
           onPress={() => onNavigate('referral')}
           colors={colors}
         />

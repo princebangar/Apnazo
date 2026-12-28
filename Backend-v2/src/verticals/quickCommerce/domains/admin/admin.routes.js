@@ -18,6 +18,7 @@ import { createDeliveryAdminRouter } from './delivery.admin.routes.js';
 import { createRiderOpsAdminRouter } from './riderOps.admin.routes.js';
 import { createCustomersAdminRouter } from './customers.admin.routes.js';
 import { createOffersAdminRouter } from './offers.admin.routes.js';
+import { createDayOffersAdminRouter } from './dayOffers.admin.routes.js';
 import { createMoneyToolsAdminRouter } from './moneyTools.admin.routes.js';
 import { createZonesAdminRouter } from './zones.admin.routes.js';
 import { createDashboardAdminRouter } from './dashboard.admin.routes.js';
@@ -66,6 +67,7 @@ export const buildAdminRouter = ({ lifecycle, dispatch, deps = {} }) => {
     admin.use(createDeliveryAdminRouter());
     admin.use(createCustomersAdminRouter());
     admin.use(createOffersAdminRouter());
+    admin.use(createDayOffersAdminRouter()); // Sunday Special / Sunday Bazaar (paths say day-deals)
     admin.use(createPricingAdminRouter());
     admin.use(createCancellationAdminRouter());
     admin.use(createBusinessAdminRouter(deps.business || {}));

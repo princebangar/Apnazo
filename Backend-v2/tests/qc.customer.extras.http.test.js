@@ -21,6 +21,7 @@ import { ShowcaseItem } from '../src/core/content/cms.models.js';
 import { settings as settingsResolver } from '../src/core/settings/resolver.js';
 import { mapSettings } from '../src/core/settings/mapSettings.js';
 import { QCReferralLog, QCReferralSettings, rewardCustomerReferral } from '../src/verticals/quickCommerce/domains/customer/referral.js';
+import { ReferralProgramLog, writeProgramSettings } from '../src/core/referrals/program.js';
 import { createCustomerAuth } from '../src/verticals/quickCommerce/domains/customer/customerAuth.service.js';
 import { QCCashbackSettings } from '../src/verticals/quickCommerce/domains/admin/adminPages.models.js';
 import { createOrderRoute, legOf } from '../src/verticals/quickCommerce/domains/orders/orderRoute.js';
@@ -167,7 +168,7 @@ describe('food customer extras over HTTP (zones, fees, referrals, safety, suppor
 
         test('public referral settings: Food values, Master values win when set', async () => {
             await QCReferralSettings.create({ referralRewardUser: 30, referralLimitUser: 5, referralRewardDelivery: 100, referralLimitDelivery: 2, isActive: true });
-            assert.deepEqual((await call('GET', '/qc/referral-settings', { auth: null })).body.data.referralSettings, { referralRewardUser: 30, referralLimitUser: 5, referralRewardDelivery: 100, referralLimitDelivery: 2, referralRewardRestaurant: 0, referralLimitRestaurant: 0, referralDeliveryRewardOn: 'approval', referralDeliveriesRequired: 1 });
+            assert.deepEqual((await call('GET', '/qc/referral-settings', { auth: null })).body.data.referralSettings, { referralRewardUser: 30, referralLimitUser: 5, referralRewardDelivery: 100, referralLimitDelivery: 2, referralRewardRestaurant: 0, referralLimitRestaurant: 0, referralDeliveryRewardOn: 'delivery', referralDeliveriesRequired: 1, referralRestaurantOrdersRequired: 1 });
             await settingsResolver.set('referral.customerReward', { level: 'global', value: 45, updatedBy: 'test', reason: 'test' });
             assert.equal((await call('GET', '/qc/referral-settings', { auth: null })).body.data.referralSettings.referralRewardUser, 45);
         });
@@ -184,17 +185,17 @@ describe('food customer extras over HTTP (zones, fees, referrals, safety, suppor
         const otp = { request: async () => ({}), verify: async (_p, phone) => ({ phone: String(phone) }) };
         const signUp = (phone, ref) => createCustomerAuth({ otp, sessions: { issue: async () => ({ accessToken: 'a', refreshToken: 'r' }) } }).verifyOtp(phone, '1234', { name: 'Friend', ref });
 
-        test('a sign-up with a code credits the inviter once, logs it, and shows in stats and details (phone masked)', async () => {
-            await QCReferralSettings.create({ referralRewardUser: 30, referralLimitUser: 2, isActive: true });
+        test('a sign-up with a code credits the inviter once (the app-wide program), and shows in stats and details (phone masked)', async () => {
+            await writeProgramSettings({ customer: { reward: 30, limit: 2 } });
             const r = await signUp('9311111111', 'asha1234');
             assert.equal(r.isNewUser, true);
             const w = await readWallet(uid);
             assert.equal(w.balance, 30);
             assert.equal(w.referralEarnings, 30);
-            assert.equal((await Customer.findById(uid).lean()).referralCount, 1);
             const stats = await call('GET', '/qc/user/referrals/stats');
             assert.equal(stats.status, 200);
-            assert.deepEqual({ ...stats.body.data.stats, referralCode: undefined }, { referralCode: undefined, referralCount: 1, totalReferralEarnings: 30, rewardAmount: 30 });
+            assert.deepEqual({ ...stats.body.data.stats, referralCode: undefined, inviteLink: undefined }, { referralCode: undefined, inviteLink: undefined, referralCount: 1, totalReferralEarnings: 30, rewardAmount: 30, friendRewardAmount: 0, rewardOn: 'signup' });
+            assert.match(stats.body.data.stats.inviteLink, /\/r\/ASHA1234$/);
             const d = await call('GET', '/qc/user/referrals/details');
             assert.equal(d.body.data.stats.creditedCount, 1);
             assert.equal(d.body.data.invitedFriends[0].status, 'credited');
@@ -203,21 +204,24 @@ describe('food customer extras over HTTP (zones, fees, referrals, safety, suppor
         });
 
         test('the cap is respected, a phone is rewarded once ever, and a disabled reward pays nothing', async () => {
-            await QCReferralSettings.create({ referralRewardUser: 10, referralLimitUser: 1, isActive: true });
+            await writeProgramSettings({ customer: { reward: 10, limit: 1 } });
             await signUp('9322222221', 'ASHA1234');
             await signUp('9322222222', 'ASHA1234'); // over the limit
-            const logs = await QCReferralLog.find({ referrerId: uid }).sort({ createdAt: 1 }).lean();
+            const logs = await ReferralProgramLog.find({ referrerId: uid }).sort({ createdAt: 1 }).lean();
             assert.deepEqual(logs.map((l) => [l.status, l.reason]), [['credited', ''], ['rejected', 'limit_reached']]);
             assert.equal((await walletBalance(uid)), 10);
 
             // Same phone again (account deleted and re-created): not paid again, even by another inviter.
-            await QCReferralSettings.updateMany({}, { $set: { referralLimitUser: 10 } });
-            const again = await rewardCustomerReferral({ referrerId: otherId, refereeId: new mongoose.Types.ObjectId(), refereePhone: '+91 93222 22221' });
-            assert.equal(again.status, 'rejected');
-            assert.equal(again.reason, 'phone_already_rewarded');
+            await writeProgramSettings({ customer: { limit: 10 } });
+            await Customer.updateOne({ phone: '9322222221' }, { $set: { deletedAt: new Date(), phone: 'deleted:1' } });
+            await Customer.updateOne({ _id: otherId }, { $set: { referralCode: 'BALA1234' } });
+            await signUp('9322222221', 'BALA1234');
+            const again = await ReferralProgramLog.findOne({ referrerId: otherId }).lean();
+            assert.deepEqual([again.status, again.reason], ['rejected', 'phone_already_rewarded']);
 
-            await QCReferralSettings.updateMany({}, { $set: { referralRewardUser: 0 } });
-            const off = await rewardCustomerReferral({ referrerId: otherId, refereeId: new mongoose.Types.ObjectId(), refereePhone: '9333333333' });
+            await writeProgramSettings({ customer: { reward: 0 } });
+            await signUp('9333333333', 'BALA1234');
+            const off = await ReferralProgramLog.findOne({ referrerId: otherId, refereePhone: '9333333333' }).lean();
             assert.equal(off.reason, 'reward_disabled');
             assert.equal(await hasWallet(otherId).then(Number), 0);
         });

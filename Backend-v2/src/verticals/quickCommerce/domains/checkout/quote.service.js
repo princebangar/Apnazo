@@ -25,6 +25,7 @@ import { QCOffer } from '../offers/offers.models.js';
 import { evaluateCoupon, normalizeCouponCode, ORDER_STATUSES_NOT_COUNTED_FOR_COUPONS } from '../offers/couponRules.js';
 import { applyBogoToItems } from '../offers/bogo.service.js';
 import { resolveFreebieForOrder } from '../offers/freebie.service.js';
+import { applyLiveDayOffers } from '../offers/dayOffers.service.js';
 import { resolveBulkSetting } from '../../../../core/orders/bulkResolve.js';
 import { classifyOrder } from '../../../../core/orders/bulkSetting.js';
 import { priceLine } from '../../../../core/pricing/bulkSlabs.js';
@@ -288,7 +289,12 @@ export const createQuoteService = ({
         // restaurant gave away, and the POS payload (price x quantity per line) agrees with what we charged.
         // Server-side because free units are EARNED by quantity, not chosen: a client asking for a free dish
         // gets only what its own order qualifies for.
-        const { items, bogo } = await applyBogoToItems(dto.restaurantId, resolvedItems, now());
+        const { items: bogoItems, bogo } = await applyBogoToItems(dto.restaurantId, resolvedItems, now());
+
+        // The admin's day offers ("Sunday Bazaar"): on the section's days a chosen product is SOLD at its offer price, so the saving is out
+        // of `subtotal`. Taken off the NORMAL price and used only when it beats a bulk slab price (never stacked on it). Only paid units.
+        // When the platform funds it, the store is made whole at settlement through `platformItemSubsidy`.
+        const { items, summary: dayOffer } = await applyLiveDayOffers(dto.restaurantId, bogoItems, now(), { basePriceOf: (line) => line.normalPrice ?? line.price });
 
         // Add-ons are priced per unit, so they scale with quantity exactly as the item price does. Add-ons and
         // packaging ride along on a free BOGO unit at their real values: only the item price was given away.
@@ -600,6 +606,10 @@ export const createQuoteService = ({
                 // (the free units were split onto zero-priced lines before it was summed), so subtracting it from the
                 // total as well would take the discount twice.
                 bogo: { totalFreeUnits: bogo.totalFreeUnits, savings: bogo.savings, lines: bogo.lines, next: bogo.next },
+                // The day offer on this cart ({ title, savings, platformFunded, restaurantFunded, lines }) or null. The saving is already out
+                // of `subtotal` (display only); `platformItemSubsidy` is what settlement pays the store on top.
+                dayOffer: dayOffer || null,
+                platformItemSubsidy: dayOffer?.platformFunded || 0,
                 // Bulk orders: `orderType` is what the order will be created as, `savings` what the slab prices took off (already out of
                 // `subtotal`, display only). `enabled: false` means bulk is off here and nothing below applies.
                 bulk: {

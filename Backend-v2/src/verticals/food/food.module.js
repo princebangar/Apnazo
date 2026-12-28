@@ -1,6 +1,9 @@
+import { registerJoinTarget } from '../../core/referrals/joinReferral.js';
 import express from 'express';
 import { defineModule } from '../../platform/modules/defineModule.js';
 import { registerOccasionSource, createOccasionGreeter } from '../../core/promotions/occasions.js';
+import { registerReferrerSource, startReferralProgram } from '../../core/referrals/program.js';
+import { foodPartnerReferrerSource, foodDriverReferrerSource, foodJoinTargets } from './domains/partner/customerReferralSources.js';
 import { foodOccasionSource } from './domains/offers/occasionSource.js';
 import { Customer as CoreCustomer } from '../../core/customers/customer.model.js';
 import { getPushService as corePush } from '../../core/notifications/push.js';
@@ -47,6 +50,8 @@ import { createCustomerProfile } from './domains/customer/customerProfile.servic
 import { createCustomerAuthRouter, createCustomerAccountRouter, createCustomerPublicMounts } from './domains/customer/customer.routes.js';
 import { createCustomerExtras } from './domains/customer/customerExtras.service.js';
 import { createDiningPublicRouter } from './domains/dining/diningPublic.routes.js';
+import { createDiningBookingRouter, createRestaurantDiningRouter } from './domains/dining/tableBooking.routes.js';
+import { FoodTableLock } from './domains/dining/dining.models.js';
 import { createWalletTopup } from '../../core/wallet/walletTopup.js';
 import { createSupportService } from '../../core/support/tickets.js';
 import { createInboxRouter } from '../../core/notifications/inbox.js';
@@ -55,6 +60,7 @@ import { createReconciliation } from '../../core/payments/reconciliation.js';
 import { FoodOrder } from '../../engines/commerce/orders/order.model.js';
 import { registerFoodPushTokens, attachFoodSockets } from './sockets/food.realtime.js';
 import { startCashbackOnDelivery } from './domains/admin/cashback.js';
+import { startRestaurantReferralOnOrder } from './domains/partner/restaurantReferral.js';
 import { startRiderReferralOnDelivery } from './domains/rider/riderReferral.js';
 import { applyTopupBonus } from './domains/admin/walletBonus.js';
 import { registerFoodNotificationPrefs } from './domains/admin/notificationPrefs.js';
@@ -72,6 +78,11 @@ import { createChatRouter } from './domains/chat/chat.routes.js';
  */
 export const createFoodModule = ({ gateway, now, admin, otp } = {}) => {
     registerOccasionSource(foodOccasionSource);
+    // the app-wide referral program: Food's restaurants and riders can invite customers; a first delivered order settles a waiting invite
+    registerReferrerSource(foodPartnerReferrerSource);
+    registerReferrerSource(foodDriverReferrerSource);
+    foodJoinTargets.forEach(registerJoinTarget); // and anyone can bring a new restaurant or rider
+    startReferralProgram();
     // One greeter for the whole account (it asks every module for its coupons); Food is always on, so it runs here.
     const occasionGreeter = createOccasionGreeter({ Customer: CoreCustomer, push: corePush, log: coreLogger });
     const clock = now ? { now } : {};
@@ -101,7 +112,8 @@ export const createFoodModule = ({ gateway, now, admin, otp } = {}) => {
     registerFoodPushTokens(); // push can now reach restaurants' and riders' devices
     registerFoodNotificationPrefs(); // the admin's Notification Channels / push words, read by the push rules
     startCashbackOnDelivery(); // the admin's Cashback offers, paid once when an order is delivered
-    startRiderReferralOnDelivery(); // a rider referral set to "pay on delivery" is decided when the new rider's orders are delivered
+    startRiderReferralOnDelivery(); // whoever brought a rider is paid after the rider's first deliveries
+    startRestaurantReferralOnOrder(); // whoever brought a restaurant is paid after its first delivered orders
 
     return defineModule({
         name: 'food',
@@ -142,7 +154,10 @@ export const createFoodModule = ({ gateway, now, admin, otp } = {}) => {
                 { path: '/v1/food/restaurant/categories/public', handlers: [createPublicCategoryRouter()] },
                 { path: '/v1/food/zones', handlers: [createPublicZonesRouter()] },
                 { path: '/v1/partner-app', handlers: [createPartnerAppRouter()] },
-                { path: '/v1/food/dining', handlers: [createDiningPublicRouter()] },
+                // Dining: the listing, then table booking (browsing is public; booking signs in inside the router)
+                { path: '/v1/food/dining', handlers: [createDiningPublicRouter(), createDiningBookingRouter({ authenticate: auth.authenticate, limiters })] },
+                // The restaurant's table bookings and floor (ahead of /v1/food/restaurant, which would otherwise take the path)
+                { path: '/v1/food/restaurant/dining', handlers: [auth.authenticate, requireRoles(ROLES.RESTAURANT), createRestaurantDiningRouter()] },
                 { path: '/v1/food/restaurant/orders', handlers: [auth.authenticate, requireRoles(ROLES.RESTAURANT), createRestaurantOrdersRouter({ limiters, restaurantOrders })] },
                 // Public browsing first (it owns /restaurants, /deals), then the partner's own routes (sign-up, then everything behind sign-in).
                 { path: '/v1/food/restaurant', handlers: [createPublicRestaurantsRouter({ publicRestaurants }), createPartnerRouter({ authenticate: auth.authenticate, limiters, support, ...partner })] },
@@ -183,6 +198,8 @@ export const createFoodModule = ({ gateway, now, admin, otp } = {}) => {
             { name: 'payout-reconcile', everyMs: 60_000, run: () => reconcilePayouts() },
             { name: 'payment-reconcile', everyMs: 5 * 60_000, run: () => paymentReconciliation.sweep() },
             { name: 'occasion-greetings', everyMs: 10 * 60_000, runOnStart: false, run: () => occasionGreeter.run() },
+            // table locks of times already past hold nothing: drop them a day later
+            { name: 'table-locks-cleanup', everyMs: 6 * 60 * 60_000, runOnStart: false, run: () => FoodTableLock.deleteMany({ at: { $lt: new Date(Date.now() - 86_400_000) } }) },
         ],
     });
 };

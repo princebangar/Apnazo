@@ -67,6 +67,8 @@ const debugWarn = (...args) => {}
 const debugError = (...args) => {}
 
 
+const REFERRER_KIND = { customer: "Customer", partner: "Restaurant / store", driver: "Delivery partner" }
+
 export default function JoinRequest() {
   const flags = useFeatureFlags()
   // A capability of a module switched off in Master > Feature flags is neither shown nor pre-ticked.
@@ -599,6 +601,11 @@ export default function JoinRequest() {
             <p className="text-sm text-slate-700">
               Are you sure you want to approve "{selectedRequest?.name}"'s join request?
             </p>
+            {selectedRequest?.referrer && (
+              <p className="mt-3 rounded-lg bg-orange-50 px-3 py-2 text-sm text-slate-800">
+                Referred by <strong>{selectedRequest.referrer.name || "-"}</strong> ({REFERRER_KIND[selectedRequest.referrer.kind] || "Partner"}{selectedRequest.referrer.code ? `, code ${selectedRequest.referrer.code}` : ""}). The reward is paid after the first deliveries, not on approval.
+              </p>
+            )}
             {selectedRequest?.driverClass || selectedRequest?.serviceIntents?.length ? (
               <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
                 <p className="text-xs font-semibold text-slate-500 uppercase mb-1">What they applied for</p>
@@ -796,6 +803,12 @@ export default function JoinRequest() {
                       </label>
                       <p className="text-sm text-slate-900 mt-1">{viewDetails.phone || "N/A"}</p>
                     </div>
+                    {viewDetails.referrer && (
+                      <div>
+                        <label className="text-xs font-semibold text-slate-500 uppercase">Referred by</label>
+                        <p className="text-sm text-slate-900 mt-1">{viewDetails.referrer.name || "-"} ({REFERRER_KIND[viewDetails.referrer.kind] || "Partner"}{viewDetails.referrer.code ? `, code ${viewDetails.referrer.code}` : ""})</p>
+                      </div>
+                    )}
                     <div>
                       <label className="text-xs font-semibold text-slate-500 uppercase">Delivery ID</label>
                       <p className="text-sm font-medium text-slate-900 mt-1">{viewDetails.deliveryId || "N/A"}</p>

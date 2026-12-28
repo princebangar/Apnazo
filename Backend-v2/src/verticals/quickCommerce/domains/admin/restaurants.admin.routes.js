@@ -24,7 +24,7 @@ import { storeTypeCondition } from '../shared/storeScope.js';
 import { createPartnerStore } from '../partner/partnerStore.service.js';
 import { tellOwner } from './lib/ownerNotice.js';
 import { tellAccount } from '../../../../core/notifications/accountNotice.js';
-import { rewardRestaurantReferral } from '../partner/restaurantReferral.js';
+import { withReferrers as addReferrers } from '../../../../core/referrals/joinReferral.js';
 import { DEFAULT_STORE_TYPE, normalizeStoreTypeInput } from '../shared/storeType.js';
 import { ok, parse, oid, isId, qs, qBool, pageOf, metaOf, searchRe, pick, csvCell } from './lib/kit.js';
 
@@ -106,6 +106,9 @@ const tidyBody = (input) => {
     }
     return b;
 };
+
+/** Who brought each applicant, so the admin sees it before approving (the reward is paid later, after the first orders). */
+const withReferrers = (rows) => addReferrers(rows, { Model: QCSeller, kind: 'partner', vertical: 'quickCommerce', nameField: 'restaurantName', phoneField: 'ownerPhone' });
 
 const present = (r, { full = false } = {}) => {
     const o = { ...r, id: String(r._id), name: r.restaurantName };
@@ -229,7 +232,6 @@ export const createRestaurantsAdminRouter = () => {
         if (!updated) return ok(res, { restaurant: { _id: id, id, status }, changed: false }, `Restaurant already ${status}`);
         await recordAudit(req, `restaurant.${status === 'approved' ? 'approve' : 'reject'}`, { entity: 'restaurant', entityId: id, before: { status: before.status }, after: { status, reason: extra.reason } });
         await tellOwner(id, 'store', { approved: status === 'approved', name: updated.restaurantName, ownerName: updated.ownerName, reason: extra.reason, entityId: id });
-        if (status === 'approved') await rewardRestaurantReferral(id); // the friend who brought this store is paid now (never throws)
         return ok(res, { restaurant: present(updated), changed: true }, `Restaurant ${status}`);
     };
 
@@ -254,7 +256,7 @@ export const createRestaurantsAdminRouter = () => {
             QCSeller.countDocuments(scoped),
             statusCounts(QCSeller, typed(req, {})),
         ]);
-        ok(res, { restaurants: rows.map((x) => present(x)), total, page, limit, meta: metaOf(total, page, limit), counts: { approved, pending, rejected, offline, all: approved + pending + rejected } });
+        ok(res, { restaurants: (await withReferrers(rows)).map((x) => present(x)), total, page, limit, meta: metaOf(total, page, limit), counts: { approved, pending, rejected, offline, all: approved + pending + rejected } });
     }));
 
     r.get('/restaurants/pending', need('restaurants'), asyncHandler(async (req, res) => {
@@ -264,7 +266,7 @@ export const createRestaurantsAdminRouter = () => {
             QCSeller.find(filter).select(SECRET_FIELDS).populate('zoneId', 'name zoneName').sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
             QCSeller.countDocuments(filter),
         ]);
-        ok(res, { restaurants: rows.map((x) => present(x)), total, page, limit, meta: metaOf(total, page, limit) });
+        ok(res, { restaurants: (await withReferrers(rows)).map((x) => present(x)), total, page, limit, meta: metaOf(total, page, limit) });
     }));
 
     // ---------------------------------------------------------------------------------------------- export / template
@@ -354,7 +356,7 @@ export const createRestaurantsAdminRouter = () => {
     r.get('/restaurants/:id', need('restaurants'), asyncHandler(async (req, res) => {
         const doc = await load(req);
         const [items, orders] = await Promise.all([QCItem.countDocuments({ restaurantId: doc._id }), QCOrder.countDocuments({ restaurantId: doc._id })]);
-        ok(res, { restaurant: { ...present(doc, { full: true }), menuItemCount: items, orderCount: orders } });
+        ok(res, { restaurant: { ...present((await withReferrers([doc]))[0], { full: true }), menuItemCount: items, orderCount: orders } });
     }));
 
     r.get('/restaurants/:id/insights', need('restaurants'), asyncHandler(async (req, res) => {

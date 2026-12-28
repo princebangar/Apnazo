@@ -25,6 +25,7 @@ import { FoodOffer } from '../offers/offers.models.js';
 import { evaluateCoupon, normalizeCouponCode, ORDER_STATUSES_NOT_COUNTED_FOR_COUPONS } from '../offers/couponRules.js';
 import { applyBogoToItems } from '../offers/bogo.service.js';
 import { resolveFreebieForOrder } from '../offers/freebie.service.js';
+import { applyLiveDayOffers } from '../offers/dayOffers.service.js';
 import { assertOrderQuantity, resolveCeiling, resolveOrderQuantityRules } from '../menu/quantityRules.js';
 import { assertFoodAvailableNow } from '../menu/availability.js';
 import { loadSellableAddons, normalizeRequestedAddonIds, resolveLineAddons } from '../menu/addons.js';
@@ -267,7 +268,12 @@ export const createQuoteService = ({
         // restaurant gave away, and the POS payload (price x quantity per line) agrees with what we charged.
         // Server-side because free units are EARNED by quantity, not chosen: a client asking for a free dish
         // gets only what its own order qualifies for.
-        const { items, bogo } = await applyBogoToItems(dto.restaurantId, resolvedItems, now());
+        const { items: bogoItems, bogo } = await applyBogoToItems(dto.restaurantId, resolvedItems, now());
+
+        // The admin's day offers ("Sunday Special"): on the section's days a chosen dish is SOLD at its offer price, so the saving is out
+        // of `subtotal` like the 99 Store's. Only paid units (after the split above). When the platform funds the offer, the restaurant
+        // is made whole at settlement through `platformItemSubsidy`; when the restaurant does, it simply earns on the lower price.
+        const { items, summary: dayOffer } = await applyLiveDayOffers(dto.restaurantId, bogoItems, now());
 
         // Add-ons are priced per unit, so they scale with quantity exactly as the item price does. Add-ons and
         // packaging ride along on a free BOGO unit at their real values: only the item price was given away.
@@ -577,6 +583,10 @@ export const createQuoteService = ({
                 // (the free units were split onto zero-priced lines before it was summed), so subtracting it from the
                 // total as well would take the discount twice.
                 bogo: { totalFreeUnits: bogo.totalFreeUnits, savings: bogo.savings, lines: bogo.lines, next: bogo.next },
+                // The day offer on this cart ({ title, savings, platformFunded, restaurantFunded, lines }) or null. The saving is already out
+                // of `subtotal` (display only); `platformItemSubsidy` is what settlement pays the restaurant on top.
+                dayOffer: dayOffer || null,
+                platformItemSubsidy: dayOffer?.platformFunded || 0,
                 // The spend-threshold reward: `earned` is what this order qualified for, `next` the nearest tier not yet
                 // reached ("add Rs.40 more for a free Gulab Jamun"). Both come from the same resolution the order uses,
                 // so the cart cannot promise something the order would not give.

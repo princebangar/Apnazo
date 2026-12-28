@@ -5,6 +5,8 @@ import { asyncHandler } from '../../../../platform/http/asyncHandler.js';
 import { ApiError } from '../../../../platform/errors/ApiError.js';
 import { need, needSuper } from '../../../../core/identity/adminGuard.js';
 import { recordAudit } from '../../../../core/audit/audit.js';
+import { Customer } from '../../../../core/customers/customer.model.js';
+import { ReferralProgramLog, readOwnSettings, readProgramSettings, writeProgramSettings } from '../../../../core/referrals/program.js';
 import { PlatformProfile } from '../../../../core/settings/platformProfile.model.js';
 import { credentials, smsFingerprint } from '../../../../core/settings/credentials.js';
 import { renderTemplate, sendViaProvider, missingFields, templateProblem, DEFAULT_URL, DEFAULT_DLT_PARAM, DEFAULT_APP_NAME } from '../../../../core/otp/smsSender.js';
@@ -474,6 +476,7 @@ export const createPricingAdminRouter = () => {
         referralRewardRestaurant: money(100000).optional(), referralLimitRestaurant: z.coerce.number().int().min(0).max(100000).optional(),
         referrerReward: money(100000).optional(),
         referralDeliveryRewardOn: z.enum(['approval', 'delivery']).optional(), referralDeliveriesRequired: z.coerce.number().int().min(1).max(100).optional(),
+        referralRestaurantOrdersRequired: z.coerce.number().int().min(1).max(100).optional(),
     });
     r.get('/referral-settings', need('referrals'), asyncHandler(async (_req, res) => ok(res, { referralSettings: await readFoodReferralSettings() })));
     const writeReferral = asyncHandler(async (req, res) => {
@@ -488,6 +491,49 @@ export const createPricingAdminRouter = () => {
     });
     r.put('/referral-settings', need('referrals', 'write'), writeReferral);
     r.patch('/referral-settings', need('referrals', 'write'), writeReferral);
+
+    // The app-wide referral program (core/referrals/program.js): ONE set of rules for every module, so the Food and the Quick panels
+    // edit the same values. Who can invite a customer (customer / partner / rider), what each earns, the cap, and when a friend's
+    // invite pays (sign-up or first order; partner and rider invites always pay on the first delivered order).
+    const kindBody = (extra = {}) => z.object({
+        enabled: z.boolean().optional(), reward: money(100000).optional(), limit: z.coerce.number().int().min(0).max(100000).optional(), ...extra,
+    }).strict();
+    const programBody = z.object({
+        customer: kindBody({ friendReward: money(100000).optional(), rewardOn: z.enum(['signup', 'first_order']).optional() }).optional(),
+        partner: kindBody().optional(),
+        driver: kindBody().optional(),
+    }).strict();
+    const programView = async () => {
+        const [effective, own] = await Promise.all([readProgramSettings(), readOwnSettings()]);
+        return { program: own, effective: { customer: effective.customer, partner: effective.partner, driver: effective.driver }, masterOverrides: effective.master };
+    };
+    r.get('/referral-program', need('referrals'), asyncHandler(async (_req, res) => ok(res, await programView())));
+    r.put('/referral-program', need('referrals', 'write'), asyncHandler(async (req, res) => {
+        const b = parse(programBody, req.body);
+        if (!Object.keys(b).length) throw ApiError.badRequest('Nothing to update');
+        const before = await readOwnSettings();
+        await writeProgramSettings(b);
+        await recordAudit(req, 'settings.referralProgram', { entity: 'settings', entityId: 'referral-program', before, after: b });
+        ok(res, await programView(), 'Saved');
+    }));
+    r.get('/referral-program/logs', need('referrals'), asyncHandler(async (req, res) => {
+        const filter = {};
+        const kind = typeof req.query.kind === 'string' ? req.query.kind : '';
+        const status = typeof req.query.status === 'string' ? req.query.status : '';
+        if (['customer', 'partner', 'driver'].includes(kind)) filter.kind = kind;
+        if (['pending', 'credited', 'rejected'].includes(status)) filter.status = status;
+        const rows = await ReferralProgramLog.find(filter).sort({ createdAt: -1 }).limit(200).lean();
+        const people = await Customer.find({ _id: { $in: rows.map((l) => l.refereeId) } }).select('name phone').lean();
+        const by = new Map(people.map((p) => [String(p._id), p]));
+        ok(res, {
+            logs: rows.map((l) => ({
+                id: String(l._id), kind: l.kind, vertical: l.vertical || '', referrerId: String(l.referrerId), referrerName: l.referrerName || '', code: l.code,
+                customerName: by.get(String(l.refereeId))?.name || '', customerPhone: by.get(String(l.refereeId))?.phone || '',
+                status: l.status, reason: l.reason || '', trigger: l.trigger, rewardAmount: l.rewardAmount, friendRewardAmount: l.friendRewardAmount,
+                createdAt: l.createdAt, decidedAt: l.decidedAt,
+            })),
+        });
+    }));
 
     // The rider cash limit lives in the Master settings registry (finance.cashLimit); this is the food panel's view of it.
     // One page edits two limits: how much cash a rider may hold, and the smallest withdrawal. The second is the shared

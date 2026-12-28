@@ -625,6 +625,7 @@ export default function RestaurantOnboarding() {
     ownerEmail: "",
     ownerPhone: "",
     primaryContactNumber: "",
+    referralCode: "",
     zoneId: "",
     location: {
       formattedAddress: "",
@@ -938,6 +939,7 @@ export default function RestaurantOnboarding() {
               ownerEmail: localData.step1.ownerEmail || "",
               ownerPhone: normalizePhoneDigits(localData.step1.ownerPhone || ""),
               primaryContactNumber: normalizePhoneDigits(localData.step1.primaryContactNumber || ""),
+              referralCode: localData.step1.referralCode || "",
               zoneId: localData.step1.zoneId || "",
               location: {
                 formattedAddress: localData.step1.location?.formattedAddress || "",
@@ -1664,6 +1666,18 @@ export default function RestaurantOnboarding() {
             Customers, delivery partners and {companyName} may call on this number for order
             support.
           </p>
+        </div>
+        <div>
+          <Label className="text-xs text-gray-700">Referral code (optional)</Label>
+          <Input
+            type="text"
+            value={step1.referralCode || ""}
+            onChange={(e) => setStep1({ ...step1, referralCode: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8) })}
+            className="mt-1 bg-white text-sm text-black placeholder-gray-400"
+            placeholder="Enter it if anyone on Apnazo invited you"
+            autoComplete="off"
+            disabled={!isEditing}
+          />
         </div>
         <div className="space-y-3 lg:grid lg:grid-cols-2 lg:gap-x-5 lg:gap-y-4 lg:space-y-0 [&>p]:col-span-2">
           <p className="text-sm text-gray-700">
@@ -2984,6 +2998,7 @@ export default function RestaurantOnboarding() {
       formData.append('ownerEmail', (step1.ownerEmail || '').trim())
       formData.append('ownerPhone', normalizePhoneDigits(step1.ownerPhone))
       formData.append('primaryContactNumber', normalizePhoneDigits(step1.primaryContactNumber))
+      if (step1.referralCode?.trim()) formData.append('referralCode', step1.referralCode.trim())
       formData.append('zoneId', step1.zoneId || '')
       formData.append('addressLine1', step1.location?.addressLine1 || '')
       formData.append('addressLine2', step1.location?.addressLine2 || '')

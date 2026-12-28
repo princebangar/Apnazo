@@ -190,8 +190,10 @@ function Bill({ bill }) {
         </View>
       )}
       <View style={{ padding: 16 }}>
-        <BillLine k="Item total" v={`₹${Math.round((bill.subtotal + (bill.offer?.savings || 0)) * 100) / 100}`} />
+        <BillLine k="Item total" v={`₹${Math.round((bill.subtotal + (bill.offer?.savings || 0) + (bill.dayOffer?.savings || 0)) * 100) / 100}`} />
         {bill.offer?.savings > 0 && <BillLine k="Free item offer" v={`-₹${bill.offer.savings}`} green />}
+        {/* the admin's day offer: already out of the subtotal, shown so the customer sees what it saved */}
+        {bill.dayOffer?.savings > 0 && <BillLine k={bill.dayOffer.title} v={`-₹${bill.dayOffer.savings}`} green />}
         {bill.freebie?.earned?.claimed && <BillLine k={`Free ${bill.freebie.earned.name}`} v="FREE" green />}
         <BillLine
           k="Delivery fee"

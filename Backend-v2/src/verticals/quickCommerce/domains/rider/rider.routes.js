@@ -11,6 +11,7 @@ import { createRiderOnboarding } from './riderOnboarding.service.js';
 import { createRiderIncentives } from './riderIncentives.js';
 import { createEmergencyRequests } from '../delivery/emergencyRequest.service.js';
 import { createEarningAddons } from '../delivery/earningAddons.service.js';
+import { riderCustomerInvites } from '../partner/customerReferralSources.js';
 
 /**
  * The rider's account and money endpoints under /v1/qc/delivery.
@@ -60,6 +61,8 @@ export const createRiderRouter = ({ limiters, account, money, qr, support, emerg
     router.post('/profile/photo-base64', sensitive, asyncHandler(async (req, res) => send(res, 'Photo updated', await account.photoFromBase64(me(req), req.body))));
     router.delete('/profile/account', sensitive, asyncHandler(async (req, res) => send(res, 'Account closed', await account.deleteAccount(me(req)))));
     router.get('/referrals/stats', asyncHandler(async (req, res) => send(res, 'Referral stats fetched', await account.referralStats(me(req)))));
+    // the app-wide program: customers this rider invited (paid on their first delivered order), the code and the share link
+    router.get('/customer-invites', asyncHandler(async (req, res) => send(res, 'Customer invites fetched', await riderCustomerInvites(me(req)))));
 
     // help
     router.get('/support-tickets', asyncHandler(async (req, res) => send(res, 'Tickets fetched', await support.list(who(req), req.query))));

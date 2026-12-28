@@ -28,6 +28,7 @@ import MaterialField from '../components/Field';
 import { TextInput as PaperInput } from 'react-native-paper';
 import { useAuth } from '../navigation/AuthContext';
 import { requestOtp, verifyOtp } from '../api/auth';
+import { installInviteCode, markInviteUsed } from '../utils/inviteCode';
 import { updateProfile } from '../api/commerce';
 import { HeroGradient } from '../components/Premium';
 
@@ -381,7 +382,10 @@ function useSignIn({ name, ref }) {
     }));
   const verify = (phone, code) =>
     guarded(async () => {
-      const d = await verifyOtp({ phone, otp: code, name, ref });
+      // a code typed on the form, else the one the invite link brought with the install (a new account only uses it once)
+      const invite = ref || (await installInviteCode());
+      const d = await verifyOtp({ phone, otp: code, name, ref: invite });
+      markInviteUsed();
       if (d.needsNamePrompt) setFresh(d.user);
       else completeLogin(d.user);
     });
@@ -575,6 +579,16 @@ function SignupBody() {
   const [email, setEmail] = useState('');
   const [invite, setInvite] = useState('');
   const [step, setStep] = useState('form');
+  // the invite link's code (read from the install) fills the field, so the customer sees who invited them and can change it
+  useEffect(() => {
+    let live = true;
+    installInviteCode().then(c => {
+      if (live && c) setInvite(v => v || c);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
   const [errs, setErrs] = useState({ name: '', phone: '', email: '', invite: '' });
   const flow = useSignIn({ name: name.trim(), ref: invite.trim().toUpperCase() });
   const inName = !!flow.fresh;

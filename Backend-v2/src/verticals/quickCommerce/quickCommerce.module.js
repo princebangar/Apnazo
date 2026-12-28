@@ -1,7 +1,10 @@
+import { registerJoinTarget } from '../../core/referrals/joinReferral.js';
 import express from 'express';
 import { sendResponse } from '../../platform/http/response.js';
 import { defineModule } from '../../platform/modules/defineModule.js';
 import { registerOccasionSource } from '../../core/promotions/occasions.js';
+import { registerReferrerSource, startReferralProgram } from '../../core/referrals/program.js';
+import { qcPartnerReferrerSource, qcDriverReferrerSource, qcJoinTargets } from './domains/partner/customerReferralSources.js';
 import { quickCommerceOccasionSource } from './domains/offers/occasionSource.js';
 import { requireRoles, requireVerticalRider, ROLES } from '../../core/auth/guards.js';
 import { createAddressRouter } from '../../core/customers/address.routes.js';
@@ -54,6 +57,7 @@ import { createPartnerOnboardingRouter } from './domains/partner/onboarding.rout
 import { createPartnerStockRouter } from './domains/stock/stock.routes.js';
 import { registerQCPushTokens, attachQCSockets } from './sockets/food.realtime.js';
 import { startCashbackOnDelivery } from './domains/admin/cashback.js';
+import { startRestaurantReferralOnOrder } from './domains/partner/restaurantReferral.js';
 import { startRiderReferralOnDelivery } from './domains/rider/riderReferral.js';
 import { applyTopupBonus } from './domains/admin/walletBonus.js';
 // import { registerQCNotificationPrefs } from './domains/admin/notificationPrefs.js';
@@ -73,6 +77,11 @@ import { createCustomerReturnsRouter, createStoreReturnsRouter, createRiderRetur
  */
 export const createQuickCommerceModule = ({ gateway, now, admin, otp } = {}) => {
     registerOccasionSource(quickCommerceOccasionSource);
+    // the app-wide referral program: Quick Commerce's stores and riders can invite customers (one listener for every module)
+    registerReferrerSource(qcPartnerReferrerSource);
+    registerReferrerSource(qcDriverReferrerSource);
+    qcJoinTargets.forEach(registerJoinTarget); // and anyone can bring a new store or rider
+    startReferralProgram();
     const clock = now ? { now } : {};
     const dispatch = createDispatchService(clock);
     const riderQr = createRiderQr({ ...(gateway ? { gateway } : {}), ...clock });
@@ -102,7 +111,8 @@ export const createQuickCommerceModule = ({ gateway, now, admin, otp } = {}) => 
 
     registerQCPushTokens(); // push can now reach stores' and riders' devices
     startCashbackOnDelivery(); // QC's own Cashback offers, paid once when a QC order is delivered (a Food order id is simply not found here)
-    startRiderReferralOnDelivery(); // a QC rider referral set to "pay on delivery" is decided when the new rider's QC orders are delivered
+    startRiderReferralOnDelivery(); // whoever brought a rider is paid after the rider's first deliveries
+    startRestaurantReferralOnOrder(); // whoever brought a store is paid after its first delivered orders
     // Not registered: notification wording/channels are one global setting in core today and registering QC's would overwrite Food's (see docs/qc/PLAN.md, open items).
 
     return defineModule({

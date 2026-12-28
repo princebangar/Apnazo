@@ -399,7 +399,7 @@ describe('admin: CMS and landing, settings and secrets, notifications, support, 
             assert.equal((await call('PUT', '/referral-settings', { isEnabled: true, referrerReward: 50 })).status, 200);
             // The panel's own fields are what is stored and read back (they used to be dropped silently).
             assert.equal((await call('PUT', '/referral-settings', { referralRewardUser: 40, referralLimitUser: 3, referralRewardDelivery: 100, referralLimitDelivery: 2 })).status, 200);
-            assert.deepEqual((await call('GET', '/referral-settings')).body.data.referralSettings, { referralRewardUser: 40, referralRewardDelivery: 100, referralLimitUser: 3, referralLimitDelivery: 2, referralRewardRestaurant: 0, referralLimitRestaurant: 0, referralDeliveryRewardOn: 'approval', referralDeliveriesRequired: 1 });
+            assert.deepEqual((await call('GET', '/referral-settings')).body.data.referralSettings, { referralRewardUser: 40, referralRewardDelivery: 100, referralLimitUser: 3, referralLimitDelivery: 2, referralRewardRestaurant: 0, referralLimitRestaurant: 0, referralDeliveryRewardOn: 'delivery', referralDeliveriesRequired: 1, referralRestaurantOrdersRequired: 1 });
             assert.equal((await call('PUT', '/referral-settings', { referralLimitUser: -1 })).status, 400);
             assert.equal((await call('PUT', '/referral-settings', {})).status, 400);
             assert.equal((await call('PUT', '/delivery-emergency-help', { medicalEmergency: '108' })).status, 200);

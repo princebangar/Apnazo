@@ -14,6 +14,7 @@ import { createComboService } from '../menu/comboService.js';
 import { images as defaultImages } from './images.js';
 import { config as defaultConfig } from '../../../../platform/config/env.js';
 import { hmacSha256Hex, safeSignatureEqual } from '../../../../platform/util/safeCompare.js';
+import { restaurantCustomerInvites } from './customerReferralSources.js';
 
 /**
  * The restaurant partner's endpoints under /v1/qc/restaurant. Three are public (sign-up, the sign-up document upload and
@@ -209,6 +210,8 @@ export const createPartnerRouter = ({ authenticate, limiters, account, menu, off
     router.patch('/preferences', asyncHandler(async (req, res) => send(res, 'Preferences saved', await account.setPreferences(rid(req), req.body))));
     // refer and earn: the seller's code, what an invite pays and who they invited
     router.get('/referral', asyncHandler(async (req, res) => send(res, 'Referral fetched', await referral.get(rid(req)))));
+    // the app-wide program: customers this partner invited (paid on their first delivered order), the code and the share link
+    router.get('/customer-invites', asyncHandler(async (req, res) => send(res, 'Customer invites fetched', await restaurantCustomerInvites(rid(req)))));
     router.get('/reviews', asyncHandler(async (req, res) => send(res, 'Reviews fetched', await finance.reviews(rid(req), req.query))));
     router.get('/complaints', asyncHandler(async (req, res) => send(res, 'Complaints fetched', await finance.complaints(rid(req), req.query))));
     router.get('/support/tickets', asyncHandler(async (req, res) => send(res, 'Tickets fetched', await support.list(who(req), req.query))));

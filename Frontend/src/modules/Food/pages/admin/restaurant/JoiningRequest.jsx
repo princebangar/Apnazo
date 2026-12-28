@@ -755,6 +755,14 @@ export default function JoiningRequest({ forcedTab = null, embedded = false } = 
                 Approving this outlet lets it start receiving orders straight away, and notifies the owner.
               </p>
 
+              {(selectedRequest.referrer || selectedRequest.fullData?.referrer) && (() => {
+                const by = selectedRequest.referrer || selectedRequest.fullData.referrer
+                return (
+                  <p className="mb-4 rounded-lg bg-orange-50 px-3 py-2 text-sm text-slate-800">
+                    Referred by <strong>{by.name || by.ownerName || "-"}</strong> ({{ customer: "Customer", partner: "Restaurant / store", driver: "Delivery partner" }[by.kind] || "Partner"}{by.code ? `, code ${by.code}` : ""}). The reward is paid after the first orders, not on approval.
+                  </p>
+                )
+              })()}
               <div className="flex items-center gap-3">
                 <button
                   onClick={() => {
@@ -1012,9 +1020,9 @@ export default function JoiningRequest({ forcedTab = null, embedded = false } = 
                             <div>
                               <p className="text-xs text-slate-500">Referred by</p>
                               <p className="text-sm font-medium text-slate-900">
-                                {r.referrer.name || r.referrer.ownerName}{r.referrer.code ? ` (code ${r.referrer.code})` : ""}
+                                {r.referrer.name || r.referrer.ownerName || "-"}{r.referrer.code ? ` (code ${r.referrer.code})` : ""}
                               </p>
-                              <p className="text-xs text-slate-500">Approving this restaurant pays the referral reward.</p>
+                              <p className="text-xs text-slate-500">{{ customer: "Customer", partner: "Restaurant / store", driver: "Delivery partner" }[r.referrer.kind] || ""}. The reward is paid after the first order, not on approval.</p>
                             </div>
                           </div>
                         )}

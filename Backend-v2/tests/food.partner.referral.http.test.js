@@ -6,7 +6,7 @@ import { makeRestaurant } from './helpers/foodFactories.js';
 import { signAccessToken } from '../src/core/auth/token.js';
 import { FoodRestaurant } from '../src/verticals/food/domains/restaurants/restaurant.model.js';
 import { FoodReferralLog, FoodReferralSettings } from '../src/verticals/food/domains/customer/referral.js';
-import { rewardRestaurantReferral } from '../src/verticals/food/domains/partner/restaurantReferral.js';
+import { rewardRestaurantReferral as rewardIt } from '../src/verticals/food/domains/partner/restaurantReferral.js';
 import { OtpChallenge, PhoneProof } from '../src/core/otp/otp.js';
 import { AuthSession } from '../src/core/auth/sessions.js';
 import { Wallet, getBalancePaise } from '../src/core/wallet/wallet.js';
@@ -14,6 +14,9 @@ import { LedgerEntry } from '../src/core/ledger/ledger.js';
 import { FoodZone } from '../src/verticals/food/domains/admin/pricingConfig.models.js';
 
 const box = [{ latitude: 22.6, longitude: 75.7 }, { latitude: 22.6, longitude: 76 }, { latitude: 22.85, longitude: 76 }, { latitude: 22.85, longitude: 75.7 }];
+
+const delivered = (n) => ({ countDocuments: async () => n });
+const rewardRestaurantReferral = (id, n = 1) => rewardIt(id, { Order: delivered(n) }); // the friend has n delivered orders
 
 describe('restaurant partner: refer and earn (real app, real replica set)', () => {
     let db; let app; let a; let ta;
@@ -75,17 +78,18 @@ describe('restaurant partner: refer and earn (real app, real replica set)', () =
         assert.equal((await FoodRestaurant.findOne({ ownerPhoneLast10: '9833333333' }).lean()).referredBy, undefined);
     });
 
-    describe('the reward (paid when the admin approves the friend)', () => {
+    describe('the reward (paid on the friend\'s first delivered order)', () => {
         const friend = (over = {}) => makeRestaurant({ restaurantName: `Friend ${Math.random()}`, ownerPhone: `98${Math.floor(10000000 + Math.random() * 89999999)}`, referredBy: a._id, status: 'approved', ...over });
         const balance = () => getBalancePaise('RESTAURANT', a._id);
 
         test('credited once into the referrer wallet with a balanced ledger posting, and shown in the owner\'s referral list', async () => {
             await setReward(100, 5);
             const f = await friend();
+            assert.deepEqual(await rewardRestaurantReferral(f._id, 0), { status: 'pending', ordersDone: 0, ordersRequired: 1 }, 'approved, no order yet: nothing is paid');
             const r = await rewardRestaurantReferral(f._id);
             assert.deepEqual([r.status, r.amount], ['credited', 100]);
             assert.equal(await balance(), 10000);
-            assert.equal((await rewardRestaurantReferral(f._id)).status, 'duplicate', 'a second approval pays nothing');
+            assert.equal((await rewardRestaurantReferral(f._id)).status, 'duplicate', 'a second order pays nothing');
             assert.equal(await balance(), 10000);
             const legs = await LedgerEntry.find({ postingKey: `referral:RESTAURANT:${f._id}` }).lean();
             assert.equal(legs.reduce((n, l) => n + (l.direction === 'debit' ? l.amountPaise : -l.amountPaise), 0), 0);

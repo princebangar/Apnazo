@@ -254,6 +254,7 @@ const VERTICAL_BRANDING = {
     labels: {
       "FOOD MANAGEMENT": "PRODUCT MANAGEMENT",
       "RESTAURANT MANAGEMENT": "SELLER MANAGEMENT",
+      "Sunday Special": "Sunday Bazaar",
     },
     // Word-level rewrites applied to EVERY menu label, not just section headers.
     // The first branding pass only mapped the two headers, so the items under them
@@ -269,7 +270,7 @@ const VERTICAL_BRANDING = {
     // Food only: the cancellation window lives on the food API.
     // Outlets sit under a restaurant (brand); a quick-commerce seller has one store and no outlets.
     hiddenPaths: ['/admin/food/delivery-radius', '/admin/food/order-cancellation', '/admin/food/outlets', '/admin/food/outlets/documents', '/admin/food/stock'],
-    hiddenSections: ['CMS Pages'], // food only: the pages are the food apps' policies
+    hiddenSections: ['CMS Pages', 'Dining'], // food only: the pages are the food apps' policies; table booking is a food service
     // Stock is counted per product size in quick commerce; food dishes are not.
     // First in the menu: it is what a grocery operator checks most.
     extraSectionsFirst: true,

@@ -140,3 +140,16 @@ export const pauseStatus = (restaurant, now = new Date(), timeZone = DEFAULT_ITE
 };
 
 export const pausedMessage = (status, noun = 'restaurant') => `This ${noun} is taking a short break. It will be back at ${status.backAt}.`;
+
+/**
+ * The opening windows of one calendar date ('YYYY-MM-DD', the restaurant's own clock): an array of { openingTime, closingTime }
+ * (a window may run past midnight), `false` when that day is closed (weekly day off or a holiday without hours), `null` when no
+ * hours are configured at all. Used to offer table-booking times.
+ */
+export const windowsOnDate = (restaurant, ymd) => {
+    const m = String(ymd || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return false;
+    const weekday = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))).getUTCDay(); // 0 = Sunday
+    const day = DAY_NAMES[(weekday + 6) % 7];
+    return windowsFor(restaurant, day, ymd);
+};
