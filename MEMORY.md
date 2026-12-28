@@ -235,8 +235,11 @@ Card = % OFF badge, name, rating (count), estimated time, price + cut MRP (UserA
 - BOGO: the server splits the line (free half has `price: 0`, `isBogoFree`, `bogo`); `pricing.subtotal` already excludes the free units, `pricing.bogo.savings` is what was given. The customer menu and dish feed send `bogo.label` per dish. App helper: `UserApk/src/utils/bogo.js`.
 - BOGO and free-item offers are created in the web panel only; the partner app can only switch them on or off.
 
-## Pictures reach the server with the code (28 Nov)
-- `uploads/` is not in git. Catalog pictures (banners, menu, products, brands, services, taxi art, platform) go through `Backend-v2/seed-assets/public`: run `cd Backend-v2 && npm run assets:collect` after adding pictures locally, commit `seed-assets`, push; at start the API copies missing files into its upload folder (never overwrites). Never add `uploads/private` or a person's photo folder (list in `src/core/files/seedAssets.js`). The banner "grey on the phone" bug on 28 Nov was exactly a local-only file.
+## Uploaded pictures (28 Dec)
+- Uploads live on the server only (`/var/www/uploads`), also when made from a PC: `UPLOAD_PUBLIC_BASE_URL=https://apnazo.com` in `Backend-v2/.env` (server and PC). On the PC the backend writes, reads and deletes there through signed `/api/v1/files/sync` (`core/files/remoteFiles.js`).
+- A file is deleted about 2 minutes after the last record using it lets go (`core/files/fileCleanup.js`: a mongoose plugin, first import of `apps/api/server.js`; the job runs in production only). Writes through `Model.collection` must call `releaseFiles(old)` themselves.
+- `Backend-v2/seed-assets` (git) holds DEFAULT pictures and sounds only; the API copies missing ones at start. Never add uploads there.
+- `npm run uploads:push -- --dry` lists files only this PC has that the database uses; without `--dry` it sends them.
 
 ## Local device testing (how it was done)
 - Builds (30 Nov): never run `gradlew` in an app folder while another session builds the same folder (check running `gradlew` command lines first); a clash broke 6 partner builds and the shared Gradle transform cache. `-PreactNativeArchitectures=arm64-v8a` builds only what the test phones need.

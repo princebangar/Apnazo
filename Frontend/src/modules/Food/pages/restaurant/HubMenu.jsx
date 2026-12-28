@@ -600,7 +600,7 @@ export default function HubMenu() {
       
       const existingImageUrls = addonImages.filter(img => 
         typeof img === 'string' && 
-        (img.startsWith('http://') || img.startsWith('https://')) && 
+        (img.startsWith('http://') || img.startsWith('https://') || img.startsWith('/')) && 
         !img.startsWith('blob:')
       )
       

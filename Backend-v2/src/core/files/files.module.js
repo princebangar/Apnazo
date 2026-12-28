@@ -6,6 +6,7 @@ import { ApiError } from '../../platform/errors/ApiError.js';
 import { config as defaultConfig } from '../../platform/config/env.js';
 import { multipartBody } from './multipart.js';
 import { fileStorage } from './storage.js';
+import { fileCleanupJob } from './fileCleanup.js';
 import sharp from 'sharp';
 
 /** The limits every upload route uses; one place so a route cannot forget one. */
@@ -25,6 +26,7 @@ export const requireFile = (req, fields = ['file']) => {
 export const createFilesModule = ({ storage = fileStorage, config = defaultConfig } = {}) =>
     defineModule({
         name: 'files',
+        jobs: [fileCleanupJob],
         mounts: ({ auth, limiters }) => {
             // POST /api/v1/uploads/image   (any signed-in account)  multipart: file, optional folder
             const uploads = express.Router();
@@ -59,6 +61,15 @@ export const createFilesModule = ({ storage = fileStorage, config = defaultConfi
                 res.set({ 'Content-Type': type, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': cache, 'Content-Security-Policy': "default-src 'none'; sandbox" });
                 res.send(buffer);
             };
+            // PUT / DELETE /api/v1/files/sync?key&exp&sig   a developer's PC keeps its uploads here (remoteFiles.js); signed, no sign-in
+            files.put('/sync', express.raw({ type: () => true, limit: `${config.upload.maxMb + 5}mb` }), asyncHandler(async (req, res) => {
+                await storage.receive({ ...req.query, body: req.body });
+                return sendResponse(res, 201, 'Stored', null);
+            }));
+            files.delete('/sync', asyncHandler(async (req, res) => {
+                await storage.removeSigned(req.query);
+                return sendResponse(res, 200, 'Deleted', null);
+            }));
             files.get('/private', asyncHandler(async (req, res) => send(res, await storage.readPrivate(req.query), 'private, no-store')));
             // ?w=<pixels> gives a copy no wider than that (64 to 1600), as WebP: the phone decodes an 800 px picture far faster than the 2000 px
             // original it is shown from. The copies are kept in memory (the most recent 120); the original file is never changed.

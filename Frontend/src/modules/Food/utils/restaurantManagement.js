@@ -36,6 +36,7 @@ const isValidImageValue = (value) => {
   return (
     trimmed.startsWith('http://') ||
     trimmed.startsWith('https://') ||
+    trimmed.startsWith('/api/') ||
     trimmed.startsWith('data:image/')
   )
 }

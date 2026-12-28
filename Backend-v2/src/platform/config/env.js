@@ -64,7 +64,9 @@ const schema = z.object({
     REQUEST_URLENCODED_LIMIT: z.string().default('25mb'),
     MAX_UPLOAD_MB: int(10, 1),
     MAX_UPLOAD_FILES: int(20, 1),
-    // Where uploaded files are reachable from outside (a CDN or this server's /uploads). Empty: paths are served relative.
+    // The server's own address (https://apnazo.com). Links to new uploads are saved in the database with it in front; empty saves
+    // them without the domain. In development it also makes that server the ONLY place files are kept: an upload from this PC is
+    // written there and pictures are read from there (core/files/remoteFiles.js). Needs the server's JWT_REFRESH_SECRET.
     UPLOAD_PUBLIC_BASE_URL: z.string().default(''),
 
     // The fixed one-time code for local work, so no SMS provider is needed. 1234 when NODE_ENV is set to development;
@@ -194,7 +196,8 @@ export const parseEnv = (source = process.env) => {
             root: uploadRootFrom(source),
             maxMb: e.MAX_UPLOAD_MB,
             maxFiles: e.MAX_UPLOAD_FILES,
-            publicBaseUrl: e.UPLOAD_PUBLIC_BASE_URL.replace(/\/$/, ''),
+            publicBaseUrl: e.UPLOAD_PUBLIC_BASE_URL.replace(/\/+$/, ''),
+            remote: e.NODE_ENV === 'development' && /^https?:\/\//.test(e.UPLOAD_PUBLIC_BASE_URL) && !/^https?:\/\/(localhost|127\.|\[::1\])/.test(e.UPLOAD_PUBLIC_BASE_URL),
         }),
     });
 };

@@ -6,6 +6,7 @@ import { ApiError } from '../../platform/errors/ApiError.js';
 import { config as defaultConfig } from '../../platform/config/env.js';
 import { safeSignatureEqual, hmacSha256Hex } from '../../platform/util/safeCompare.js';
 import { cloudinaryStore, warnFallback } from './cloudinary.js';
+import { createRemoteFiles, checkSyncSignature } from './remoteFiles.js';
 
 /**
  * File storage for uploads: product photos, logos, and identity documents.
@@ -27,6 +28,9 @@ import { cloudinaryStore, warnFallback } from './cloudinary.js';
  * Storage is the local disk under the fixed upload folder (config.upload.root, see platform/config/env.js). When the developer panel
  * (Image Storage) chooses Cloudinary, new PUBLIC pictures go there instead (see cloudinary.js): their key is public/cdn/<folder>/<name>.webp
  * and their link points at Cloudinary. Private documents, PDFs and sounds always stay on the disk, and a Cloudinary failure falls back to the disk.
+ *
+ * On a developer's PC with UPLOAD_PUBLIC_BASE_URL set (config.upload.remote) nothing is written here: files are kept on, read from and
+ * deleted on that server (remoteFiles.js). A file no record uses any more is deleted by fileCleanup.js.
  */
 const SIGNATURES = [
     { type: 'image/jpeg', ext: 'jpg', test: (b) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff },
@@ -69,7 +73,14 @@ const diskFolder = (folder) => {
     return /^cdn(\/|$)/.test(f) ? `local-${f}` : f;
 };
 
-export const createFileStorage = ({ config = defaultConfig, root = config.upload.root, publicBaseUrl = config.upload.publicBaseUrl, now = Date.now, linkTtlMs = 10 * 60_000, cloud = null } = {}) => {
+const PUBLIC_KEY = /^public\/[a-z0-9_/-]+\/[a-f0-9]{32}\.(jpg|png|webp|gif|pdf|mp3|wav|ogg)$/;
+const ANY_KEY = /^(public|private)\/[a-z0-9_/-]+\/[a-f0-9]{32}\.(jpg|png|webp|gif|pdf|mp3|wav|ogg)$/;
+
+// Told about every new file, so one that is never saved in a record can be deleted later (fileCleanup.js).
+let onStored = null;
+export const setStoredListener = (fn) => { onStored = fn; };
+
+export const createFileStorage = ({ config = defaultConfig, root = config.upload.root, publicBaseUrl = config.upload.publicBaseUrl, now = Date.now, linkTtlMs = 10 * 60_000, cloud = null, remote = config.upload.remote ? createRemoteFiles({ config }) : null } = {}) => {
     const base = path.resolve(root);
     const secret = () => config.auth.refreshSecret;
     const abs = (key) => {
@@ -79,7 +90,13 @@ export const createFileStorage = ({ config = defaultConfig, root = config.upload
     };
 
     /** @returns {{ key, url, mime, size }} url is permanent for public files; private files have no url (use signedUrl). */
-    const put = async ({ buffer, folder = 'misc', visibility = 'public', allow = null, hd = false }) => {
+    const put = async (input) => {
+        const stored = await write(input);
+        await onStored?.(stored.key);
+        return stored;
+    };
+
+    const write = async ({ buffer, folder = 'misc', visibility = 'public', allow = null, hd = false }) => {
         const kind = detectFileType(buffer);
         if (!kind || (allow && !allow.includes(kind.type))) {
             throw ApiError.badRequest(allow ? 'This file type is not allowed here' : 'Only JPG, PNG, WebP, GIF, PDF or MP3/WAV/OGG files can be uploaded', { code: 'FILE_TYPE' });
@@ -99,10 +116,30 @@ export const createFileStorage = ({ config = defaultConfig, root = config.upload
             }
         }
         const key = `${visibility === 'private' ? 'private' : 'public'}/${diskFolder(folder)}/${name}.${stored.ext}`;
+        if (remote) await remote.put(key, body);
+        else await save(key, body);
+        return { key, url: visibility === 'private' ? null : publicUrl(key), mime: stored.type, size: body.length };
+    };
+
+    const save = async (key, body) => {
         const target = abs(key);
         await fs.mkdir(path.dirname(target), { recursive: true });
         await fs.writeFile(target, body, { flag: 'wx' });
-        return { key, url: visibility === 'private' ? null : publicUrl(key), mime: stored.type, size: body.length };
+    };
+
+    /** A file sent by a developer's PC (remoteFiles.js): already converted there, checked again here. Never overwrites. */
+    const receive = async ({ key, exp, sig, body }) => {
+        checkSync('PUT', { key, exp, sig, body });
+        const kind = detectFileType(body);
+        if (!kind || kind.ext !== path.extname(key).slice(1)) throw ApiError.badRequest('The file does not match its name', { code: 'FILE_TYPE' });
+        try { await save(key, body); } catch (err) { if (err.code !== 'EEXIST') throw err; }
+    };
+    const removeSigned = async ({ key, exp, sig }) => {
+        checkSync('DELETE', { key, exp, sig });
+        await remove(key);
+    };
+    const checkSync = (method, { key, exp, sig, body }) => {
+        if (remote || !ANY_KEY.test(String(key)) || String(key).startsWith(CDN) || !checkSyncSignature({ secret: secret(), method, key, exp, sig, body, now: now() })) throw ApiError.forbidden('This request is not signed by this server\'s key');
     };
 
     const publicUrl = (key) => (cloud && String(key).startsWith(CDN) && cloud.url(key)) || `${publicBaseUrl}/api/v1/files/${key}`;
@@ -132,6 +169,7 @@ export const createFileStorage = ({ config = defaultConfig, root = config.upload
 
     const readPrivate = async ({ key, exp, sig }) => {
         if (!checkSignature(key, exp, sig) || Number(exp) < now()) throw ApiError.forbidden('This link is invalid or has expired');
+        if (remote) return remote.get(signedUrl(key));
         try {
             const buffer = await fs.readFile(abs(key));
             return { buffer, type: detectFileType(buffer)?.type || 'application/octet-stream' };
@@ -143,7 +181,8 @@ export const createFileStorage = ({ config = defaultConfig, root = config.upload
 
     /** A public file by its key (public/<folder>/<name>.<ext>); only keys this module could have written are served. */
     const readPublic = async (key) => {
-        if (!/^public\/[a-z0-9_/-]+\/[a-f0-9]{32}\.(jpg|png|webp|gif|pdf|mp3|wav|ogg)$/.test(String(key))) throw ApiError.notFound('File not found');
+        if (!PUBLIC_KEY.test(String(key))) throw ApiError.notFound('File not found');
+        if (remote) return remote.get(publicUrl(key));
         try {
             const buffer = await fs.readFile(abs(key));
             return { buffer, type: detectFileType(buffer)?.type || 'application/octet-stream' };
@@ -158,10 +197,12 @@ export const createFileStorage = ({ config = defaultConfig, root = config.upload
             if (cloud) await cloud.destroy(String(key).slice(CDN.length).replace(/\.webp$/, ''));
             return;
         }
-        await fs.rm(abs(key), { force: true });
+        const full = abs(key);
+        if (remote) await remote.remove(key);
+        else await fs.rm(full, { force: true });
     };
 
-    return { put, publicUrl, cloudKey, signedUrl, checkSignature, readPrivate, readPublic, remove, root: base };
+    return { put, publicUrl, cloudKey, signedUrl, checkSignature, readPrivate, readPublic, remove, receive, removeSigned, root: base };
 };
 
 export const fileStorage = createFileStorage({ cloud: cloudinaryStore });

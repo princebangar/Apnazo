@@ -4,28 +4,14 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /**
- * Catalog pictures that travel with the code.
+ * Default pictures and sounds that travel with the code (`seed-assets/public`, in git): the ones no admin and no app user uploaded.
  *
- * Uploaded files live on the disk of the server that received them (`uploads/` is not in git), so a picture added on a laptop is
- * missing on the deployed server and its record there points to nothing. To fix that without putting private data in git:
- *   - `npm run assets:collect` copies the CATALOG folders listed below from `uploads/public` to `seed-assets/public` (this folder is in git);
- *   - when the API starts, every file of `seed-assets/public` that is not yet in the upload folder is copied into it.
- * Nothing is ever overwritten or deleted, so files uploaded on the server itself stay as they are. File names are random hashes, so the same
- * name always means the same picture.
+ * When the API starts, every file of `seed-assets/public` that is not yet in the upload folder is copied into it. Nothing is overwritten.
+ * File names are random hashes, so the same name always means the same picture. fileCleanup.js never deletes one of these.
  *
- * NEVER in this list: `private/` (identity and KYC documents), and the public folders that hold a person's photo or a document
- * (customers, rider-photo, worker-photo, taxi-passengers, pickup-bills, onboarding, restaurant (fssai, pan), restaurant-profile, qc/partners).
+ * Whatever is UPLOADED (by an admin, a partner, a rider or a customer) lives on the server only and is never added here.
  */
 export const SEED_ROOT = fileURLToPath(new URL('../../../seed-assets', import.meta.url));
-
-export const SEED_FOLDERS = [
-    'showcase', // home banners and explore icons
-    'menu', 'dishes', 'restaurant-menu', 'restaurant/menu', 'item-brands', // food catalog
-    'qc/products', 'qc/stores', // grocery catalog
-    'sv', // services catalog
-    'platform', // app backdrops, partner app art, alert sounds
-    'taxi', 'taxi-banners', 'taxi-brand', 'taxi-landing', 'taxi-misc', 'taxi-preferences', // ride art
-];
 
 // the names storage.put() writes (random hash + extension); anything else in these folders is not copied
 const STORED_NAME = /^[a-f0-9]{32}\.(webp|jpg|png|gif|mp3|wav|ogg)$/;
@@ -62,11 +48,5 @@ export const copyMissing = async (from, to) => {
 export const syncSeedAssets = ({ uploadsRoot, seedRoot = SEED_ROOT } = {}) =>
     copyMissing(path.join(seedRoot, 'public'), path.join(path.resolve(uploadsRoot), 'public'));
 
-/** On a developer machine: copy the catalog folders of the upload folder into `seed-assets`, ready to be committed. */
-export const collectSeedAssets = async ({ uploadsRoot, seedRoot = SEED_ROOT, folders = SEED_FOLDERS } = {}) => {
-    let copied = 0;
-    for (const folder of folders) {
-        copied += await copyMissing(path.join(path.resolve(uploadsRoot), 'public', folder), path.join(seedRoot, 'public', folder));
-    }
-    return copied;
-};
+/** Is this stored file one of the defaults that come with the code? */
+export const isSeedAsset = (key, seedRoot = SEED_ROOT) => fs.access(path.join(seedRoot, key)).then(() => true, () => false);

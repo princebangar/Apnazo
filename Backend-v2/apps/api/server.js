@@ -1,3 +1,4 @@
+import '../../src/core/files/installFileCleanup.js'; // stays first: it must run before any model is made
 import http from 'node:http';
 import { config, parseEnv, rateLimitFrom } from '../../src/platform/config/env.js';
 import { envSettings } from '../../src/core/envSettings/store.js';
@@ -17,9 +18,10 @@ import { startRealtime } from './realtime.js';
  * successful connection, so a process kept "alive" without one would never recover.
  */
 const main = async () => {
-    // pictures that came with the code (seed-assets) are put into the upload folder where they are missing; a failure here never stops the API
+    // the default pictures that come with the code (seed-assets) are put into the upload folder where they are missing; a failure here never
+    // stops the API. Not on a PC whose files are kept on the server (config.upload.remote).
     try {
-        const copied = await syncSeedAssets({ uploadsRoot: fileStorage.root });
+        const copied = config.upload.remote ? 0 : await syncSeedAssets({ uploadsRoot: fileStorage.root });
         if (copied) logger.info(`seed-assets: ${copied} picture(s) copied into the upload folder`);
     } catch (err) {
         logger.error(`seed-assets copy failed: ${err.message}`);

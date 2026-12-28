@@ -8,6 +8,7 @@ import { CustomerWallet } from '../../../../../core/wallet/wallet.model.js';
 import { credit, debit, getBalance, listMoves } from '../../../../../core/wallet/customerWallet.js';
 import { postEntries, toPaise } from '../../../../../core/ledger/ledger.js';
 import { notify } from '../../../../../core/notifications/inbox.js';
+import { releaseFiles } from '../../../../../core/files/fileCleanup.js';
 import { FoodOrder } from '../../../../../engines/commerce/orders/order.model.js';
 import { TERMINAL_STATUSES } from '../../../../../engines/commerce/orders/orderStatus.js';
 import { toAdminUser } from './passenger.serializers.js';
@@ -168,6 +169,7 @@ export const createPassengerAdmin = ({ Model = Customer, sessions = defaultSessi
             },
         });
         if (!r.modifiedCount) throw ApiError.notFound('User not found');
+        await releaseFiles(c.profileImage);
         await endSessions(c._id);
         return { id: String(c._id), phoneLast4: String(c.phone).slice(-4), before: { name: c.name, phone: c.phone } };
     };

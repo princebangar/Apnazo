@@ -23,7 +23,7 @@
     "seed:orders": "node scripts/seedOrders.js",
     "seed:zones": "node scripts/seedZones.js",
     "seed:taxi": "node scripts/seedTaxi.js",
-    "assets:collect": "node scripts/collectSeedAssets.js",
+    "uploads:push": "node scripts/pushUploads.js",
     "test": "node --import ./tests/setup.js --test --test-reporter=spec \"src/**/__tests__/*.test.js\" \"tests/**/*.test.js\""
   },
   "dependencies": {
