@@ -1,3 +1,4 @@
+import { isImageFile } from "@/shared/utils/imageFile"
 import { useState, useEffect, useRef, useMemo } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import {
@@ -1102,9 +1103,8 @@ export default function Inventory() {
   const handleAddonImageSelect = (e) => {
     const file = e.target.files?.[0]
     if (!file) return
-    const allowed = ["image/png", "image/jpeg", "image/jpg", "image/webp", "image/heic", "image/heif"]
-    if (!allowed.includes(file.type)) {
-      toast.error("Invalid image type. Please use PNG, JPG, JPEG, WEBP, HEIC, or HEIF.")
+    if (!isImageFile(file)) {
+      toast.error("Please choose an image file (JPG, PNG, WebP, HEIC...).")
       e.target.value = ""
       return
     }

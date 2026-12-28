@@ -1,3 +1,4 @@
+import { isImageFile } from "@/shared/utils/imageFile"
 import { useState, useEffect, useRef, useMemo } from "react"
 import { Upload, Trash2, Image as ImageIcon, Loader2, AlertCircle, CheckCircle2, ArrowUp, ArrowDown, Layout, Tag, UtensilsCrossed, ChefHat, Megaphone, Search } from "lucide-react"
 import api from "@food/api"
@@ -483,7 +484,7 @@ export default function LandingPageManagement() {
 
     const newItems = files
       .filter((file) => {
-        if (!file.type.startsWith('image/')) {
+        if (!isImageFile(file)) {
           setError('Only image files are allowed for categories')
           return false
         }
@@ -690,7 +691,7 @@ export default function LandingPageManagement() {
       setError('Please enter both label and link')
       return
     }
-    if (!file.type.startsWith('image/')) {
+    if (!isImageFile(file)) {
       setError('Please select an image file')
       return
     }

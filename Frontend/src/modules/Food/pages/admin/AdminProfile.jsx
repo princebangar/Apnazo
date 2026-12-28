@@ -1,3 +1,4 @@
+import { isImageFile } from "@/shared/utils/imageFile"
 import { useState, useEffect, useRef } from "react";
 import { adminAPI, uploadAPI } from "@food/api";
 import { Button } from "@food/components/ui/button";
@@ -111,9 +112,8 @@ export default function AdminProfile() {
     if (!file) return;
 
     // Validate file type
-    const allowedTypes = ["image/png", "image/jpeg", "image/jpg", "image/webp"];
-    if (!allowedTypes.includes(file.type)) {
-      toast.error("Invalid file type. Please upload PNG, JPG, JPEG, or WEBP.");
+    if (!isImageFile(file)) {
+      toast.error("Please choose an image file (JPG, PNG, WebP, HEIC...).");
       return;
     }
 
@@ -484,7 +484,7 @@ export default function AdminProfile() {
                   ref={fileInputRef}
                   type="file"
                   id="profileImage"
-                  accept="image/png,image/jpeg,image/jpg,image/webp"
+                  accept="image/*"
                   onChange={handleFileSelect}
                   disabled={!isEditMode || saving || uploading}
                   className="hidden"

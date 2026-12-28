@@ -1,3 +1,4 @@
+import { isImageFile } from "@/shared/utils/imageFile"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { AnimatePresence, motion } from "framer-motion"
@@ -199,9 +200,8 @@ export default function Category() {
     const file = event.target.files?.[0]
     if (!file) return
 
-    const allowedTypes = ["image/png", "image/jpeg", "image/jpg", "image/webp"]
-    if (!allowedTypes.includes(file.type)) {
-      toast.error("Invalid file type. Please upload PNG, JPG, JPEG, or WEBP.")
+    if (!isImageFile(file)) {
+      toast.error("Please choose an image file (JPG, PNG, WebP, HEIC...).")
       return
     }
     if (file.size > 5 * 1024 * 1024) {
@@ -726,7 +726,7 @@ export default function Category() {
                               <input
                                 ref={fileInputRef}
                                 type="file"
-                                accept="image/png,image/jpeg,image/jpg,image/webp"
+                                accept="image/*"
                                 onChange={handleImageSelect}
                                 className="hidden"
                                 id="category-image-upload"

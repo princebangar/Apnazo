@@ -1,3 +1,4 @@
+import { isImageFile } from "@/shared/utils/imageFile"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Link, useNavigate, useParams } from "react-router-dom"
 import { ArrowLeft, Loader2, Plus, RefreshCw, Upload, X } from "lucide-react"
@@ -112,7 +113,7 @@ function ImagePicker({ items, onChange, max, disabled }) {
   const input = useRef(null)
   const add = (files) => {
     const room = max - items.length
-    const chosen = [...files].filter((f) => f.type.startsWith("image/")).slice(0, room)
+    const chosen = [...files].filter(isImageFile).slice(0, room)
     if (files.length > chosen.length) toast.error(room <= 0 ? `You can add up to ${max} images` : "Only image files are accepted, up to the limit")
     if (chosen.length) onChange([...items, ...chosen.map((file) => ({ file }))])
   }

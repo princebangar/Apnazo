@@ -7,12 +7,13 @@ import { config as defaultConfig } from '../../platform/config/env.js';
 import { safeSignatureEqual, hmacSha256Hex } from '../../platform/util/safeCompare.js';
 import { cloudinaryStore, warnFallback } from './cloudinary.js';
 import { createRemoteFiles, checkSyncSignature } from './remoteFiles.js';
+import { isAvif, isHeic, isTiff, isBmp, readable } from './imageFormats.js';
 
 /**
  * File storage for uploads: product photos, logos, and identity documents.
  *
  * WHAT IS ACCEPTED is decided from the file's own first bytes, never from the name or the Content-Type the client
- * claimed: JPEG, PNG, WebP, GIF and PDF. An SVG or HTML file is refused outright (it can carry script that runs when
+ * claimed: JPEG, PNG, WebP, GIF, HEIC/HEIF, AVIF, TIFF, BMP and PDF. An SVG or HTML file is refused outright (it can carry script that runs when
  * someone opens its link), and so is anything else. The stored name is random with the extension of the DETECTED type,
  * and the folder is reduced to safe path words, so a client cannot choose where a file lands or what it is called.
  *
@@ -20,9 +21,9 @@ import { createRemoteFiles, checkSyncSignature } from './remoteFiles.js';
  * the private area: they have no permanent link; `signedUrl(key)` makes a link that stops working after a few minutes,
  * and `readPrivate` serves a file only for a link with a valid signature.
  *
- * IMAGES ARE STORED AS WEBP. A JPEG, PNG, GIF or WebP upload is re-encoded to WebP (rotated upright from its EXIF tag, metadata
+ * IMAGES ARE STORED AS WEBP. Every picture, whatever its format, is re-encoded to WebP (rotated upright from its EXIF tag, metadata
  * stripped, animation kept for GIFs) before it is written, so every picture in every app is small and the same format.
- * `allow` still checks the type the client SENT; a file that claims to be an image but cannot be decoded is refused.
+ * `allow` still checks the type the client SENT (HEIC, AVIF, TIFF and BMP are taken wherever JPEG is); a file that claims to be an image but cannot be decoded is refused.
  * PDFs are stored as they are.
  *
  * Storage is the local disk under the fixed upload folder (config.upload.root, see platform/config/env.js). When the developer panel
@@ -37,6 +38,11 @@ const SIGNATURES = [
     { type: 'image/png', ext: 'png', test: (b) => b.slice(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) },
     { type: 'image/webp', ext: 'webp', test: (b) => b.slice(0, 4).toString('latin1') === 'RIFF' && b.slice(8, 12).toString('latin1') === 'WEBP' },
     { type: 'image/gif', ext: 'gif', test: (b) => ['GIF87a', 'GIF89a'].includes(b.slice(0, 6).toString('latin1')) },
+    // Taken wherever a JPEG is, so no route has to list them.
+    { type: 'image/heic', ext: 'heic', likeJpeg: true, test: isHeic },
+    { type: 'image/avif', ext: 'avif', likeJpeg: true, test: isAvif },
+    { type: 'image/tiff', ext: 'tiff', likeJpeg: true, test: isTiff },
+    { type: 'image/bmp', ext: 'bmp', likeJpeg: true, test: isBmp },
     { type: 'application/pdf', ext: 'pdf', test: (b) => b.slice(0, 5).toString('latin1') === '%PDF-' },
     // Alert sounds (admin uploads one for a new order / a ride request). Stored as they are; only served with their own audio type.
     { type: 'audio/mpeg', ext: 'mp3', test: (b) => b.slice(0, 3).toString('latin1') === 'ID3' || (b[0] === 0xff && (b[1] & 0xe0) === 0xe0) },
@@ -51,7 +57,8 @@ const MAX_IMAGE_EDGE = 1600; // px, the longest side
 const HD = { maxEdge: 2560, quality: 92 };
 const toWebp = async (buffer, kind, { maxEdge = MAX_IMAGE_EDGE, quality = WEBP_QUALITY } = {}) => {
     try {
-        return await sharp(buffer, { animated: kind.type === 'image/gif', limitInputPixels: 100_000_000 })
+        const { data, raw } = await readable(buffer, kind.type);
+        return await sharp(data, { animated: kind.type === 'image/gif', limitInputPixels: 100_000_000, ...(raw && { raw }) })
             .rotate()
             .resize({ width: maxEdge, height: maxEdge, fit: 'inside', withoutEnlargement: true }) // a 12 MP phone photo is not needed at full size, and it is slow to download and decode in a list
             .webp({ quality })
@@ -98,8 +105,8 @@ export const createFileStorage = ({ config = defaultConfig, root = config.upload
 
     const write = async ({ buffer, folder = 'misc', visibility = 'public', allow = null, hd = false }) => {
         const kind = detectFileType(buffer);
-        if (!kind || (allow && !allow.includes(kind.type))) {
-            throw ApiError.badRequest(allow ? 'This file type is not allowed here' : 'Only JPG, PNG, WebP, GIF, PDF or MP3/WAV/OGG files can be uploaded', { code: 'FILE_TYPE' });
+        if (!kind || (allow && !allow.includes(kind.type) && !(kind.likeJpeg && allow.includes('image/jpeg')))) {
+            throw ApiError.badRequest(allow ? 'This file type is not allowed here' : 'Only JPG, PNG, WebP, GIF, HEIC, AVIF, TIFF, BMP, PDF or MP3/WAV/OGG files can be uploaded', { code: 'FILE_TYPE' });
         }
         const isImage = kind.type.startsWith('image/');
         const body = isImage ? await toWebp(buffer, kind, hd ? HD : undefined) : buffer;

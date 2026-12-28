@@ -150,6 +150,33 @@ describe('file storage', () => {
         await assert.rejects(storage.put({ buffer: fake, folder: 'conv' }), (e) => e.statusCode === 400 && e.code === 'FILE_TYPE' && /could not be read/.test(e.message));
     });
 
+    test('HEIC, AVIF, TIFF and BMP are taken wherever a JPEG is, and become WebP', async () => {
+        const sharp = (await import('sharp')).default;
+        const red = sharp({ create: { width: 7, height: 5, channels: 3, background: '#e01020' } });
+        // 24-bit BMP, bottom row first: the top half red, the bottom half blue; rows padded to 4 bytes
+        const bmp = Buffer.alloc(54 + 4 * 24);
+        bmp.write('BM'); bmp.writeUInt32LE(bmp.length, 2); bmp.writeUInt32LE(54, 10); bmp.writeUInt32LE(40, 14);
+        bmp.writeInt32LE(7, 18); bmp.writeInt32LE(4, 22); bmp.writeUInt16LE(1, 26); bmp.writeUInt16LE(24, 28);
+        for (let y = 0; y < 4; y += 1) for (let x = 0; x < 7; x += 1) bmp[54 + y * 24 + x * 3 + (y >= 2 ? 2 : 0)] = 255;
+        const samples = { avif: await red.clone().avif().toBuffer(), tiff: await red.clone().tiff().toBuffer(), bmp };
+        for (const [ext, buffer] of Object.entries(samples)) {
+            assert.equal(detectFileType(buffer).ext, ext);
+            const r = await storage.put({ buffer, folder: 'conv', allow: ['image/jpeg', 'image/png'] });
+            assert.match(r.key, /\.webp$/, ext);
+            const { data, info } = await sharp(await fs.readFile(path.join(dir, r.key))).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+            assert.equal(info.width, 7, ext);
+            assert.ok(data[0] > 150 && data[2] < 100, `${ext}: the top left pixel is red`);
+            await assert.rejects(storage.put({ buffer, allow: ['audio/mpeg'] }), (e) => e.code === 'FILE_TYPE');
+        }
+        // The first bytes of an iPhone photo with nothing readable behind them: a clear 400, and the next upload still works.
+        const heic = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from('ftypheic'), Buffer.alloc(4), Buffer.from('mif1heic'), Buffer.alloc(60, 1)]);
+        assert.equal(detectFileType(heic).ext, 'heic');
+        await assert.rejects(storage.put({ buffer: heic, folder: 'conv' }), (e) => e.statusCode === 400 && /could not be read/.test(e.message));
+        await assert.rejects(storage.put({ buffer: bmp.subarray(0, 90), folder: 'conv' }), (e) => e.statusCode === 400);
+        // A video has the same kind of header and is still refused.
+        assert.equal(detectFileType(Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from('ftypisom'), Buffer.alloc(4), Buffer.from('isommp42'), Buffer.alloc(20)])), null);
+    });
+
     test('public files are served only for keys this storage could have written', async () => {
         const a = await storage.put({ buffer: JPG, folder: 'food/menu' });
         const r = await storage.readPublic(a.key);

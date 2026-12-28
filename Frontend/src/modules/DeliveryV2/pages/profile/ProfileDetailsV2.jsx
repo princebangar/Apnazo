@@ -1,3 +1,4 @@
+import { isImageFile } from "@/shared/utils/imageFile"
 import { useRef, useState, useEffect } from "react"
 import { useNavigate } from "react-router-dom"
 import { 
@@ -327,7 +328,7 @@ export const ProfileDetailsV2 = () => {
   const uploadUpiQrFile = (file) => {
     if (!file) return
 
-    if (!String(file.type || "").startsWith("image/")) {
+    if (!isImageFile(file)) {
       toast.error("Please select an image file")
       return
     }

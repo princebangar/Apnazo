@@ -1,3 +1,4 @@
+import { isImageFile } from "@/shared/utils/imageFile"
 import { useState, useRef } from "react"
 import { Upload, Heart, Star, Calendar, CheckCircle2, X } from "lucide-react"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@food/components/ui/dialog"
@@ -52,12 +53,11 @@ export default function NewAdvertisement() {
 
   const handleFileUpload = (type, file) => {
     const maxSize = 2 * 1024 * 1024 // 2MB
-    const allowedTypes = ["image/png", "image/jpeg", "image/jpg", "image/webp"]
 
-    if (!allowedTypes.includes(file.type)) {
+    if (!isImageFile(file)) {
       setFormErrors(prev => ({
         ...prev,
-        [type]: "Invalid file type. Please upload PNG, JPG, JPEG, or WEBP."
+        [type]: "Please choose an image file (JPG, PNG, WebP, HEIC...)."
       }))
       return
     }
@@ -361,7 +361,7 @@ export default function NewAdvertisement() {
                         <input
                           ref={profileInputRef}
                           type="file"
-                          accept="image/png,image/jpeg,image/jpg,image/webp"
+                          accept="image/*"
                           onChange={(e) => {
                             if (e.target.files && e.target.files[0]) {
                               handleFileUpload("profileImage", e.target.files[0])
@@ -393,7 +393,7 @@ export default function NewAdvertisement() {
                           >
                             <Upload className="w-8 h-8 text-slate-400 mx-auto mb-2" />
                             <p className="text-sm font-medium text-blue-600 mb-1">Click to Upload Profile Image</p>
-                            <p className="text-xs text-slate-500">Supports: PNG, JPG, JPEG, WEBP Maximum 2 MB</p>
+                            <p className="text-xs text-slate-500">Supports: PNG, JPG, WEBP, HEIC Maximum 2 MB</p>
                           </div>
                         )}
                         {formErrors.profileImage && (
@@ -408,7 +408,7 @@ export default function NewAdvertisement() {
                         <input
                           ref={coverInputRef}
                           type="file"
-                          accept="image/png,image/jpeg,image/jpg,image/webp"
+                          accept="image/*"
                           onChange={(e) => {
                             if (e.target.files && e.target.files[0]) {
                               handleFileUpload("coverImage", e.target.files[0])
@@ -440,7 +440,7 @@ export default function NewAdvertisement() {
                           >
                             <Upload className="w-8 h-8 text-slate-400 mx-auto mb-2" />
                             <p className="text-sm font-medium text-blue-600 mb-1">Click to Upload Cover Image</p>
-                            <p className="text-xs text-slate-500">Supports: PNG, JPG, JPEG, WEBP Maximum 2 MB</p>
+                            <p className="text-xs text-slate-500">Supports: PNG, JPG, WEBP, HEIC Maximum 2 MB</p>
                           </div>
                         )}
                         {formErrors.coverImage && (

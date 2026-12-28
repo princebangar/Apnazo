@@ -43,7 +43,7 @@ const color = z.string().trim().regex(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i, 'must be 
 
 /** A stored image/video reference: empty, a site path, an http(s) URL, or an inline image (the service turns that into a file). */
 export const MEDIA_MAX = 4_000_000;
-export const INLINE_IMAGE = /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=\s]+$/i;
+export const INLINE_IMAGE = /^data:image\/(png|jpe?g|webp|gif|heic|heif|avif|tiff|bmp);base64,[A-Za-z0-9+/=\s]+$/i;
 export const media = z.string().trim().max(MEDIA_MAX).refine(
     (s) => s === '' || s.startsWith('/') || /^https?:\/\/[^\s]+$/i.test(s) || INLINE_IMAGE.test(s),
     'must be a link, a site path or a PNG/JPG/WebP/GIF image',

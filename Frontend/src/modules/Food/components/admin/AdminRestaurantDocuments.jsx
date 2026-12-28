@@ -1,3 +1,4 @@
+import { isImageFile } from "@/shared/utils/imageFile"
 import { useEffect, useState } from "react"
 import { Link } from "react-router-dom"
 import { FileText, Loader2, Upload } from "lucide-react"
@@ -52,8 +53,8 @@ export default function AdminRestaurantDocuments({ restaurantId, restaurant, onS
 
   const upload = async (key, file) => {
     if (!file) return
-    if (!file.type.startsWith("image/")) {
-      alert("Upload a photo of the document (JPG or PNG)")
+    if (!isImageFile(file)) {
+      alert("Upload a photo of the document (JPG, PNG, HEIC...)")
       return
     }
     setUploading(key)

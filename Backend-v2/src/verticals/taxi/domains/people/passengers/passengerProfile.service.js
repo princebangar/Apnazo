@@ -25,7 +25,7 @@ const patchBody = z.object({
     profileImage: z.union([z.string().max(2000), z.null()]).optional(),
 }).strip();
 
-const DATA_URL = /^data:image\/(?:jpeg|jpg|png|webp|gif);base64,([A-Za-z0-9+/=\s]+)$/i;
+const DATA_URL = /^data:image\/(?:jpeg|jpg|png|webp|gif|heic|heif|avif|tiff|bmp);base64,([A-Za-z0-9+/=\s]+)$/i;
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 
 const oid = (id) => new mongoose.Types.ObjectId(String(id));

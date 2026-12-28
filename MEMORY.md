@@ -239,6 +239,7 @@ Card = % OFF badge, name, rating (count), estimated time, price + cut MRP (UserA
 - Uploads live on the server only (`/var/www/uploads`), also when made from a PC: `UPLOAD_PUBLIC_BASE_URL=https://apnazo.com` in `Backend-v2/.env` (server and PC). On the PC the backend writes, reads and deletes there through signed `/api/v1/files/sync` (`core/files/remoteFiles.js`).
 - A file is deleted about 2 minutes after the last record using it lets go (`core/files/fileCleanup.js`: a mongoose plugin, first import of `apps/api/server.js`; the job runs in production only). Writes through `Model.collection` must call `releaseFiles(old)` themselves.
 - `Backend-v2/seed-assets` (git) holds DEFAULT pictures and sounds only; the API copies missing ones at start. Never add uploads there.
+- Every picture becomes WebP in `storage.put`, whatever the format: JPG, PNG, WebP, GIF, HEIC/HEIF, AVIF, TIFF, BMP (`core/files/imageFormats.js`; HEIC is decoded in a worker thread). SVG is refused on purpose. Web forms check with `isImageFile` (`Frontend/src/shared/utils/imageFile.js`).
 - `npm run uploads:push -- --dry` lists files only this PC has that the database uses; without `--dry` it sends them.
 
 ## Local device testing (how it was done)

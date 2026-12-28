@@ -1,3 +1,4 @@
+import { isImageFile } from "@/shared/utils/imageFile"
 import { useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { Bike, Loader2, Upload, X } from "lucide-react"
@@ -31,7 +32,7 @@ export default function AddDeliveryman() {
   const set = (field, value) => setForm((f) => ({ ...f, [field]: value }))
   const pickFile = (key, file) => {
     if (!file) return
-    if (!/^image\/(png|jpe?g|webp)$/.test(file.type)) return toast.error("Upload a PNG, JPG or WebP image")
+    if (!isImageFile(file)) return toast.error("Please choose an image file (JPG, PNG, WebP, HEIC...).")
     if (file.size > MAX_FILE_BYTES) return toast.error("Each photo must be under 5 MB")
     setFiles((f) => ({ ...f, [key]: file }))
   }
@@ -117,7 +118,7 @@ export default function AddDeliveryman() {
                 ) : (
                   <label className="flex items-center justify-center gap-2 py-3 rounded bg-slate-50 hover:bg-slate-100 cursor-pointer text-xs text-slate-600">
                     <Upload className="w-4 h-4" />Choose image
-                    <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => pickFile(d.key, e.target.files?.[0])} />
+                    <input type="file" accept="image/*" className="hidden" onChange={(e) => pickFile(d.key, e.target.files?.[0])} />
                   </label>
                 )}
               </div>

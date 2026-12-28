@@ -1,3 +1,4 @@
+import { isImageFile } from "@/shared/utils/imageFile"
 import { useState, useMemo, useRef, useEffect } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { 
@@ -523,10 +524,9 @@ export default function HubMenu() {
   const handleAddonImageAdd = (e) => {
     const files = Array.from(e.target.files)
     
-    const allowedTypes = ["image/png", "image/jpeg", "image/jpg", "image/webp", "image/heic", "image/heif"]
     const validFiles = files.filter(file => {
-      if (!allowedTypes.includes(file.type)) {
-        toast.error(`${file.name}: Invalid file type. Please upload PNG, JPG, JPEG, WEBP, HEIC, or HEIF.`)
+      if (!isImageFile(file)) {
+        toast.error(`${file.name}: Please choose an image file (JPG, PNG, WebP, HEIC...).`)
         return false
       }
       const maxSize = 5 * 1024 * 1024 // 5MB

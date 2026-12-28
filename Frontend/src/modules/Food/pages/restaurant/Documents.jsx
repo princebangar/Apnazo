@@ -1,3 +1,4 @@
+import { isImageFile } from "@/shared/utils/imageFile"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { ArrowLeft, CheckCircle2, Clock, FileText, Loader2, Upload, XCircle } from "lucide-react"
 import { toast } from "sonner"
@@ -128,8 +129,8 @@ export default function Documents() {
 
   const upload = async (field, file) => {
     if (!file) return
-    if (!file.type.startsWith("image/")) {
-      toast.error("Upload a photo of the document (JPG or PNG)")
+    if (!isImageFile(file)) {
+      toast.error("Upload a photo of the document (JPG, PNG, HEIC...)")
       return
     }
     setUploading(field)

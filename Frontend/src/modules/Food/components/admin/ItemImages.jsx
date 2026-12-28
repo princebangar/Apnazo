@@ -1,3 +1,4 @@
+import { isImageFile } from "@/shared/utils/imageFile"
 import { useRef, useState } from "react"
 import { ChevronLeft, ChevronRight, ImagePlus, Star, X } from "lucide-react"
 import { toast } from "sonner"
@@ -49,7 +50,7 @@ export function ItemImagesField({ value = [], onChange, max = MAX_ITEM_IMAGES, d
     if (picked.length === 0) return
     const ok = []
     for (const f of picked) {
-      if (!String(f.type || "").startsWith("image/")) { toast.error(`${f.name} is not an image`); continue }
+      if (!isImageFile(f)) { toast.error(`${f.name} is not an image`); continue }
       if (f.size > MAX_BYTES) { toast.error(`${f.name} is larger than 10 MB`); continue }
       ok.push(f)
     }

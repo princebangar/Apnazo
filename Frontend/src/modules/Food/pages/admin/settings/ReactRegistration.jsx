@@ -121,7 +121,7 @@ export default function ReactRegistration() {
                   </div>
                   <input
                     type="file"
-                    accept="image/jpeg,image/jpg,image/png"
+                    accept="image/*"
                     onChange={handleImageUpload}
                     className="hidden"
                   />

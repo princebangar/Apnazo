@@ -1,3 +1,4 @@
+import { isImageFile } from "@/shared/utils/imageFile"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { Loader2, RefreshCw, Search, Upload, Undo2, Ban } from "lucide-react"
 import { toast } from "sonner"
@@ -98,7 +99,7 @@ export default function Store99() {
     const file = e.target.files?.[0]
     e.target.value = ""
     if (!file || uploading) return
-    if (!file.type.startsWith("image/")) return toast.error("Choose an image file")
+    if (!isImageFile(file)) return toast.error("Choose an image file")
     setUploading(true)
     try {
       const res = await uploadAPI.uploadMedia(file, { folder: "store99" })

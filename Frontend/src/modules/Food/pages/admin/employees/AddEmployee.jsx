@@ -183,7 +183,7 @@ export default function AddEmployee() {
                 <div className="border-2 border-dashed border-slate-300 rounded-lg p-8 text-center hover:border-blue-500 transition-colors cursor-pointer">
                   <input
                     type="file"
-                    accept="image/jpeg,image/jpg,image/png,image/gif"
+                    accept="image/*"
                     onChange={(e) => handleFileUpload("employeeImage", e.target.files[0])}
                     className="hidden"
                     id="employee-image-upload"
