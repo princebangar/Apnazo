@@ -128,13 +128,14 @@ const unreadable = (buf) => {
 };
 
 /**
- * File bytes -> [{ row, values: { category, name, ... } }] (row = the sheet's own row number). Row 1 is the header; when it
+ * File bytes -> [{ row, values: { category, name, ... }, photo }] (row = the sheet's own row number). Row 1 is the header; when it
  * names the template's columns they are matched by name, otherwise by position. Blank rows are skipped.
  */
 export const readSheet = async (buffer) => {
     const buf = Buffer.isBuffer(buffer) ? buffer : Buffer.from(buffer || []);
     if (!buf.length) throw ApiError.badRequest('The file is empty');
     let grid;
+    const photos = new Map(); // row number -> the picture pasted into that row
     if (buf.subarray(0, 2).toString('latin1') === 'PK') {
         const wb = new ExcelJS.Workbook();
         try { await wb.xlsx.load(buf); } catch { throw ApiError.badRequest(unreadable(buf), { code: 'BAD_FILE' }); }
@@ -146,6 +147,11 @@ export const readSheet = async (buffer) => {
             const vals = []; for (let c = 1; c <= Math.max(r.cellCount, KEYS.length); c += 1) vals.push(cellText(r.getCell(c).value));
             grid.push({ n, vals });
         });
+        for (const img of sheet.getImages()) {
+            const n = (img.range?.tl?.nativeRow ?? -1) + 1;
+            const file = wb.getImage(Number(img.imageId))?.buffer;
+            if (n > 1 && file && !photos.has(n)) photos.set(n, Buffer.from(file));
+        }
     } else {
         if (buf.includes(0)) throw ApiError.badRequest(unreadable(buf), { code: 'BAD_FILE' });
         const text = buf.toString('utf8').replace(/^﻿/, '');
@@ -162,7 +168,7 @@ export const readSheet = async (buffer) => {
         const values = {};
         if (byName) named.forEach((k, i) => { if (k) values[k] = vals[i] ?? ''; });
         else KEYS.forEach((k, i) => { values[k] = vals[i] ?? ''; });
-        rows.push({ row: n, values });
+        rows.push({ row: n, values, photo: photos.get(n) || null });
     }
     if (rows.length > MAX_BULK_ROWS) throw ApiError.badRequest(`At most ${MAX_BULK_ROWS} dishes per upload. Split the file and upload the parts.`, { code: 'TOO_MANY_ROWS' });
     if (!rows.length) throw ApiError.badRequest('No dishes found in the file', { code: 'NO_ROWS' });

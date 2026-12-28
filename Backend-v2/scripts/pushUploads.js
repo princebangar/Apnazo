@@ -37,9 +37,9 @@ await disconnectMongo();
 let sent = 0; let onServer = 0; let failed = 0; const nowhere = [];
 for (const key of used) {
     const link = key.startsWith('private/') ? storage.signedUrl(key) : storage.publicUrl(key);
-    const res = await fetch(link, { method: 'HEAD', signal: AbortSignal.timeout(20_000) });
-    if (res.ok) { onServer += 1; continue; }
-    if (res.status !== 404) { failed += 1; console.error(`${key}: the server answered ${res.status}`); continue; }
+    try {
+        if (await remote.has(link)) { onServer += 1; continue; }
+    } catch (err) { failed += 1; console.error(`${key}: ${err.message}`); continue; }
     let body;
     try { body = await fs.readFile(path.join(folder, key)); } catch { nowhere.push(key); continue; }
     try {

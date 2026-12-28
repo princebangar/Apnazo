@@ -1,6 +1,7 @@
 import { test, describe, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import ExcelJS from 'exceljs';
+import sharp from 'sharp';
 import { startAdminApp } from './helpers/qcAdminHarness.js';
 import { multipart } from './helpers/qcPartnerHarness.js';
 import { makeRestaurant, makeItem, makeCategory } from './helpers/qcFactories.js';
@@ -349,7 +350,7 @@ describe('restaurant menu tools: combos, bulk upload, analytics, whole-menu save
             assert.equal(await QCCategory.countDocuments(), catsBefore);
         });
 
-        test('pure veg rule, outside image links ignored with a warning, an .xlsx file works the same', async () => {
+        test('pure veg rule, an image link that does not open gives a warning, an .xlsx file works the same', async () => {
             await QCSeller.updateOne({ _id: a._id }, { $set: { pureVegRestaurant: true } });
             const bad = await A('POST', '/bulk-upload', { mp: csv('Mains,Chicken Curry,,250,Non-Veg,,,,,,,,,,,,,,,') });
             assert.equal(bad.body.data.applied, false);
@@ -366,6 +367,26 @@ describe('restaurant menu tools: combos, bulk upload, analytics, whole-menu save
             const dal = await QCItem.findOne({ name: 'Dal Makhani' }).lean();
             assert.equal(dal.image, '', 'the outside link was not stored');
             assert.equal(dal.price, 220);
+        });
+
+        test('a photo pasted into the sheet is stored as our own WebP; the same sheet again changes nothing', async () => {
+            const png = await sharp({ create: { width: 30, height: 20, channels: 3, background: '#0a0' } }).png().toBuffer();
+            const wb = new ExcelJS.Workbook();
+            const sh = wb.addWorksheet('Menu Template');
+            sh.addRow(HEADER.split(','));
+            sh.addRow(['Mains', 'Dal Fry', '', 200, 'Veg', '', '20 mins']);
+            sh.addRow(['Mains', 'Jeera Rice', '', 150, 'Veg', '', '20 mins']);
+            sh.addImage(wb.addImage({ buffer: png, extension: 'png' }), { tl: { col: 7, row: 2 }, ext: { width: 30, height: 20 } });
+            const buffer = Buffer.from(await wb.xlsx.writeBuffer());
+            const send = () => A('POST', '/bulk-upload', { mp: multipart({}, [{ name: 'file', filename: 'menu.xlsx', type: 'application/octet-stream', buffer }]) });
+            const r = await send();
+            assert.equal(r.body.data.applied, true, r.text);
+            assert.deepEqual(r.body.data.warnings, []);
+            const rice = await QCItem.findOne({ name: 'Jeera Rice' }).lean();
+            assert.match(rice.image, /\/api\/v1\/files\/public\/dishes\/[a-f0-9]{32}\.webp$/);
+            assert.equal((await QCItem.findOne({ name: 'Dal Fry' }).lean()).image, '');
+            assert.equal((await send()).body.data.updated, 2);
+            assert.equal((await QCItem.findOne({ name: 'Jeera Rice' }).lean()).image, rice.image);
         });
 
         test('no file, an empty file, an old .xls or binary junk is a clear 400; customers and riders cannot upload', async () => {

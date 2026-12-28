@@ -1735,6 +1735,7 @@ export const restaurantAPI = {
     const formData = new FormData();
     formData.append("file", file);
     return apiClient.post("/food/restaurant/bulk-upload", formData, {
+      timeout: 90000, // the server copies the photos of the sheet
       headers: { "Content-Type": "multipart/form-data" },
       contextModule: "restaurant",
     });

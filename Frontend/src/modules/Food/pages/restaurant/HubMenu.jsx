@@ -2618,7 +2618,7 @@ export default function HubMenu() {
                       <div className="flex-1">
                         <h4 className="text-sm font-bold text-red-900 mb-1">Step 2: Upload Excel File</h4>
                         <p className="text-xs text-red-700 mb-4">
-                          Upload the filled Excel file (max 500 items). Include image URLs if available.
+                          Upload the filled Excel file (max 500 items). For photos, put a public picture link in "Image URL" or paste the picture into the row.
                         </p>
                         
                         <input
@@ -2711,6 +2711,22 @@ export default function HubMenu() {
                                 Row {err.row}
                               </span>
                               <span className="text-red-600 py-0.5">{err.error}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {bulkUploadResults.warnings?.length > 0 && (
+                      <div className="text-left mb-8">
+                        <h5 className="text-sm font-bold text-gray-900 mb-3 ml-1">Notes:</h5>
+                        <div className="bg-gray-50 rounded-xl p-3 border border-gray-100 max-h-40 overflow-y-auto space-y-2">
+                          {bulkUploadResults.warnings.map((w, idx) => (
+                            <div key={idx} className="flex gap-2 text-xs">
+                              <span className="font-bold text-gray-500 bg-gray-200 px-1.5 py-0.5 rounded whitespace-nowrap h-fit">
+                                Row {w.row}
+                              </span>
+                              <span className="text-amber-700 py-0.5">{w.warning}</span>
                             </div>
                           ))}
                         </div>

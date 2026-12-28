@@ -12,6 +12,7 @@ import { hmacSha256Hex, safeSignatureEqual } from '../../platform/util/safeCompa
  */
 const VALID_MS = 5 * 60_000;
 const TIMEOUT_MS = 60_000;
+const TRIES = 3; // a weak connection drops some requests; every request here is safe to repeat
 
 const sha256 = (body) => crypto.createHash('sha256').update(body || '').digest('hex');
 const signatureOf = ({ secret, method, key, exp, body }) => hmacSha256Hex(hmacSha256Hex(secret, 'file-sync'), `${method}|${key}|${exp}|${sha256(body)}`);
@@ -26,10 +27,13 @@ export const checkSyncSignature = ({ secret, method, key, exp, sig, body, now })
 export const createRemoteFiles = ({ config, fetchImpl = (...a) => fetch(...a), now = Date.now }) => {
     const base = config.upload.publicBaseUrl;
     const call = async (url, init) => {
-        try {
-            return await fetchImpl(url, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) });
-        } catch (err) {
-            throw ApiError.unavailable(`The file server ${base} did not answer (${err?.cause?.code || err.message}).`);
+        for (let left = TRIES - 1; ; left -= 1) {
+            try {
+                return await fetchImpl(url, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) });
+            } catch (err) {
+                if (left > 0 && err?.name !== 'TimeoutError') continue;
+                throw ApiError.unavailable(`The file server ${base} did not answer (${err?.cause?.code || err.message}).`);
+            }
         }
     };
     const sync = async (method, key, body) => {
@@ -42,6 +46,11 @@ export const createRemoteFiles = ({ config, fetchImpl = (...a) => fetch(...a), n
         throw ApiError.unavailable(`The file server ${base} ${why}.`);
     };
     return {
+        has: async (url) => {
+            const res = await call(url, { method: 'HEAD' });
+            if (!res.ok && res.status !== 404) throw ApiError.unavailable(`The file server ${base} answered ${res.status}.`);
+            return res.ok;
+        },
         put: (key, body) => sync('PUT', key, body),
         remove: (key) => sync('DELETE', key),
         get: async (url) => {

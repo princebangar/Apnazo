@@ -11,6 +11,7 @@ import { mergeSlabs } from '../../../../core/pricing/bulkSlabs.js';
 import { resolveBulkSetting } from '../../../../core/orders/bulkResolve.js';
 import { normalizeAvailabilityScheduleInput } from '../menu/availability.js';
 import { images as defaultImages } from './images.js';
+import { sheetPhotos as defaultSheetPhotos } from '../../../../core/files/sheetPhotos.js';
 import { categorySchema, addonSchema, parseWith, isObjectId } from './partner.validators.js';
 import { buildTemplate, readSheet, rowToDish, keepSizes } from './bulkMenu.js';
 import { FOOD_INSTANT, CATEGORY_STAGED, stagedChanges, restage, overlay, photosOf } from '../menu/pendingEdit.js';
@@ -85,7 +86,7 @@ const foodSchema = z.object({
 
 const sentFile = (files, field) => Array.isArray(files) && files.some((x) => x.field === field); // a photo sent as a file has no text field beside it
 
-export const createPartnerMenu = ({ images = defaultImages, now = () => new Date() } = {}) => {
+export const createPartnerMenu = ({ images = defaultImages, sheetPhotos = defaultSheetPhotos, now = () => new Date() } = {}) => {
     const restaurant = async (rid) => {
         const r = await QCSeller.findOne({ _id: oid(rid), deletedAt: null }).select('pureVegRestaurant').lean();
         if (!r) throw ApiError.notFound('Restaurant not found');
@@ -516,9 +517,10 @@ export const createPartnerMenu = ({ images = defaultImages, now = () => new Date
      * approval); if any row is wrong NOTHING is written and every bad row is reported. A row whose Item Name matches one of
      * the restaurant's dishes updates that dish (old behaviour), otherwise it creates one in the approval queue. A category
      * the restaurant cannot use yet is created as its own category (pending review, like the category screen).
-     * An image link is accepted only if this server issued it; an outside link is ignored with a warning (no remote fetch).
+     * A picture link from another site, or a photo pasted into the row, is copied to our own storage once every row is valid
+     * (core/files/sheetPhotos.js), then the rows are checked again with it: `photos` is that second round.
      */
-    const bulkUpload = async (rid, file) => {
+    const bulkUpload = async (rid, file, photos = null) => {
         await restaurant(rid);
         if (!file?.buffer) throw ApiError.badRequest('Please upload the menu sheet (.xlsx or .csv)');
         const rows = await readSheet(file.buffer);
@@ -532,8 +534,8 @@ export const createPartnerMenu = ({ images = defaultImages, now = () => new Date
         const newCats = new Map();
         const ownCatCount = await QCCategory.countDocuments({ restaurantId: oid(rid) });
 
-        const errors = []; const warnings = []; const creates = []; const updates = []; const seen = new Set();
-        for (const { row, values } of rows) {
+        const errors = []; const warnings = []; const creates = []; const updates = []; const seen = new Set(); const toCopy = [];
+        for (const { row, values, photo } of rows) {
             const parsed = rowToDish(values);
             if (parsed.error) { errors.push({ row, name: values.name || '', error: parsed.error }); continue; }
             const key = parsed.body.name.trim().toLowerCase();
@@ -550,10 +552,17 @@ export const createPartnerMenu = ({ images = defaultImages, now = () => new Date
             }
             const body = { ...parsed.body, ...(cat.planned ? {} : { categoryId: String(cat._id) }) };
             if (existing && body.variants) body.variants = keepSizes(existing, body.variants);
-            if (parsed.imageUrl) {
+            let source = photo;
+            if (!source && parsed.imageUrl) {
                 try {
                     body.image = images.fromReference(parsed.imageUrl, { visibility: 'public', current: [existing?.image].filter(Boolean) });
-                } catch { warnings.push({ row, name: parsed.body.name, warning: 'Image URL ignored: upload the photo from the menu screen' }); }
+                } catch { source = parsed.imageUrl; }
+            }
+            if (source && !photos) toCopy.push(source);
+            else if (source) {
+                const copied = photos(source);
+                if (copied.url) body.image = copied.url;
+                else warnings.push({ row, name: parsed.body.name, warning: copied.error });
             }
             for (const w of parsed.warnings) warnings.push({ row, name: parsed.body.name, warning: w });
             const doc = existing || new QCItem({ restaurantId: oid(rid), name: 'pending', price: 0 });
@@ -579,6 +588,7 @@ export const createPartnerMenu = ({ images = defaultImages, now = () => new Date
         if (errors.length) {
             return { applied: false, total, success: 0, failed: errors.length, created: 0, updated: 0, categoriesCreated: 0, errors, warnings };
         }
+        if (toCopy.length) return bulkUpload(rid, file, await sheetPhotos(toCopy, 'dishes'));
 
         // Write: categories, then the new dishes in one insert, then the edits. If the insert fails, what this call created is removed.
         const at = now();
