@@ -127,7 +127,7 @@ export const createWorkerAccount = ({
     };
 
     // ---------------------------------------------------------------- sign-in
-    const requestOtp = (phone) => otp.request(PURPOSE.login, phone, { length: 6 });
+    const requestOtp = (phone) => otp.request(PURPOSE.login, phone);
 
     const verifyOtp = async (rawPhone, code, { fcmToken } = {}) => {
         const { phone } = await otp.verify(PURPOSE.login, rawPhone, code);

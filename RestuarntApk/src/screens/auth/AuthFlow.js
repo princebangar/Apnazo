@@ -24,7 +24,7 @@ import ResubmitDocumentsScreen from './ResubmitDocumentsScreen';
 import WorkerRegisterScreen from './WorkerRegisterScreen';
 import TermsAccept from './Terms';
 
-const OTP_LENGTH = 6;
+const OTP_LENGTH = 4;
 const SHEET_OVERLAP = 28;
 const validPhone = p => /^[6-9]\d{9}$/.test(p);
 const pretty = p => `${p.slice(0, 5)} ${p.slice(5)}`.trim();
@@ -150,7 +150,7 @@ export default function AuthFlow({ kind = 'restaurant', onChangeType }) {
       showToast({
         type: 'info',
         title: 'OTP sent',
-        message: `6-digit code sent to +91 ${pretty(phone)}.`,
+        message: `4-digit code sent to +91 ${pretty(phone)}.`,
         duration: 3500,
       });
     });
@@ -177,7 +177,7 @@ export default function AuthFlow({ kind = 'restaurant', onChangeType }) {
 
   const verify = () =>
     guarded(async () => {
-      if (code.length !== OTP_LENGTH) throw new Error('Enter the 6-digit code.');
+      if (code.length !== OTP_LENGTH) throw new Error('Enter the 4-digit code.');
       setDraft(null); setDraftToken('');
       if (isWorker) {
         const d = await workerApi.verifyOtp(phone, code, await pushTokenForSignIn());
@@ -367,7 +367,7 @@ export default function AuthFlow({ kind = 'restaurant', onChangeType }) {
     if (step === 'otp') {
       return (
         <>
-          <AppText style={s.cardTitle}>Enter the 6-digit Code</AppText>
+          <AppText style={s.cardTitle}>Enter the 4-digit Code</AppText>
           <AppText style={s.cardSub}>
             Sent to <AppText style={{ fontWeight: fw.bold, color: colors.text }}>+91 {pretty(phone)}</AppText>
           </AppText>
@@ -412,7 +412,7 @@ export default function AuthFlow({ kind = 'restaurant', onChangeType }) {
           </IconCircle>
           <View style={{ flex: 1, marginLeft: 14 }}>
             <AppText style={[s.cardTitle, { fontSize: fs.cardTitle, fontWeight: fw.bold }]}>Log In or Sign Up</AppText>
-            <AppText style={[s.cardSub, { fontSize: fs.meta, lineHeight: lh.meta, marginTop: 3 }]}>Enter your mobile number. We will send you a 6-digit code by SMS.</AppText>
+            <AppText style={[s.cardSub, { fontSize: fs.meta, lineHeight: lh.meta, marginTop: 3 }]}>Enter your mobile number. We will send you a 4-digit code by SMS.</AppText>
           </View>
         </View>
         <PhoneField

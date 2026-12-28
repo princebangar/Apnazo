@@ -66,7 +66,7 @@ export const createOtpService = ({
     const hash = (purpose, phone, code) =>
         crypto.createHmac('sha256', config.auth.refreshSecret).update(`${purpose}|${phone}|${code}`).digest('hex');
 
-    /** `length` is 4 unless a flow asks for more (the restaurant app uses 6). */
+    /** `length` is 4 for every login; keep it so, the apps and the web have 4 boxes. */
     const request = async (purpose, rawPhone, { length = 4 } = {}) => {
         const phone = normalizePhone(rawPhone);
         if (!phone) throw ApiError.badRequest('Enter a valid 10-digit phone number');
@@ -84,11 +84,14 @@ export const createOtpService = ({
         // Dev override: OTP_FIXED_CODE as set for 4-digit flows; a longer flow gets the same idea ('123456'.slice) so a dev can still type it.
         const live = typeof sender.isLive === 'function' ? await sender.isLive() : false;
         const devCode = !live && !config.isProd && config.otp?.fixedCode ? (length === 4 ? config.otp.fixedCode : '1234567890'.slice(0, length)) : '';
-        const code = devCode || String(crypto.randomInt(0, 10 ** length)).padStart(length, '0');
+        // USE_DEFAULT_OTP: the same known code in production too, only while SMS is not live. Nothing is sent then.
+        const defaultCode = !live && !devCode && config.otp?.useDefault ? '1234567890'.slice(0, length) : '';
+        const code = devCode || defaultCode || String(crypto.randomInt(0, 10 ** length)).padStart(length, '0');
         await Model.updateMany({ purpose, phone, consumedAt: null }, { $set: { consumedAt: at } });
         const row = await Model.create({ purpose, phone, codeHash: hash(purpose, phone, code), expiresAt: new Date(at.getTime() + ttlMs), createdAt: at });
         try {
-            await sender.send({ phone, code, purpose });
+            if (defaultCode) logger.warn(`[otp] USE_DEFAULT_OTP is on and SMS is not live: the default code was issued for ***${phone.slice(-4)}`);
+            else await sender.send({ phone, code, purpose });
         } catch (err) {
             await Model.deleteOne({ _id: row._id }).catch(() => {});
             if (err instanceof ApiError) throw err;

@@ -131,7 +131,7 @@ export default function ChangeLoginNumberDialog({ open, onOpenChange, currentPho
               <span className="mb-1.5 block text-xs font-semibold text-gray-700">Code</span>
               <input
                 value={otp}
-                onChange={(e) => { setOtp(e.target.value.replace(/\D/g, "").slice(0, 6)); if (error) setError("") }}
+                onChange={(e) => { setOtp(e.target.value.replace(/\D/g, "").slice(0, 4)); if (error) setError("") }}
                 inputMode="numeric"
                 autoComplete="one-time-code"
                 className={`${field} text-center text-xl tracking-[0.4em]`}

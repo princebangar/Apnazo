@@ -34,10 +34,10 @@ describe('QC seller sign-up: register, document rejected, resubmit', () => {
         await QCZone.create({ name: 'Indore', boundary_mode: 'circle', circle_center: { lat: 22.72, lng: 75.86 }, circle_radius_meters: 20000, isActive: true });
     });
 
-    const token = async () => (await svc.verifyOtp({ phone: PHONE, otp: '123456', type: 'store' })).onboardingToken;
+    const token = async () => (await svc.verifyOtp({ phone: PHONE, otp: '1234', type: 'store' })).onboardingToken;
 
     test('a new number is "new", and the application saves every field of the form', async () => {
-        const v = await svc.verifyOtp({ phone: PHONE, otp: '123456', type: 'store' });
+        const v = await svc.verifyOtp({ phone: PHONE, otp: '1234', type: 'store' });
         assert.equal(v.state, 'new');
         const out = await svc.submitApplication(v.onboardingToken, body());
         assert.equal(out.state, 'pending');
@@ -70,7 +70,7 @@ describe('QC seller sign-up: register, document rejected, resubmit', () => {
         // what the admin route does for "reject PAN"
         await QCSeller.updateOne({ _id: row._id }, { $set: { status: 'rejected', rejectionReason: 'PAN card: blurry', documentChecks: { pan: { status: 'rejected', reason: 'blurry' }, gst: { status: 'approved' }, fssai: { status: 'approved' } } } });
 
-        const again = await svc.verifyOtp({ phone: PHONE, otp: '123456', type: 'store' });
+        const again = await svc.verifyOtp({ phone: PHONE, otp: '1234', type: 'store' });
         assert.equal(again.state, 'rejected');
         assert.deepEqual(again.application.toFix, ['pan']);
         assert.equal(again.application.explicit, true);

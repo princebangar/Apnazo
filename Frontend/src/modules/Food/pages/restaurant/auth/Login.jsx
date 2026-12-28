@@ -85,7 +85,7 @@ export default function RestaurantLogin() {
         )}
         <div>
           <h1 className="text-[28px] font-bold leading-tight text-ink">Sign in to your restaurant</h1>
-          <p className="mt-1.5 text-[15px] text-ink-2">We&rsquo;ll send a 6-digit code to your registered number.</p>
+          <p className="mt-1.5 text-[15px] text-ink-2">We&rsquo;ll send a 4-digit code to your registered number.</p>
         </div>
 
         <form onSubmit={handleSendOTP} noValidate className={`space-y-5 ${AUTH_CARD}`}>

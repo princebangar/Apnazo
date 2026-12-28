@@ -29,7 +29,7 @@ export const plateOnly = (t, max = 16) =>
 export const nameOnly = (t, max = 60) =>
   String(t ?? '').replace(/[^A-Za-z .'-]/g, '').slice(0, max);
 
-export const LIMITS = { phone: 10, pin: 6, pan: 10, account: 18, ifsc: 11, aadhaar: 12, otp: 6 };
+export const LIMITS = { phone: 10, pin: 6, pan: 10, account: 18, ifsc: 11, aadhaar: 12, otp: 4 };
 
 export const validate = {
   required: (v, label) => (String(v ?? '').trim() ? '' : `${label} is required`),

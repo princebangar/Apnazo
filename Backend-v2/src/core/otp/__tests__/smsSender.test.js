@@ -98,6 +98,25 @@ describe('the OTP service with SMS on and off', () => {
         await assert.rejects(svc.request('login', '9876543210'), (e) => e.statusCode === 503);
     });
 
+    test('USE_DEFAULT_OTP in production: 1234 works while SMS is off, a wrong code does not', async () => {
+        const prod = { ...config, isProd: true, otp: { useDefault: true, fixedCode: undefined, relaxedLimits: false } };
+        const sender = createSmsSender({ credentials: { sms: async () => cfgOf({ enabled: false }) }, config: prod, log: quiet });
+        const svc = createOtpService({ sender, config: prod });
+        await svc.request('login', '9876543210');
+        await assert.rejects(svc.verify('login', '9876543210', '9999'));
+        assert.deepEqual(await svc.verify('login', '9876543210', '1234'), { phone: '9876543210' });
+    });
+
+    test('USE_DEFAULT_OTP stops by itself once SMS is live: a random code is sent', async () => {
+        const prod = { ...config, isProd: true, otp: { useDefault: true, fixedCode: undefined, relaxedLimits: false } };
+        const codes = [];
+        const sender = { isLive: async () => true, send: async ({ code }) => { codes.push(code); } };
+        const svc = createOtpService({ sender, config: prod });
+        for (let i = 0; i < 6; i += 1) await svc.request('login', `987654321${i}`);
+        assert.equal(codes.length, 6);
+        assert.ok(new Set(codes).size > 1);
+    });
+
     test('SMS ON but not complete (no template id) behaves as OFF, never half-sends', async () => {
         let hit = 0;
         const sender = createSmsSender({ credentials: { sms: async () => cfgOf({ templateId: '' }) }, config: dev, log: quiet, fetchImpl: async () => { hit += 1; return { ok: true, status: 200, text: async () => '{}' }; } });

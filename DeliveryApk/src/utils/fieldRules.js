@@ -89,10 +89,10 @@ export const RULES = {
     keyboardType: 'email-address', maxLength: 120, autoCapitalize: 'none', sanitize: v => String(v ?? '').replace(/\s/g, '').slice(0, 120),
     validate: v => (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) ? '' : 'Enter a valid email, e.g. name@gmail.com'),
   },
-  // The 6-digit sign-in code and the customer's 4-digit delivery code.
+  // The 4-digit sign-in code and the customer's 4-digit delivery code.
   otp: {
-    keyboardType: 'number-pad', maxLength: 6, sanitize: v => digitsOnly(v, 6),
-    validate: v => need(v, 6, 'The code'),
+    keyboardType: 'number-pad', maxLength: 4, sanitize: v => digitsOnly(v, 4),
+    validate: v => need(v, 4, 'The code'),
   },
   otp4: {
     keyboardType: 'number-pad', maxLength: 4, sanitize: v => digitsOnly(v, 4),

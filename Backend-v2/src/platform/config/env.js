@@ -70,6 +70,10 @@ const schema = z.object({
     // The fixed one-time code for local work, so no SMS provider is needed. 1234 when NODE_ENV is set to development;
     // set this only to use another. Refused in production.
     OTP_FIXED_CODE: z.string().regex(/^\d{4,6}$/).optional(),
+    // The default login code (1234), ALSO in production, until SMS is live in the
+    // admin panel. While it is on, anyone who knows a phone number can sign in to that account. It never opens an admin
+    // password reset, and the request / wrong-code limits stay on.
+    USE_DEFAULT_OTP: flag(false),
 });
 
 const DEV_MONGODB_URI = 'mongodb://127.0.0.1:27017/superapp';
@@ -185,7 +189,7 @@ export const parseEnv = (source = process.env) => {
             keySecret: source.RAZORPAY_KEY_SECRET || '',
             webhookSecret: source.RAZORPAY_WEBHOOK_SECRET || '',
         }),
-        otp: Object.freeze({ fixedCode: isProd ? undefined : e.OTP_FIXED_CODE || (source.NODE_ENV === 'development' ? DEV_OTP_CODE : undefined), relaxedLimits: e.NODE_ENV === 'development' && e.DISABLE_AUTH_LIMITS }),
+        otp: Object.freeze({ useDefault: e.USE_DEFAULT_OTP, fixedCode: isProd ? undefined : e.OTP_FIXED_CODE || (source.NODE_ENV === 'development' ? DEV_OTP_CODE : undefined), relaxedLimits: e.NODE_ENV === 'development' && e.DISABLE_AUTH_LIMITS }),
         upload: Object.freeze({
             root: uploadRootFrom(source),
             maxMb: e.MAX_UPLOAD_MB,

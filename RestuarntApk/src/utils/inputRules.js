@@ -70,8 +70,8 @@ export const RULES = {
     validate: v => need(v, 12, `Aadhaar number must be 12 digits (${v.length}/12)`),
   },
   otp: {
-    keyboardType: 'number-pad', maxLength: 6, sanitize: v => digitsOnly(v, 6),
-    validate: v => need(v, 6, 'Enter the 6-digit code'),
+    keyboardType: 'number-pad', maxLength: 4, sanitize: v => digitsOnly(v, 4),
+    validate: v => need(v, 4, 'Enter the 4-digit code'),
   },
   // Whole numbers (quantities, minutes, counts). Pass `max` digits via the `digits` prop (default 4).
   int: { keyboardType: 'number-pad', maxLength: 4, sanitize: v => digitsOnly(v, 4), validate: () => '' },

@@ -239,10 +239,10 @@ describe('customer sign-in, profile and wallet (real app, real replica set)', ()
     });
 
     describe('the development fixed code', () => {
-        test('1234 works for customer sign-in (and 123456 for the 6-digit restaurant and rider codes) when it is set', async () => {
+        test('1234 works for customer, restaurant and rider sign-in when it is set', async () => {
             const dev = await boot({ cfg: { isProd: false, otp: { fixedCode: '1234' } } });
             try {
-                for (const [path, extra, code] of [['user', {}, '1234'], ['restaurant', {}, '123456'], ['delivery', {}, '123456']]) {
+                for (const [path, extra, code] of [['user', {}, '1234'], ['restaurant', {}, '1234'], ['delivery', {}, '1234']]) {
                     const q = await dev.call('POST', `/qc/auth/${path}/request-otp`, { body: { phone: PHONE } });
                     assert.equal(q.status, 200, path);
                     assert.equal(dev.lastCode(), code);

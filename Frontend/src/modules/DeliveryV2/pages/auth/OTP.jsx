@@ -10,8 +10,8 @@ import { motion, AnimatePresence } from "framer-motion"
 import { getDeliveryPartnerLogo, loadBusinessSettings, getCachedSettings } from "@food/utils/businessSettings"
 import { useSettings } from "../../../Taxi/shared/context/SettingsContext"
 
-/** The server sends delivery partners a 6-digit code (foodAuth.service.js). */
-const CODE_LENGTH = 6
+/** The server sends delivery partners a 4-digit code (foodAuth.service.js). */
+const CODE_LENGTH = 4
 const emptyCode = () => Array(CODE_LENGTH).fill("")
 
 export default function DeliveryOTP() {

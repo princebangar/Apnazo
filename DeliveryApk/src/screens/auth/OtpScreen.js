@@ -25,7 +25,7 @@ function CodeBoxes({ value, onChange, editable, hasError }) {
   }, []);
   const digits = value.split('');
   return (
-    <Pressable onPress={() => ref.current?.focus()} accessibilityLabel="Enter the 6-digit code" hitSlop={0} pressedOpacity={1} style={{ marginBottom: space.lg }}>
+    <Pressable onPress={() => ref.current?.focus()} accessibilityLabel="Enter the 4-digit code" hitSlop={0} pressedOpacity={1} style={{ marginBottom: space.lg }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
         {Array.from({ length: LIMITS.otp }).map((_, i) => {
           const active = editable && i === Math.min(digits.length, LIMITS.otp - 1);
@@ -33,7 +33,7 @@ function CodeBoxes({ value, onChange, editable, hasError }) {
             <View
               key={i}
               style={{
-                width: '14.5%', minHeight: TOUCH + 12, borderRadius: radius.md, borderWidth: 1.5,
+                width: '22%', minHeight: TOUCH + 12, borderRadius: radius.md, borderWidth: 1.5,
                 borderColor: hasError ? colors.danger : active ? colors.primary : colors.border,
                 backgroundColor: colors.cardBg, alignItems: 'center', justifyContent: 'center',
               }}
@@ -62,7 +62,7 @@ function CodeBoxes({ value, onChange, editable, hasError }) {
 }
 
 /**
- * Step 2: the 6-digit code. `onResult(result)` receives the server answer (tokens / needsRegistration / pendingApproval) and may
+ * Step 2: the 4-digit code. `onResult(result)` receives the server answer (tokens / needsRegistration / pendingApproval) and may
  * return a promise; the screen stays busy until it settles. `sendOnMount` asks for a fresh code when the screen opens (used when
  * the sign-up proof ran out).
  */
@@ -137,7 +137,7 @@ export default function OtpScreen({ phone, sendOnMount, onBack, onResult }) {
       onBack={() => { if (!busy) onBack(); }}
       lift
     >
-      <Heading title="Enter the 6-digit code" subtitle={`Sent to +91 ${phone.slice(0, 5)} ${phone.slice(5)}`} style={{ marginBottom: space.lg }} />
+      <Heading title="Enter the 4-digit code" subtitle={`Sent to +91 ${phone.slice(0, 5)} ${phone.slice(5)}`} style={{ marginBottom: space.lg }} />
       <ErrorBanner message={error} />
       <CodeBoxes value={code} onChange={onChange} editable={!busy} hasError={Boolean(error)} />
       {info ? <AppText variant="small" color="success" style={{ marginBottom: space.md }}>{info}</AppText> : null}

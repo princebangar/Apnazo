@@ -67,7 +67,7 @@ export const createQCAuth = ({
     };
 
     // ---------------------------------------------------------------- restaurant, phone code
-    const restaurantRequestOtp = async (phone) => otp.request(PURPOSE.restaurantLogin, phone, { length: 6 });
+    const restaurantRequestOtp = async (phone) => otp.request(PURPOSE.restaurantLogin, phone);
 
     const restaurantVerifyOtp = async (rawPhone, code, extras = {}) => {
         const { phone } = await otp.verify(PURPOSE.restaurantLogin, rawPhone, code);
@@ -142,8 +142,8 @@ export const createQCAuth = ({
     };
 
     // ---------------------------------------------------------------- rider
-    // 6 digits, like the restaurant app: the rider app's sign-in code field takes exactly 6 (DeliveryApk utils/fieldRules.js).
-    const deliveryRequestOtp = async (phone) => otp.request(PURPOSE.deliveryLogin, phone, { length: 6 });
+    // 4 digits, like every other login (DeliveryApk utils/inputRules LIMITS.otp).
+    const deliveryRequestOtp = async (phone) => otp.request(PURPOSE.deliveryLogin, phone);
 
     const deliveryVerifyOtp = async (rawPhone, code, { fcmToken } = {}) => {
         const { phone } = await otp.verify(PURPOSE.deliveryLogin, rawPhone, code);

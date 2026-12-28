@@ -302,7 +302,7 @@ export function requestRestaurantOtp(phone) {
 
 export function verifyRestaurantOtp(phone, otp, fcmToken = null, platform = "web") {
   const normalized = normalizePhone(phone);
-  const otpStr = String(otp).replace(/\D/g, "").slice(0, 6);
+  const otpStr = String(otp).replace(/\D/g, "").slice(0, 4);
   if (!normalized || otpStr.length < 4) {
     return Promise.reject(new Error("Phone and 4-digit OTP are required"));
   }
@@ -326,7 +326,7 @@ export function requestDeliveryOtp(phone) {
 
 export function verifyDeliveryOtp(phone, otp, fcmToken = null, platform = "web") {
   const normalized = normalizePhone(phone);
-  const otpStr = String(otp).replace(/\D/g, "").slice(0, 6);
+  const otpStr = String(otp).replace(/\D/g, "").slice(0, 4);
   if (!normalized || otpStr.length < 4) {
     return Promise.reject(new Error("Phone and 4-digit OTP are required"));
   }

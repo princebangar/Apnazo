@@ -78,10 +78,10 @@ describe('rider: sign-up, profile, money, QR collection (real app, real replica 
             assert.equal(doc.bankUpdatedAt, null);
         });
 
-        test('the rider sign-in code is 6 digits (the rider app\'s code field takes exactly 6), and a 4-digit guess is refused', async () => {
+        test('the rider sign-in code is 4 digits like every login, and a wrong guess is refused', async () => {
             await app.call('POST', '/food/auth/delivery/request-otp', { body: { phone: NEW } });
-            assert.match(app.lastCode(), /^\d{6}$/);
-            const bad = await app.call('POST', '/food/auth/delivery/verify-otp', { body: { phone: NEW, otp: '1234' } });
+            assert.match(app.lastCode(), /^\d{4}$/);
+            const bad = await app.call('POST', '/food/auth/delivery/verify-otp', { body: { phone: NEW, otp: app.lastCode() === '1234' ? '4321' : '1234' } });
             assert.equal(bad.status >= 400, true);
         });
 

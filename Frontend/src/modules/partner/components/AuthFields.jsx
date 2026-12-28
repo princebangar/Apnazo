@@ -50,7 +50,7 @@ export function AuthButton({ busy = false, busyText, disabled = false, type = "s
   )
 }
 
-export const CODE_LENGTH = 6
+export const CODE_LENGTH = 4
 export const emptyCode = () => Array(CODE_LENGTH).fill("")
 
 /**

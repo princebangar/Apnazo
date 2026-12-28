@@ -34,7 +34,7 @@ export default function PhoneScreen({ initialPhone = '', onBack, onSent }) {
       onBack={onBack}
       lift
     >
-      <Heading title="Log in or sign up" subtitle="Enter your mobile number. We will send a 6-digit code by SMS." style={{ marginBottom: space.lg }} />
+      <Heading title="Log in or sign up" subtitle="Enter your mobile number. We will send a 4-digit code by SMS." style={{ marginBottom: space.lg }} />
       <Field
         label="Mobile number"
         value={phone}

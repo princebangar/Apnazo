@@ -171,7 +171,7 @@ export default function PartnerLogin({ mode = "login" }) {
             ? "Verify your mobile number to start your application. This number becomes your sign-in."
             : inApp
               ? <>Sign in with your mobile number. If it is new, we&rsquo;ll take you through registration.</>
-              : "We'll send a 6-digit code to your registered number."}
+              : "We'll send a 4-digit code to your registered number."}
         </p>
       </div>
 

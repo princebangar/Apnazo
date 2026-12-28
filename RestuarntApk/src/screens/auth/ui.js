@@ -335,7 +335,7 @@ export function Chip({ label, on, onPress, check = true }) {
 }
 
 /** N separate digit boxes over one hidden input, with smooth shake animation on error. */
-export function OtpBoxes({ value, onChange, length = 6, error = false }) {
+export function OtpBoxes({ value, onChange, length = 4, error = false }) {
   const s = useAuthStyles();
   const { colors } = useTheme();
   const ref = useRef(null);
