@@ -56,6 +56,20 @@ describe('feature flags (real app)', () => {
         }
     });
 
+    test('a developer account is not listed for the main admin and cannot be changed or deleted by them', async () => {
+        const only = await app.makeAdmin({ adminLevel: 'subadmin', isDeveloper: true });
+        const id = String(only.admin._id);
+        for (const base of ['/food/admin/admin-management/admins', '/qc/admin/admin-management/admins']) {
+            const list = await app.call('GET', base, { token: sa.token });
+            assert.equal(list.status, 200, list.text);
+            assert.deepEqual(list.body.results.map((x) => x.id), [String(sa.admin._id)]);
+            assert.equal((await app.call('GET', `${base}/${id}`, { token: sa.token })).status, 404);
+            assert.equal((await app.call('PATCH', `${base}/${id}`, { token: sa.token, body: { password: 'Taken0ver1' } })).status, 404);
+            assert.equal((await app.call('DELETE', `${base}/${id}`, { token: sa.token })).status, 404);
+        }
+        assert.equal(await AdminAccount.countDocuments({ _id: id }), 1);
+    });
+
     test('refresh and logout; losing developer access ends the session at once', async () => {
         const refresh = (refreshToken) => app.call('POST', '/developer/auth/refresh', { body: { refreshToken } });
         const r = await refresh(dev.refreshToken);

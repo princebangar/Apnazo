@@ -1,5 +1,6 @@
-import { useEffect } from "react"
+import { useLayoutEffect } from "react"
 import { Navigate, Outlet, Route, Routes } from "react-router-dom"
+import { MotionConfig } from "framer-motion"
 import { useSignedIn } from "./api"
 import DeveloperLayout from "./components/DeveloperLayout"
 import Accounts from "./pages/Accounts"
@@ -18,7 +19,7 @@ import "./developer.css"
 export default function DeveloperApp() {
   const signedIn = useSignedIn()
 
-  useEffect(() => {
+  useLayoutEffect(() => { // before the first paint, or the dark panel would flash light
     const before = document.title
     document.title = "Developer Panel"
     document.documentElement.classList.add("developer-compact")
@@ -29,6 +30,7 @@ export default function DeveloperApp() {
   }, [])
 
   return (
+    <MotionConfig reducedMotion="user">
     <Routes>
       <Route path="login" element={signedIn ? <Navigate to="/developer" replace /> : <Login />} />
       <Route element={signedIn ? <Outlet /> : <Navigate to="/developer/login" replace />}>
@@ -43,5 +45,6 @@ export default function DeveloperApp() {
       </Route>
       <Route path="*" element={<Navigate to="/developer" replace />} />
     </Routes>
+    </MotionConfig>
   )
 }

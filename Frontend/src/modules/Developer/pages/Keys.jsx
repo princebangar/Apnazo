@@ -1,5 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
+import { confirmDialog } from "@/core/components/confirm/confirmDialog";
 import { developerEnvAPI } from "../api";
+import { PageHeader, Toggle } from "../components/Page";
 import { toast } from "sonner";
 import {
   Save, RotateCw, FileText, LayoutGrid, Search, Eye, EyeOff, Undo2, X, Lock,
@@ -350,9 +352,7 @@ const parseEnvText = (text, allowServer = false) => {
 
 /* ───────────────────────────── Small UI pieces ───────────────────────────── */
 const inputBase =
-  "w-full rounded-lg border bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition " +
-  "focus:border-slate-400 focus:ring-2 focus:ring-slate-400 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500 " +
-  "";
+  "dv-input";
 
 function StatusPill({ status }) {
   const styles = {
@@ -422,23 +422,7 @@ function Field({ envKey, value, original, isSet, masked, readOnly, usingDefault,
     const isOn = value === "" ? Boolean(meta.defaultOn) : /^(true|1|yes|on)$/i.test(value.trim());
     control = (
       <div className="flex items-center gap-3 py-0.5">
-        <button
-          type="button"
-          role="switch"
-          aria-checked={isOn}
-          aria-label={meta.label}
-          disabled={readOnly}
-          onClick={() => onChange(isOn ? "false" : "true")}
-          className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${
-            isOn ? "bg-emerald-500" : "bg-slate-300"
-          }`}
-        >
-          <span
-            className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
-              isOn ? "translate-x-[22px]" : "translate-x-0.5"
-            }`}
-          />
-        </button>
+        <Toggle checked={isOn} label={meta.label} disabled={readOnly} onChange={(on) => onChange(on ? "true" : "false")} />
         <span className={`text-sm font-medium ${isOn ? "text-emerald-600" : "text-slate-500"}`}>
           {isOn ? "On" : "Off"}
         </span>
@@ -446,7 +430,7 @@ function Field({ envKey, value, original, isSet, masked, readOnly, usingDefault,
     );
   } else if (type === "select") {
     control = (
-      <select value={value} disabled={readOnly} onChange={(e) => onChange(e.target.value)} className={`${inputBase} border-slate-300`}>
+      <select value={value} disabled={readOnly} onChange={(e) => onChange(e.target.value)} className={`${inputBase}`}>
         <option value="">Not set</option>
         {(meta.options || []).map((o) => <option key={o} value={o}>{o}</option>)}
       </select>
@@ -460,7 +444,7 @@ function Field({ envKey, value, original, isSet, masked, readOnly, usingDefault,
         placeholder={placeholder}
         rows={value ? 4 : 2}
         spellCheck={false}
-        className={`${inputBase} resize-y leading-5 ${jsonError ? "border-red-300" : "border-slate-300"}`}
+        className={`${inputBase} resize-y leading-5 ${jsonError ? "!border-red-300" : ""}`}
       />
     );
   } else {
@@ -476,7 +460,7 @@ function Field({ envKey, value, original, isSet, masked, readOnly, usingDefault,
           placeholder={readOnly ? (masked || "Not set") : placeholder}
           autoComplete="new-password"
           spellCheck={false}
-          className={`${inputBase} ${isSecret ? "pr-10" : ""} ${numberError ? "border-red-300" : "border-slate-300"}`}
+          className={`${inputBase} ${isSecret ? "pr-10" : ""} ${numberError ? "!border-red-300" : ""}`}
         />
         {isSecret && !readOnly && (
           <button
@@ -494,14 +478,14 @@ function Field({ envKey, value, original, isSet, masked, readOnly, usingDefault,
 
   // One row: name + key + hint on the left, value on the right
   return (
-    <div className="group grid grid-cols-1 items-center gap-1.5 px-4 py-2.5 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-6">
+    <div className="group grid grid-cols-1 items-center gap-1.5 px-5 py-3.5 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-6">
       <div className="min-w-0">
         <div className="flex items-center gap-2">
           <span className="text-sm font-medium text-slate-700">{meta.label}</span>
           {later && <span title="Saved in the database; the backend does not use it yet" className="rounded-full bg-violet-50 px-2 py-0.5 text-[11px] font-medium text-violet-700 ring-1 ring-inset ring-violet-200">Not used yet</span>}
           <StatusPill status={status} />
         </div>
-        <div className="truncate text-xs text-slate-400">{envKey}</div>
+        <div className="dv-mono truncate text-xs text-slate-400">{envKey}</div>
         {meta.hint && <p className="text-[11px] leading-4 text-slate-500">{meta.hint}</p>}
       </div>
       <div className="min-w-0">
@@ -542,15 +526,15 @@ function FrontendEnvSection() {
 
   return (
     <section className="space-y-3">
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b-2 border-indigo-600 pb-3">
+      <div className="flex flex-wrap items-end justify-between gap-3 pb-1">
         <div className="flex min-w-0 items-center gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-white">
+          <div className="dv-tile h-10 w-10">
             <Monitor className="h-5 w-5" />
           </div>
           <div className="min-w-0">
-            <h2 className="flex flex-wrap items-center gap-2 text-lg font-semibold text-slate-900">
+            <h2 className="flex flex-wrap items-center gap-2 dv-display text-lg font-bold text-slate-900">
               Frontend (.env file)
-              <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[11px] font-medium text-indigo-700">Frontend/.env</span>
+              <span className="dv-mono rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-normal text-slate-600">Frontend/.env</span>
             </h2>
             <p className="text-sm text-slate-500">Add this in Frontend/.env to start the frontend.</p>
           </div>
@@ -558,7 +542,7 @@ function FrontendEnvSection() {
         <button
           type="button"
           onClick={() => setOpen((o) => !o)}
-          className="inline-flex items-center gap-2 rounded-lg border border-indigo-300 bg-white px-3 py-1.5 text-sm font-medium text-indigo-700 hover:bg-indigo-50"
+          className="dv-btn"
         >
           <FileText className="h-4 w-4" />
           {open ? "Hide template" : "Show Frontend/.env template"}
@@ -566,16 +550,16 @@ function FrontendEnvSection() {
       </div>
 
       {open && (
-        <div className="overflow-hidden rounded-xl border border-indigo-200">
-          <div className="border-b border-indigo-800 bg-indigo-950 px-4 py-2 text-xs text-indigo-200">
-            Add this env to <code className="font-semibold text-white">Frontend/.env</code> to start the frontend.
+        <div className="dv-panel overflow-hidden">
+          <div className="border-b border-[var(--dv-line)] px-4 py-2.5 text-xs text-slate-500">
+            Add this env to <code className="font-semibold text-slate-900">Frontend/.env</code> to start the frontend.
           </div>
-          <div className="flex items-start justify-between gap-3 bg-slate-950 px-4 py-3">
-            <pre className="overflow-x-auto font-mono text-[13px] leading-6 text-indigo-50">{FRONTEND_TEMPLATE}</pre>
+          <div className="flex items-start justify-between gap-3 bg-[var(--dv-rail)] px-4 py-3">
+            <pre className="overflow-x-auto font-mono text-[13px] leading-6">{FRONTEND_TEMPLATE}</pre>
             <button
               type="button"
               onClick={() => copyText(FRONTEND_TEMPLATE, "Template copied. Paste it into Frontend/.env")}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-indigo-700 px-2.5 py-1.5 text-xs font-medium text-indigo-100 hover:bg-indigo-900"
+              className="dv-btn shrink-0"
             >
               <Copy className="h-3.5 w-3.5" />
               Copy
@@ -620,15 +604,15 @@ function BackendEnvSetupSection() {
 
   return (
     <section className="space-y-3">
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b-2 border-teal-600 pb-3">
+      <div className="flex flex-wrap items-end justify-between gap-3 pb-1">
         <div className="flex min-w-0 items-center gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-teal-600 text-white">
+          <div className="dv-tile h-10 w-10">
             <Server className="h-5 w-5" />
           </div>
           <div className="min-w-0">
-            <h2 className="flex flex-wrap items-center gap-2 text-lg font-semibold text-slate-900">
+            <h2 className="flex flex-wrap items-center gap-2 dv-display text-lg font-bold text-slate-900">
               Backend (.env file)
-              <span className="rounded-full bg-teal-100 px-2 py-0.5 text-[11px] font-medium text-teal-700">Backend-v2/.env</span>
+              <span className="dv-mono rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-normal text-slate-600">Backend-v2/.env</span>
             </h2>
             <p className="text-sm text-slate-500">Add this in Backend-v2/.env to start the server.</p>
           </div>
@@ -636,7 +620,7 @@ function BackendEnvSetupSection() {
         <button
           type="button"
           onClick={() => setOpen((o) => !o)}
-          className="inline-flex items-center gap-2 rounded-lg border border-teal-300 bg-white px-3 py-1.5 text-sm font-medium text-teal-700 hover:bg-teal-50"
+          className="dv-btn"
         >
           <FileText className="h-4 w-4" />
           {open ? "Hide template" : "Show Backend-v2/.env template"}
@@ -645,20 +629,20 @@ function BackendEnvSetupSection() {
 
       {open && (
         <>
-          <div className="flex items-start gap-2 rounded-lg border border-teal-200 bg-teal-50 px-4 py-3 text-xs text-teal-900">
-            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-teal-600" />
+          <div className="flex items-start gap-2 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-800">
+            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
             <span>
               Add this env to <code className="font-semibold">Backend-v2/.env</code> to start the server.
               Fill in <code className="font-semibold">MONGODB_URI</code> and <code className="font-semibold">ENCRYPTION_KEY</code> (ask the admin).
             </span>
           </div>
-          <div className="overflow-hidden rounded-xl border border-teal-200">
-            <div className="flex items-start justify-between gap-3 bg-slate-950 px-4 py-3">
-              <pre className="overflow-x-auto font-mono text-[13px] leading-6 text-teal-50">{text}</pre>
+          <div className="dv-panel overflow-hidden">
+            <div className="flex items-start justify-between gap-3 bg-[var(--dv-rail)] px-4 py-3">
+              <pre className="overflow-x-auto font-mono text-[13px] leading-6">{text}</pre>
               <button
                 type="button"
                 onClick={copy}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-teal-700 px-2.5 py-1.5 text-xs font-medium text-teal-100 hover:bg-teal-900"
+                className="dv-btn shrink-0"
               >
                 <Copy className="h-3.5 w-3.5" />
                 Copy
@@ -682,15 +666,15 @@ const MOBILE_APPS = ["User", "Partner", "Delivery"];
 function MobileAppsNote() {
   return (
     <section className="space-y-3">
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b-2 border-rose-600 pb-3">
+      <div className="flex flex-wrap items-end justify-between gap-3 pb-1">
         <div className="flex min-w-0 items-center gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-rose-600 text-white">
+          <div className="dv-tile h-10 w-10">
             <Smartphone className="h-5 w-5" />
           </div>
           <div className="min-w-0">
-            <h2 className="flex flex-wrap items-center gap-2 text-lg font-semibold text-slate-900">
+            <h2 className="flex flex-wrap items-center gap-2 dv-display text-lg font-bold text-slate-900">
               Mobile apps (build-time)
-              <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-medium text-rose-700">app folders</span>
+              <span className="dv-mono rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-normal text-slate-600">app folders</span>
             </h2>
             <p className="text-sm text-slate-500">
               Only these are required at build time in the APK. Everything else (payments, SMS, email, push, uploads) comes from this page automatically.
@@ -699,15 +683,15 @@ function MobileAppsNote() {
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-rose-200 bg-white">
+      <div className="dv-panel overflow-hidden">
         <table className="w-full text-sm">
-          <thead className="bg-rose-50/70 text-xs text-slate-600">
+          <thead className="bg-slate-50 text-xs text-slate-500">
             <tr>
               <th className="px-4 py-2 text-left font-medium">Value</th>
               {MOBILE_APPS.map((a) => <th key={a} className="w-24 px-2 py-2 text-center font-medium">{a}</th>)}
             </tr>
           </thead>
-          <tbody className="divide-y divide-rose-50">
+          <tbody className="divide-y divide-slate-200">
             {MOBILE_BUILD_VALUES.map((row) => (
               <tr key={row.key}>
                 <td className="px-4 py-2">
@@ -725,7 +709,7 @@ function MobileAppsNote() {
             ))}
           </tbody>
         </table>
-        <ul className="space-y-1 border-t border-rose-100 bg-rose-50/40 px-4 py-3 text-xs text-slate-600">
+        <ul className="space-y-1 border-t border-slate-200 px-4 py-3 text-xs text-slate-600">
           <li>• Changing any of these needs a new APK build.</li>
         </ul>
       </div>
@@ -969,7 +953,7 @@ export default function Keys() {
   };
 
   const handleReloadServers = async () => {
-    if (!window.confirm("Reload all backend servers now? Live requests may be interrupted for a few seconds.")) return;
+    if (!await confirmDialog({ title: "Reload all backend servers now?", message: "Live requests may be interrupted for a few seconds.", confirmText: "Reload" })) return;
     try {
       setReloading(true);
       const response = await developerEnvAPI.reloadServers();
@@ -989,7 +973,7 @@ export default function Keys() {
   if (loading) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-slate-200 border-t-slate-900" />
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-slate-200 border-t-[var(--dv-accent)]" />
       </div>
     );
   }
@@ -998,7 +982,7 @@ export default function Keys() {
     return (
       <div className="flex flex-col items-start gap-3 rounded-xl border border-slate-200 bg-white p-4">
         <p className="text-sm text-red-600">{loadError}</p>
-        <button type="button" onClick={fetchAll} className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-1.5 text-sm">
+        <button type="button" onClick={fetchAll} className="dv-btn">
           <RotateCw className="h-4 w-4" /> Try again
         </button>
       </div>
@@ -1006,30 +990,23 @@ export default function Keys() {
   }
 
   return (
-    <div className="space-y-6 pb-28">
+    <div className="space-y-6">
       {!canSave && (
         <p className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           Keys cannot be saved yet: add <code className="font-semibold">ENCRYPTION_KEY=a-long-random-text</code> to the server's .env and restart the server.
         </p>
       )}
       {/* Header */}
-      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-        <div>
-          <h1 className="flex items-center gap-3 text-2xl font-bold text-slate-900">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-white"><KeyRound className="h-5 w-5" /></span>
-            Environment & Keys
-          </h1>
-          <p className="mt-1 text-sm text-slate-500">
-            API keys and server settings. Saved keys are encrypted in the database{canManageServer ? "; server settings live in the .env file" : ""}.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
+      <PageHeader
+        icon={KeyRound} title="Environment & Keys"
+        description={`API keys and server settings. Saved keys are encrypted in the database${canManageServer ? "; server settings live in the .env file" : ""}.`}
+        action={<div className="flex items-center gap-2">
           <button
             type="button"
             onClick={handleReloadServers}
             disabled={reloading || saving}
             title="Restart all backend processes so every server uses the saved values"
-            className="relative inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 shadow-sm transition hover:bg-slate-50 disabled:opacity-50"
+            className="dv-btn relative"
           >
             <RotateCw className={`h-4 w-4 ${reloading ? "animate-spin" : ""}`} />
             {reloading ? "Reloading..." : "Reload servers"}
@@ -1044,13 +1021,13 @@ export default function Keys() {
             type="button"
             onClick={handleSave}
             disabled={saving || (!changeCount && viewMode === "form")}
-            className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+            className="dv-btn dv-btn-primary"
           >
-            {saving ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" /> : <Save className="h-4 w-4" />}
+            {saving ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" /> : <Save className="h-4 w-4" />}
             {saving ? "Saving..." : changeCount ? `Save ${changeCount} change${changeCount > 1 ? "s" : ""}` : "Save"}
           </button>
-        </div>
-      </div>
+        </div>}
+      />
 
       {/* Toolbar: search + view */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -1061,7 +1038,7 @@ export default function Keys() {
             onChange={(e) => setQuery(e.target.value)}
             disabled={viewMode === "env"}
             placeholder="Search keys, e.g. razorpay, smtp, firebase"
-            className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-8 text-sm outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 disabled:opacity-50"
+            className="dv-input !pl-9 !pr-8"
           />
           {query && (
             <button type="button" onClick={() => setQuery("")} className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:text-slate-700">
@@ -1076,7 +1053,7 @@ export default function Keys() {
               Saved. Reload servers to apply.
             </span>
           )}
-          <div className="inline-flex rounded-lg border border-slate-200 bg-white p-1">
+          <div className="inline-flex rounded-[10px] border border-slate-200 bg-[var(--dv-rail)] p-1">
             {[
               { mode: "form", label: "Fields", Icon: LayoutGrid },
               { mode: "env", label: "Full backend env", Icon: FileText },
@@ -1086,7 +1063,7 @@ export default function Keys() {
                 type="button"
                 onClick={() => switchView(mode)}
                 className={`inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium transition ${
-                  viewMode === mode ? "bg-slate-900 text-white shadow-sm" : "text-slate-600 hover:text-slate-900"
+                  viewMode === mode ? "bg-[var(--dv-raised)] text-[var(--dv-text)] ring-1 ring-[var(--dv-line-strong)]" : "text-slate-500 hover:text-slate-900"
                 }`}
               >
                 <Icon className="h-4 w-4" />
@@ -1096,6 +1073,22 @@ export default function Keys() {
           </div>
         </div>
       </div>
+
+      {/* Jump to a section */}
+      {viewMode === "form" && !query && (
+        <nav aria-label="Sections" className="z-10 -mx-4 flex flex-wrap gap-1.5 bg-[var(--dv-bg)] px-4 py-3 md:-mx-8 md:px-8 lg:sticky lg:top-0">
+          {visibleSections.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              onClick={() => document.getElementById(`keys-${s.id}`)?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })}
+              className="dv-btn !min-h-8 shrink-0 !px-3 !text-[13px]"
+            >
+              <s.icon className="h-3.5 w-3.5 text-[var(--dv-accent)]" /> {s.title}
+            </button>
+          ))}
+        </nav>
+      )}
 
       {viewMode === "env" ? (
         <div className="space-y-2">
@@ -1112,11 +1105,11 @@ export default function Keys() {
             spellCheck={false}
             autoComplete="off"
             rows={Math.min(40, Math.max(16, envText.split("\n").length + 1))}
-            className="w-full overflow-auto whitespace-pre rounded-xl border border-slate-800 bg-slate-950 p-4 font-mono text-[13px] leading-6 text-slate-100 outline-none focus:ring-2 focus:ring-slate-500"
+            className="w-full overflow-auto whitespace-pre rounded-xl border border-slate-300 bg-[var(--dv-rail)] p-4 font-mono text-[13px] leading-6 text-slate-800"
           />
         </div>
       ) : (
-        <div className="space-y-8">
+        <div className="space-y-12 pb-10">
           {query && !visibleSections.length && (
             <div className="rounded-xl border border-dashed border-slate-300 p-10 text-center text-sm text-slate-500">
               No keys match "{query}".
@@ -1133,20 +1126,20 @@ export default function Keys() {
             const isOpen = !s.collapsible || Boolean(query) || openSections.has(s.id);
             const toggleOn = s.toggleKey ? /^(true|1|yes|on)$/i.test(String(dbDraft[s.toggleKey] ?? "").trim()) : false;
             return (
-              <section key={s.id} className="space-y-3">
+              <section key={s.id} id={`keys-${s.id}`} className="scroll-mt-4 lg:scroll-mt-32 space-y-3">
                 {/* Section heading (click to open / close for collapsible sections) */}
                 <div
                   {...(s.collapsible ? { onClick: () => toggleSection(s.id) } : {})}
-                  className={`flex flex-wrap items-end justify-between gap-3 border-b-2 border-slate-900 pb-3 ${s.collapsible ? "cursor-pointer select-none" : ""}`}
+                  className={`flex flex-wrap items-end justify-between gap-3 pb-1 ${s.collapsible ? "cursor-pointer select-none" : ""}`}
                 >
                   <div className="flex min-w-0 items-center gap-3">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-white">
+                    <div className="dv-tile h-10 w-10">
                       <Icon className="h-5 w-5" />
                     </div>
                     <div className="min-w-0">
-                      <h2 className="flex flex-wrap items-center gap-2 text-lg font-semibold text-slate-900">
+                      <h2 className="flex flex-wrap items-center gap-2 dv-display text-lg font-bold text-slate-900">
                         {s.title}
-                        <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${isServer ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-600"}`}>
+                        <span className={`dv-mono rounded-md px-2 py-0.5 text-[11px] font-normal ${isServer ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-600"}`}>
                           {isServer ? ".env file" : "Database · encrypted"}
                         </span>
                       </h2>
@@ -1166,7 +1159,7 @@ export default function Keys() {
                         aria-expanded={isOpen}
                         aria-label={`${isOpen ? "Close" : "Open"} ${s.title}`}
                         onClick={(e) => { e.stopPropagation(); toggleSection(s.id); }}
-                        className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-semibold shadow-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-2 ${isOpen ? "border-slate-900 bg-slate-900 text-white hover:bg-slate-700" : "border-slate-300 bg-white text-slate-800 hover:border-slate-500 hover:bg-slate-50"}`}
+                        className="dv-btn"
                       >
                         {isOpen ? "Close" : "Open"}
                         <ChevronDown className={`h-4 w-4 transition-transform ${isOpen ? "rotate-180" : ""}`} />
@@ -1217,7 +1210,7 @@ export default function Keys() {
                           </span>
                           <span className="text-xs text-slate-500">{g.hint}</span>
                         </div>
-                        <div className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white">
+                        <div className="dv-panel divide-y divide-slate-200 overflow-hidden">
                           {g.keys.map((k) => (
                             <Field
                               key={k}
@@ -1237,7 +1230,7 @@ export default function Keys() {
                       </div>
                     ))
                 ) : (
-                  <div className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white">
+                  <div className="dv-panel divide-y divide-slate-200 overflow-hidden">
                     {s.visibleKeys.map((k) => (
                       <Field
                         key={k}
@@ -1262,16 +1255,16 @@ export default function Keys() {
 
       {/* Unsaved changes bar */}
       {changeCount > 0 && (
-        <div className="fixed inset-x-0 bottom-4 z-40 flex justify-center px-4">
-          <div className="flex items-center gap-4 rounded-xl bg-slate-900 px-4 py-3 text-sm text-white shadow-2xl ring-1 ring-black/10">
+        <div className="sticky bottom-4 z-20 flex justify-center">
+          <div className="flex animate-in items-center gap-3 rounded-[14px] border border-[var(--dv-line-strong)] bg-[var(--dv-raised)] p-3 pl-5 text-sm shadow-[0_20px_50px_-20px_#000] duration-300 fade-in-0 slide-in-from-bottom-6">
             <span className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-blue-400" />
+              <span className="h-2 w-2 shrink-0 rounded-full bg-[var(--dv-accent)]" />
               {changeCount} unsaved change{changeCount > 1 ? "s" : ""}
             </span>
-            <button type="button" onClick={discardChanges} className="rounded-md px-3 py-1.5 font-medium text-slate-300 hover:bg-white/10 hover:text-white">
+            <button type="button" onClick={discardChanges} className="dv-btn dv-btn-quiet">
               Discard
             </button>
-            <button type="button" onClick={handleSave} disabled={saving} className="rounded-md bg-white px-3 py-1.5 font-medium text-slate-900 hover:bg-slate-100 disabled:opacity-50">
+            <button type="button" onClick={handleSave} disabled={saving} className="dv-btn dv-btn-primary">
               {saving ? "Saving..." : "Save changes"}
             </button>
           </div>

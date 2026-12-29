@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
+import { motion } from "framer-motion"
 import { AlertTriangle, Copy, Eye, EyeOff, History, Loader2, Plus, Smartphone, Trash2, Upload } from "lucide-react"
 import { developerAPI, errText } from "../api"
 import { LoadState, PageHeader, Panel, RefreshButton, useLoad } from "../components/Page"
@@ -18,8 +19,8 @@ const FIELDS = [
 ]
 const LABELS = Object.fromEntries(FIELDS.map((f) => [f.key, f.label]))
 
-const INPUT = "w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 outline-none focus:border-neutral-900"
-const ICON_BUTTON = "inline-flex shrink-0 items-center justify-center rounded-lg border border-neutral-300 bg-white p-2 text-neutral-700 hover:bg-neutral-100 disabled:opacity-40"
+const INPUT = "dv-input"
+const ICON_BUTTON = "dv-btn dv-btn-icon shrink-0"
 
 const copy = async (text, what) => {
   try {
@@ -108,7 +109,7 @@ function AppForm({ app, canSave, onSaved }) {
   }
 
   return (
-    <Panel className="space-y-4">
+    <Panel className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-neutral-500">
         <span>Package <b className="text-neutral-800">{app.packageName}</b> · Keystore file <b className="text-neutral-800">keystores/{app.keystore}</b></span>
         {app.updatedAt && <span>Last saved {new Date(app.updatedAt).toLocaleString()}</span>}
@@ -121,11 +122,11 @@ function AppForm({ app, canSave, onSaved }) {
         </p>
       )}
 
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="grid gap-4 md:grid-cols-2">
         {FIELDS.map((f) => (
           <div key={f.key} className={f.area ? "md:col-span-2" : ""}>
             <div className="mb-1 flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-neutral-700">{f.label}</span>
+              <span className="text-sm font-medium text-neutral-700">{f.label}</span>
               {f.area && (
                 <span className="flex items-center gap-3 text-xs text-neutral-600">
                   {f.file && (
@@ -141,14 +142,14 @@ function AppForm({ app, canSave, onSaved }) {
               )}
             </div>
             {f.area
-              ? <textarea className={`${INPUT} min-h-24 font-mono text-xs`} aria-label={f.label} spellCheck={false} value={draft.fields[f.key]} onChange={(e) => setField(f.key, e.target.value)} />
+              ? <textarea className={`${INPUT} min-h-24 font-mono !text-xs`} aria-label={f.label} spellCheck={false} value={draft.fields[f.key]} onChange={(e) => setField(f.key, e.target.value)} />
               : <SecretInput label={f.label} secret={f.secret} value={draft.fields[f.key]} onChange={(v) => setField(f.key, v)} />}
           </div>
         ))}
       </div>
 
       <div className="space-y-2">
-        <span className="block text-xs font-medium text-neutral-700">Extra keys and passwords</span>
+        <span className="block text-sm font-medium text-neutral-700">Extra keys and passwords</span>
         {draft.custom.map((c, i) => (
           <div key={i} className="grid gap-2 md:grid-cols-[1fr_2fr_auto]">
             <input className={INPUT} aria-label="Name" placeholder="Name" value={c.label} onChange={(e) => setCustom(i, { label: e.target.value })} />
@@ -165,16 +166,16 @@ function AppForm({ app, canSave, onSaved }) {
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-200 pt-3">
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={() => copy(gradleLines(app, draft.fields), "gradle.properties lines")} className="inline-flex items-center gap-2 rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-sm text-neutral-800 hover:bg-neutral-100">
+          <button type="button" onClick={() => copy(gradleLines(app, draft.fields), "gradle.properties lines")} className="dv-btn">
             <Copy className="h-4 w-4" /> Copy gradle.properties lines
           </button>
-          <button type="button" onClick={showHistory} disabled={!app.historyCount} className="inline-flex items-center gap-2 rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-sm text-neutral-800 hover:bg-neutral-100 disabled:opacity-40">
+          <button type="button" onClick={showHistory} disabled={!app.historyCount} className="dv-btn">
             <History className="h-4 w-4" /> {history ? "Hide old values" : `Old values (${app.historyCount})`}
           </button>
         </div>
         <div className="flex items-center gap-3">
           {dirty && <span className="text-xs text-neutral-500">Unsaved changes</span>}
-          <button type="button" onClick={save} disabled={!canSave || !dirty || saving} className="inline-flex items-center gap-2 rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
+          <button type="button" onClick={save} disabled={!canSave || !dirty || saving} className="dv-btn dv-btn-primary">
             {saving && <Loader2 className="h-4 w-4 animate-spin" />}
             Save
           </button>
@@ -215,10 +216,11 @@ export default function AppKeys() {
             {!data.canSave && (
               <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">ENCRYPTION_KEY is not set in the server .env, so nothing can be saved.</p>
             )}
-            <div className="flex flex-wrap gap-2">
+            <div className="dv-panel inline-flex flex-wrap gap-1 !bg-[var(--dv-rail)] p-1">
               {data.apps.map((a) => (
-                <button key={a.id} type="button" onClick={() => setTab(a.id)} className={`rounded-lg border px-4 py-2 text-sm font-medium ${tab === a.id ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-100"}`}>
-                  {a.name}
+                <button key={a.id} type="button" onClick={() => setTab(a.id)} aria-pressed={tab === a.id} className={`relative h-10 rounded-lg px-4 text-sm font-medium transition-colors ${tab === a.id ? "text-[var(--dv-text)]" : "text-[var(--dv-muted)] hover:text-[var(--dv-text)]"}`}>
+                  {tab === a.id && <motion.span layoutId="dv-app-tab" transition={{ type: "spring", stiffness: 420, damping: 36 }} className="absolute inset-0 rounded-lg border border-[var(--dv-line-strong)] bg-[var(--dv-raised)]" />}
+                  <span className="relative">{a.name}</span>
                 </button>
               ))}
             </div>

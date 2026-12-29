@@ -1,21 +1,222 @@
-/* Same smaller type as the Hungryman admin: only while the developer panel is open. */
+/*
+ * The developer panel's look. The class sits on <html> only while /developer is open, so popups drawn outside the panel's own
+ * tree (menus, dialogs, toasts) follow it and the rest of the site does not.
+ *
+ * Tailwind's grey and status scales are turned over here (50 is the darkest, 900 the lightest), so a screen written with the
+ * ordinary light classes comes out right on dark. Use the dv- classes below for anything new.
+ */
 html.developer-compact {
-  --developer-text-scale: 0.9;
-  --text-xs: calc(0.75rem * var(--developer-text-scale));
-  --text-sm: calc(0.875rem * var(--developer-text-scale));
-  --text-base: calc(1rem * var(--developer-text-scale));
-  --text-lg: calc(1.125rem * var(--developer-text-scale));
-  --text-xl: calc(1.25rem * var(--developer-text-scale));
-  --text-2xl: calc(1.5rem * var(--developer-text-scale));
-  --text-3xl: calc(1.875rem * var(--developer-text-scale));
+  color-scheme: dark;
+
+  --dv-rail: #0b0d10;
+  --dv-bg: #0f1216;
+  --dv-panel: #161a20;
+  --dv-raised: #1d222a;
+  --dv-line: #272e38;
+  --dv-line-strong: #3a4350;
+  --dv-text: #eaeef3;
+  --dv-soft: #b4becb;
+  --dv-muted: #8c99aa;
+  --dv-accent: #ff7d26;
+  --dv-accent-ink: #1b0d02;
+  --dv-ok: #43d392;
+  --dv-warn: #f3b944;
+  --dv-bad: #ff7070;
+  --dv-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  --dv-display: "Manrope", "Inter", system-ui, sans-serif;
+
+  --background: var(--dv-panel);
+  --foreground: var(--dv-text);
+  --popover: var(--dv-raised);
+  --popover-foreground: var(--dv-text);
+  --accent: #2a313c;
+  --accent-foreground: var(--dv-text);
+  --muted-foreground: var(--dv-muted);
+  --border: var(--dv-line);
+  --ring: var(--dv-accent);
+
+  --color-white: var(--dv-panel);
+  --color-slate-50: #1b2028;
+  --color-slate-100: #222832;
+  --color-slate-200: var(--dv-line);
+  --color-slate-300: var(--dv-line-strong);
+  --color-slate-400: #7f8c9d;
+  --color-slate-500: var(--dv-muted);
+  --color-slate-600: #a9b4c2;
+  --color-slate-700: #c8d1db;
+  --color-slate-800: #dbe2ea;
+  --color-slate-900: var(--dv-text);
+  --color-neutral-50: var(--color-slate-50);
+  --color-neutral-100: var(--color-slate-100);
+  --color-neutral-200: var(--color-slate-200);
+  --color-neutral-300: var(--color-slate-300);
+  --color-neutral-400: var(--color-slate-400);
+  --color-neutral-500: var(--color-slate-500);
+  --color-neutral-600: var(--color-slate-600);
+  --color-neutral-700: var(--color-slate-700);
+  --color-neutral-800: var(--color-slate-800);
+  --color-neutral-900: var(--color-slate-900);
+
+  --color-emerald-50: #14251f;
+  --color-emerald-100: #183429;
+  --color-emerald-200: #1f4a39;
+  --color-emerald-500: var(--dv-ok);
+  --color-emerald-600: var(--dv-ok);
+  --color-emerald-700: #6fe0ae;
+  --color-emerald-800: #9debc8;
+  --color-amber-50: #272115;
+  --color-amber-100: #392e18;
+  --color-amber-200: #51401d;
+  --color-amber-300: #6d5522;
+  --color-amber-500: var(--dv-warn);
+  --color-amber-600: var(--dv-warn);
+  --color-amber-700: #f7cb70;
+  --color-amber-800: #fadb9b;
+  --color-amber-900: #fbe6b8;
+  --color-red-50: #2b1a1c;
+  --color-red-200: #5a2c2f;
+  --color-red-300: #8d4043;
+  --color-red-500: var(--dv-bad);
+  --color-red-600: var(--dv-bad);
+  --color-red-700: #ff9a9a;
+  --color-blue-50: #17222f;
+  --color-blue-200: #27425f;
+  --color-blue-400: #6fb0ff;
+  --color-blue-500: #6fb0ff;
+  --color-blue-600: #6fb0ff;
+  --color-blue-700: #9cc8ff;
+  --color-violet-50: #221e30;
+  --color-violet-200: #3f3660;
+  --color-violet-700: #c0adff;
 }
 
 html.developer-compact body {
-  font-size: calc(1rem * var(--developer-text-scale));
+  background: var(--dv-bg);
+  color: var(--dv-text);
+  font-family: "Inter", system-ui, sans-serif;
+}
+html.developer-compact ::selection { background: #ff7d2655; }
+html.developer-compact :is(button, a, input:not(.dv-input), textarea:not(.dv-input), select:not(.dv-input), [role="switch"]):focus-visible {
+  outline: 2px solid var(--dv-accent);
+  outline-offset: 2px;
+}
+html.developer-compact button:not(:disabled) { cursor: pointer; }
+html.developer-compact [data-sonner-toaster] {
+  --normal-bg: var(--dv-raised); --normal-border: var(--dv-line-strong); --normal-text: var(--dv-text);
+  --success-bg: #14251f; --success-border: #1f4a39; --success-text: #9debc8;
+  --error-bg: #2b1a1c; --error-border: #5a2c2f; --error-text: #ffb3b3;
+  --warning-bg: #272115; --warning-border: #51401d; --warning-text: #fadb9b;
+  --info-bg: #17222f; --info-border: #27425f; --info-text: #9cc8ff;
 }
 
-.developer-sidebar-scroll {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.25) rgba(17, 24, 39, 0.4);
+/* in a layer, so a Tailwind class on the same element wins */
+@layer components {
+/* ---------- type ---------- */
+.dv-display { font-family: var(--dv-display); letter-spacing: -0.02em; }
+.dv-mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* ---------- surfaces ---------- */
+.dv-panel { border: 1px solid var(--dv-line); border-radius: 14px; background: var(--dv-panel); }
+.dv-scroll { scrollbar-width: thin; scrollbar-color: var(--dv-line-strong) transparent; }
+.dv-tile {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  border: 1px solid var(--dv-line-strong); border-radius: 10px;
+  background: var(--dv-raised); color: var(--dv-accent);
+}
+
+/* ---------- buttons ---------- */
+.dv-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 38px; padding: 0 14px;
+  border: 1px solid var(--dv-line-strong); border-radius: 9px;
+  background: var(--dv-raised); color: var(--dv-text);
+  font-size: 14px; font-weight: 500; white-space: nowrap;
+  transition: background-color .16s, border-color .16s, color .16s, transform .12s;
+}
+.dv-btn:hover:not(:disabled) { background: #262d37; border-color: #4a5565; }
+.dv-btn:active:not(:disabled) { transform: scale(.97); }
+.dv-btn:disabled { opacity: .45; cursor: not-allowed; }
+.dv-btn-primary { border-color: transparent; background: var(--dv-accent); color: var(--dv-accent-ink); font-weight: 600; }
+.dv-btn-primary:hover:not(:disabled) { border-color: transparent; background: #ff9449; }
+.dv-btn-quiet { border-color: transparent; background: transparent; color: var(--dv-soft); }
+.dv-btn-icon { width: 38px; padding: 0; }
+
+/* ---------- inputs ---------- */
+.dv-input {
+  width: 100%; min-height: 40px; padding: 8px 12px;
+  border: 1px solid var(--dv-line-strong); border-radius: 9px;
+  background: #11151a; color: var(--dv-text); font-size: 14px;
+  transition: border-color .16s, box-shadow .16s;
+}
+.dv-input::placeholder { color: #748193; }
+.dv-input:hover:not(:disabled) { border-color: #4a5565; }
+html.developer-compact .dv-input:focus { outline: none; border-color: var(--dv-accent); box-shadow: 0 0 0 3px #ff7d2629; }
+.dv-input:disabled { opacity: .55; cursor: not-allowed; }
+html.developer-compact .dv-input:-webkit-autofill { -webkit-text-fill-color: var(--dv-text); caret-color: var(--dv-text); box-shadow: inset 0 0 0 40px #11151a; }
+html.developer-compact .dv-input:-webkit-autofill:focus { box-shadow: inset 0 0 0 40px #11151a, 0 0 0 3px #ff7d2629; }
+.dv-input:-webkit-autofill::first-line { font: 14px "Inter", system-ui, sans-serif; }
+
+/* ---------- switch: the knob carries the I / O marks of a power switch, so on and off do not rest on colour alone ---------- */
+.dv-switch {
+  position: relative; flex-shrink: 0; width: 50px; height: 28px;
+  border: 1px solid var(--dv-line-strong); border-radius: 99px; background: #11151a;
+  transition: background-color .25s, border-color .25s;
+}
+.dv-switch::after { content: ""; position: absolute; inset: -9px -4px; } /* a finger-sized target */
+.dv-switch-knob {
+  position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 99px; background: #7f8c9d;
+  display: grid; place-items: center;
+  transition: transform .32s cubic-bezier(.34, 1.45, .5, 1), background-color .25s, width .16s;
+}
+.dv-switch-knob::before {
+  content: ""; width: 8px; height: 8px; border: 2px solid #11151a; border-radius: 99px;
+  transition: width .2s, border-radius .2s, border-width .2s, background-color .2s;
+}
+.dv-switch[aria-checked="true"] { border-color: var(--dv-ok); background: #1d5a42; }
+.dv-switch[aria-checked="true"] .dv-switch-knob { transform: translateX(22px); background: #eafff5; }
+.dv-switch[aria-checked="true"] .dv-switch-knob::before { width: 2px; height: 9px; border-width: 0; border-radius: 1px; background: #1d5a42; }
+.dv-switch:active:not(:disabled) .dv-switch-knob { width: 24px; }
+.dv-switch[aria-checked="true"]:active:not(:disabled) .dv-switch-knob { transform: translateX(18px); }
+.dv-switch:disabled { opacity: .5; cursor: not-allowed; }
+
+/* ---------- status ---------- */
+.dv-dot { position: relative; display: inline-block; flex-shrink: 0; width: 8px; height: 8px; border-radius: 99px; background: currentColor; }
+.dv-dot-live::after { content: ""; position: absolute; inset: 0; border-radius: 99px; background: currentColor; animation: dv-ping 2.4s var(--dv-ease) infinite; }
+@keyframes dv-ping { from { opacity: .6; transform: scale(1); } 70%, to { opacity: 0; transform: scale(3.2); } }
+.dv-skeleton { border-radius: 8px; background: linear-gradient(90deg, #1b2028 25%, #262d37 50%, #1b2028 75%) 0 0 / 200% 100%; animation: dv-shimmer 1.4s linear infinite; }
+@keyframes dv-shimmer { from { background-position: 200% 0; } to { background-position: 0 0; } }
+
+/* ---------- system map ---------- */
+.dv-map text { font-family: var(--font-mono); font-size: 12.5px; fill: var(--dv-text); }
+.dv-map .dv-node-off text { fill: #748193; }
+.dv-edge { fill: none; stroke: var(--dv-line-strong); stroke-width: 1.5; }
+.dv-edge-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: dv-draw .9s var(--dv-ease) forwards; }
+.dv-edge-off { stroke: var(--dv-line); stroke-dasharray: 3 6; }
+@keyframes dv-draw { to { stroke-dashoffset: 0; } }
+.dv-node { animation: dv-node .5s var(--dv-ease) backwards; }
+@keyframes dv-node { from { opacity: 0; transform: translateY(8px); } }
+.dv-core { transform-box: fill-box; transform-origin: center; animation: dv-core 2.6s ease-in-out infinite; }
+@keyframes dv-core { 50% { opacity: .25; transform: scale(1.09, 1.2); } }
+.dv-map[data-busy="true"] .dv-core { animation-duration: .7s; }
+
+/* ---------- sign-in ---------- */
+.dv-login { position: relative; min-height: 100dvh; overflow: hidden; background: var(--dv-bg); isolation: isolate; }
+.dv-login-grid { position: absolute; inset: 0; z-index: -1; background: radial-gradient(#2b333e 1.1px, transparent 1.3px) 0 0 / 26px 26px; opacity: .5; }
+/* the same dots in the accent colour, seen only around the pointer */
+.dv-login-spot {
+  position: absolute; inset: 0; z-index: -1;
+  background: radial-gradient(var(--dv-accent) 1.3px, transparent 1.5px) 0 0 / 26px 26px;
+  -webkit-mask: radial-gradient(260px at var(--x, 70%) var(--y, 30%), #000a, transparent);
+  mask: radial-gradient(260px at var(--x, 70%) var(--y, 30%), #000a, transparent);
+}
+.dv-caret { display: inline-block; width: 8px; height: 1.1em; margin-left: 3px; vertical-align: -0.18em; background: var(--dv-accent); animation: dv-blink 1.1s steps(1) infinite; }
+@keyframes dv-blink { 50% { opacity: 0; } }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dv-map *, .dv-dot-live::after, .dv-skeleton, .dv-caret, .dv-switch-knob { animation: none !important; transition: none !important; }
+  .dv-edge-draw { stroke-dashoffset: 0; }
 }

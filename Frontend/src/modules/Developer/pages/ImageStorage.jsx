@@ -1,8 +1,8 @@
 import { useRef, useState } from "react"
-import { AlertTriangle, Cloud, CloudUpload, CheckCircle2, HardDrive, Info, Loader2 } from "lucide-react"
+import { AlertTriangle, Cloud, CheckCircle2, HardDrive, ImageIcon, Info, Loader2 } from "lucide-react"
 import { toast } from "sonner"
 import { developerAPI, errText } from "../api"
-import { LoadState, useLoad } from "../components/Page"
+import { LoadState, PageHeader, Status, useLoad } from "../components/Page"
 
 /** Image Setting, as in Hungryman: where newly uploaded pictures are stored. Documents, PDFs and sounds always stay on the server. */
 export default function ImageStorage() {
@@ -27,33 +27,14 @@ export default function ImageStorage() {
   }
 
   return (
-    <div>
-      <div className="mb-4">
-        <h1 className="text-xl lg:text-2xl font-bold text-slate-900">Image Setting</h1>
-        <p className="text-xs lg:text-sm text-slate-500 mt-1">Control where uploaded images are stored.</p>
-      </div>
+    <>
+      <PageHeader icon={ImageIcon} title="Image Storage" description="Choose where newly uploaded pictures are kept." action={data && <Status tone={data.nodeEnv === "production" ? "ok" : "warn"} className="pt-2">Server mode: {data.nodeEnv || "development"}</Status>} />
 
       <LoadState {...state}>
         {() => (
           <div className="space-y-6">
-            <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-              <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-slate-100">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-900 text-white">
-                    <CloudUpload className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-semibold text-slate-900">Image Upload Storage</h3>
-                    <p className="text-xs text-slate-500 mt-0.5">Choose where newly uploaded images are stored.</p>
-                  </div>
-                </div>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-600">
-                  <span className={`h-1.5 w-1.5 rounded-full ${data.nodeEnv === "production" ? "bg-emerald-500" : "bg-amber-500"}`} />
-                  Server mode: {data.nodeEnv || "development"}
-                </span>
-              </div>
-
-              <div className="p-5 space-y-5">
+            <div>
+              <div className="space-y-5">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {[
                     { key: "local", label: "Local Storage", Icon: HardDrive, desc: "Saved on this server's disk" },
@@ -67,45 +48,45 @@ export default function ImageStorage() {
                         type="button"
                         disabled={busy || disabled}
                         onClick={() => !active && choose(key)}
-                        className={`flex items-center gap-3 rounded-xl border p-4 text-left transition-all disabled:cursor-not-allowed ${
-                          active ? "border-blue-600 bg-blue-50/60 ring-1 ring-blue-600" : "border-slate-200 hover:border-slate-300 hover:bg-slate-50"
+                        className={`flex items-center gap-3 rounded-[14px] border p-5 text-left transition-all disabled:cursor-not-allowed ${
+                          active ? "border-[var(--dv-accent)] bg-[var(--dv-raised)]" : "border-[var(--dv-line)] bg-[var(--dv-panel)] hover:border-[var(--dv-line-strong)]"
                         } ${disabled ? "opacity-50" : ""}`}
                       >
-                        <div className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg ${active ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-500"}`}>
+                        <div className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg ${active ? "bg-[var(--dv-accent)] text-[var(--dv-accent-ink)]" : "bg-[var(--dv-raised)] text-[var(--dv-muted)]"}`}>
                           <Icon className="h-5 w-5" />
                         </div>
                         <div className="min-w-0 flex-1">
                           <p className="text-sm font-semibold text-slate-900">{label}</p>
                           <p className="text-xs text-slate-500 mt-0.5">{desc}</p>
                           {disabled && (
-                            <p className="mt-1 flex items-center gap-1 text-[11px] text-amber-700">
+                            <p className="mt-1 flex items-center gap-1 text-xs text-amber-700">
                               <AlertTriangle className="h-3 w-3" /> Cloudinary keys not saved (Environment &amp; Keys)
                             </p>
                           )}
                         </div>
                         {busy && !active ? (
-                          <Loader2 className="h-5 w-5 animate-spin text-blue-600" />
+                          <Loader2 className="h-5 w-5 animate-spin text-[var(--dv-accent)]" />
                         ) : (
-                          active && <CheckCircle2 className="h-5 w-5 flex-shrink-0 text-blue-600" />
+                          active && <CheckCircle2 className="h-5 w-5 flex-shrink-0 text-[var(--dv-accent)]" />
                         )}
                       </button>
                     )
                   })}
                 </div>
 
-                <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-4">
+                <div className="dv-panel p-5">
                   <div className="flex items-center gap-2 mb-3">
-                    <Info className="h-4 w-4 text-amber-600" />
-                    <p className="text-sm font-semibold text-amber-800">How uploads are stored</p>
+                    <Info className="h-4 w-4 text-[var(--dv-muted)]" />
+                    <p className="dv-display text-lg font-bold">How uploads are stored</p>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs text-slate-700">
-                    <div className="rounded-lg border border-amber-100 bg-white p-3">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm leading-6 text-slate-600">
+                    <div>
                       <p className="font-semibold text-slate-900 mb-1">If Cloudinary is selected</p>
                       <p>Pictures are stored on Cloudinary, whatever the server mode is. The server needs the <code className="rounded bg-slate-100 px-1">CLOUDINARY_*</code> keys. If Cloudinary cannot be reached, the picture is saved on this server instead.</p>
                     </div>
 
-                    <div className="rounded-lg border border-amber-100 bg-white p-3">
+                    <div>
                       <p className="font-semibold text-slate-900 mb-1">If Local is selected</p>
                       <p className="mb-2">Files are saved on the server's disk. The folder depends on the server mode (<code className="rounded bg-slate-100 px-1">NODE_ENV</code>):</p>
                       <ul className="space-y-1.5">
@@ -123,7 +104,7 @@ export default function ImageStorage() {
                     </div>
                   </div>
 
-                  <ul className="mt-3 space-y-1 text-[11px] text-slate-600">
+                  <ul className="mt-5 space-y-1.5 border-t border-[var(--dv-line)] pt-4 text-sm text-slate-500">
                     <li>• Identity documents, PDFs and sounds always stay on this server.</li>
                     <li>• Switching only affects new uploads; existing files stay where they are.</li>
                     {data.localUploadDir && (
@@ -136,6 +117,6 @@ export default function ImageStorage() {
           </div>
         )}
       </LoadState>
-    </div>
+    </>
   )
 }

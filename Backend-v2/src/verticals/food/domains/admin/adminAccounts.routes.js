@@ -48,14 +48,17 @@ const inviteBody = z.object({
  *   - needs the `subadmins` permission (write to change anything);
  *   - an admin can only manage accounts BELOW their own level, never themselves (no self-promotion, no self-delete);
  *   - a platform super admin creates food super admins; everyone else creates sub-admins only;
- *   - a sub-admin can hand out only permissions and zones they hold themselves.
+ *   - a sub-admin can hand out only permissions and zones they hold themselves;
+ *   - an account of the developer panel is not shown and cannot be touched here (only by its own holder): whoever could set its
+ *     password from here could sign in to that panel.
  */
 export const createAdminAccountsRouter = ({ sessions = defaultSessions } = {}) => {
     const r = express.Router();
 
+    const notDevelopers = (req) => ({ $nor: [{ isDeveloper: true, _id: { $ne: req.admin.id } }] });
     const targetOf = async (req) => {
         const t = await AdminAccount.findById(oid(req.params.id, 'admin id'));
-        if (!t) throw ApiError.notFound('Admin not found');
+        if (!t || (t.isDeveloper && String(t._id) !== req.admin.id)) throw ApiError.notFound('Admin not found');
         return t;
     };
     const mustOutrank = (req, target) => {
@@ -105,14 +108,14 @@ export const createAdminAccountsRouter = ({ sessions = defaultSessions } = {}) =
 
     r.get('/admins', need('subadmins'), asyncHandler(async (req, res) => {
         const { page, limit, skip } = pageOf(req.query, { def: 50, max: 200 });
-        const filter = {};
+        const filter = notDevelopers(req);
         const search = searchRe(qs(req.query, 'search'));
         if (search) filter.$or = [{ name: search }, { email: search }, { phone: search }];
         const active = qBool(req.query, 'isActive');
         if (active !== undefined) filter.isActive = active;
         const [rows, total, activeCount] = await Promise.all([
             AdminAccount.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
-            AdminAccount.countDocuments(filter), AdminAccount.countDocuments({ isActive: true }),
+            AdminAccount.countDocuments(filter), AdminAccount.countDocuments({ ...notDevelopers(req), isActive: true }),
         ]);
         send(res, rows.map(publicAdmin), { meta: metaOf(total, page, limit), summary: { total, active: activeCount } });
     }));

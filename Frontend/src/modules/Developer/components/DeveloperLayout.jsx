@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react"
-import { Outlet } from "react-router-dom"
+import { Outlet, useLocation } from "react-router-dom"
+import { motion } from "framer-motion"
 import { developerAPI, storedUser } from "../api"
 import { useBrand } from "../brand"
+import { ServerProvider } from "../server"
 import DeveloperHeader from "./DeveloperHeader"
 import DeveloperSidebar from "./DeveloperSidebar"
 
@@ -12,6 +14,7 @@ const readCollapsed = () => {
 
 export default function DeveloperLayout() {
   const brand = useBrand()
+  const { pathname } = useLocation()
   const [user, setUser] = useState(storedUser)
   const [open, setOpen] = useState(false)
   const [collapsed, setCollapsed] = useState(readCollapsed)
@@ -29,17 +32,20 @@ export default function DeveloperLayout() {
   }
 
   return (
-    <div className="flex h-[100dvh] overflow-hidden bg-neutral-200 text-neutral-900">
-      {open && <div className="fixed inset-0 z-[60] bg-gray-900/50 lg:hidden" onClick={() => setOpen(false)} />}
-      <DeveloperSidebar brand={brand} open={open} collapsed={collapsed} onClose={() => setOpen(false)} onToggleCollapse={toggleCollapse} />
-      <div className={`flex min-h-0 min-w-0 flex-1 flex-col transition-all duration-300 ease-in-out ${collapsed ? "lg:ml-20" : "lg:ml-80"}`}>
-        <DeveloperHeader brand={brand} user={user} onMenuClick={() => setOpen((o) => !o)} />
-        <main className="min-h-0 w-full flex-1 overflow-y-auto overflow-x-hidden bg-neutral-100">
-          <div className="mx-auto max-w-7xl space-y-4 p-4 md:p-6 lg:p-8">
-            <Outlet />
-          </div>
-        </main>
+    <ServerProvider>
+      <div className="flex h-[100dvh] overflow-hidden bg-[var(--dv-bg)] text-[var(--dv-text)]">
+        <div aria-hidden="true" onClick={() => setOpen(false)} className={`fixed inset-0 z-[60] bg-[#000000a6] transition-opacity duration-300 lg:hidden ${open ? "" : "pointer-events-none opacity-0"}`} />
+        <DeveloperSidebar brand={brand} user={user} open={open} collapsed={collapsed} onClose={() => setOpen(false)} onToggleCollapse={toggleCollapse} />
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <DeveloperHeader user={user} onMenuClick={() => setOpen((o) => !o)} />
+          {/* a new page starts at its top */}
+          <main key={pathname} className="dv-scroll min-h-0 w-full flex-1 overflow-y-auto overflow-x-hidden">
+            <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }} className="mx-auto max-w-[1240px] space-y-5 px-4 py-6 md:px-8 md:py-8">
+              <Outlet />
+            </motion.div>
+          </main>
+        </div>
       </div>
-    </div>
+    </ServerProvider>
   )
 }
