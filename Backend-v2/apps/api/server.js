@@ -1,6 +1,7 @@
 import '../../src/core/files/installFileCleanup.js'; // stays first: it must run before any model is made
 import http from 'node:http';
 import { config, parseEnv, rateLimitFrom } from '../../src/platform/config/env.js';
+import { getFeatureFlags } from '../../src/core/settings/featureFlags.js';
 import { envSettings } from '../../src/core/envSettings/store.js';
 import { logger } from '../../src/platform/logger/logger.js';
 import { connectMongo, disconnectMongo } from '../../src/platform/db/mongo.js';
@@ -28,6 +29,7 @@ const main = async () => {
     }
     await connectMongo();
     await connectRedis();
+    await getFeatureFlags(); // known from the start, so a later database drop cannot bring back a module that is off
 
     // Keys saved in the developer panel are laid over the environment before the app is built (rate limits are read here).
     await envSettings();

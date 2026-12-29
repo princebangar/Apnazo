@@ -55,6 +55,7 @@ import {
 } from "@food/components/ui/popover";
 import quickSpicyLogo from "@food/assets/super-app-logo.png";
 import { adminAPI } from "@food/api";
+import { ADMIN_LEVEL_LABELS } from "@food/constants/foodAdminAccess";
 import ConfirmModal from "@/core/components/confirm/ConfirmModal";
 import { clearModuleAuth } from "@food/utils/auth";
 import { getCachedSettings, loadBusinessSettings } from "@food/utils/businessSettings";
@@ -535,7 +536,7 @@ export default function AdminNavbar({ onMenuClick, isSidebarCollapsed = false })
                       {adminData?.name || "Admin User"}
                     </p>
                     <span className="text-xs text-slate-500">
-                      {({ subadmin: "Sub-admin", food_superadmin: "Food Super Admin", taxi_superadmin: "Taxi Super Admin" })[adminData?.adminLevel] || "Super Admin"}
+                      {ADMIN_LEVEL_LABELS[adminData?.adminLevel] || "Admin"}
                     </span>
                   </div>
 

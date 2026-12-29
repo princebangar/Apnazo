@@ -28,7 +28,7 @@ const isPlainObject = (v) => v && typeof v === 'object' && !Array.isArray(v);
 /** Only a platform or taxi super admin may change credentials. */
 const needTaxiOwner = (req, _res, next) => (['platform_superadmin', 'taxi_superadmin'].includes(req.admin?.adminLevel)
     ? next()
-    : next(ApiError.forbidden('Only a super admin can change credentials')));
+    : next(ApiError.forbidden('Only the main admin can change credentials')));
 
 export const createGeneralSettingsRouter = ({ service }) => {
     const r = express.Router();

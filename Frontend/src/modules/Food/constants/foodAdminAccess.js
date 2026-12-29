@@ -98,10 +98,21 @@ export function taxiGrantLevel(profile, resource) {
   return levels[resource] || 'none';
 }
 
+/**
+ * What each level is called on screen. The panel's top account is the Admin: "super admin" is only the owner of the
+ * developer panel, where whole modules are switched on and off. The stored level names keep their old identifiers.
+ */
+export const ADMIN_LEVEL_LABELS = {
+  platform_superadmin: 'Admin',
+  food_superadmin: 'Food Admin',
+  taxi_superadmin: 'Taxi Admin',
+  subadmin: 'Subadmin',
+};
+
 /** The panels an account gets, worked out the way the server does (core/identity/permissions.js servicesAccessOf). */
 export function servicesOfAccount(adminLevel, permissions = []) {
-  if (adminLevel === ADMIN_LEVELS.PLATFORM_SUPERADMIN) return ['food', 'taxi'];
-  if (adminLevel === ADMIN_LEVELS.FOOD_SUPERADMIN) return ['food'];
+  if (adminLevel === ADMIN_LEVELS.PLATFORM_SUPERADMIN) return ['food', 'quickCommerce', 'taxi', 'serviceProvider'];
+  if (adminLevel === ADMIN_LEVELS.FOOD_SUPERADMIN) return ['food', 'quickCommerce', 'serviceProvider'];
   if (adminLevel === ADMIN_LEVELS.TAXI_SUPERADMIN) return ['taxi'];
   const list = Array.isArray(permissions) ? permissions : [];
   const taxi = list.some((p) => isTaxiResource(parsePermissionKey(String(p)).resource));
@@ -197,8 +208,8 @@ export function getCreatableAdminTypes(profile) {
   if (level === ADMIN_LEVELS.PLATFORM_SUPERADMIN) {
     return [
       { value: 'subadmin', label: 'Subadmin' },
-      { value: 'food_superadmin', label: 'Food Superadmin' },
-      { value: 'taxi_superadmin', label: 'Taxi Superadmin' }
+      { value: 'food_superadmin', label: ADMIN_LEVEL_LABELS.food_superadmin },
+      { value: 'taxi_superadmin', label: ADMIN_LEVEL_LABELS.taxi_superadmin }
     ];
   }
   if (level === ADMIN_LEVELS.FOOD_SUPERADMIN) {

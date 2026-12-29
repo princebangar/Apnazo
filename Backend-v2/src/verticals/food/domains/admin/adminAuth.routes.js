@@ -75,7 +75,7 @@ export const createAdminAuth = ({ auth, limiters = {}, sessions = defaultSession
     foodAuthRouter.post('/login', authLimit, asyncHandler(async (req, res) => {
         const { email: addr, password } = parse(loginBody, req.body);
         const admin = await checkAdminCredentials(addr, password, { now });
-        if (admin.isActive === false) throw ApiError.forbidden('This admin account is deactivated. Please contact a super admin.');
+        if (admin.isActive === false) throw ApiError.forbidden('This admin account is deactivated. Please contact the main admin.');
         await markSignedIn(admin, { now });
         const out = await issueFor(admin, req);
         req.admin = { id: String(admin._id), name: admin.name };

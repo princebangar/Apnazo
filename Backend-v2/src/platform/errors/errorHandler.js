@@ -10,7 +10,15 @@ import { logger } from '../logger/logger.js';
  * generic 500, telling someone whose photo was simply too big that the server broke.
  * They are mapped to the 4xx they actually are.
  */
+// The database cannot be reached (network drop, DNS, no free connection). The library's own text ("getaddrinfo ENOTFOUND ...",
+// "connection pool ... was cleared") says nothing to the person reading it and names the database host.
+const DB_DOWN = /^Mongo(ose)?(ServerSelection|Network|NetworkTimeout|PoolCleared|PoolClosed|WaitQueueTimeout|NotConnected|TopologyClosed|ClientClosed|ServerClosed|OperationTimeout)Error$/;
+const isDatabaseDown = (err) => !err.statusCode && (DB_DOWN.test(err.name) || (err.name === 'MongooseError' && /buffering timed out/.test(err.message)));
+export const DB_DOWN_MESSAGE = 'The server cannot reach the database right now. Please try again in a moment.';
+
 const classify = (err, config) => {
+    if (isDatabaseDown(err)) return { statusCode: 503, message: DB_DOWN_MESSAGE, code: 'DATABASE_UNAVAILABLE' };
+
     let statusCode = err.statusCode || err.status || 500;
     let message = err.message || 'Server Error';
 
@@ -65,7 +73,7 @@ export const createErrorHandler = (config = defaultConfig) => (err, req, res, ne
     // move is to let Express close the connection.
     if (res.headersSent) return next(err);
 
-    const { statusCode, message } = classify(err, config);
+    const { statusCode, message, code } = classify(err, config);
     const requestId = req.requestId || '-';
     const isClientError = statusCode >= 400 && statusCode < 500;
 
@@ -75,16 +83,17 @@ export const createErrorHandler = (config = defaultConfig) => (err, req, res, ne
     } else {
         // 5xx stacks are logged in every environment: production is where the failure
         // cannot be reproduced and the stack is the only way to find it.
-        log.error(`${req.method} ${req.originalUrl} ${statusCode} ${err.name}: ${message}`, { requestId, stack: err.stack });
+        log.error(`${req.method} ${req.originalUrl} ${statusCode} ${err.name}: ${err.message || message}`, { requestId, stack: err.stack });
     }
 
     // A 5xx message is whatever threw, so it is masked unless the code that threw it
     // marked it `expose` (text written for the user). Development keeps the real text.
-    const publicMessage = isClientError || err.expose === true || !config.isProd
+    const publicMessage = isClientError || err.expose === true || code || !config.isProd
         ? message
         : 'Internal server error';
 
     const body = { success: false, message: publicMessage, error: publicMessage, requestId };
+    if (code) body.code = code;
     if (err.code && typeof err.code === 'string' && isClientError) body.code = err.code;
     if (err.details && isClientError) body.details = err.details;
 

@@ -26,8 +26,13 @@ export const connectMongo = async (uri = config.mongo.uri) => {
         connectTimeoutMS: connectTimeoutMs,
         family: 4, // some resolvers fail on IPv6/SRV
         // a few warm connections so the first requests after a quiet spell do not wait for a new TLS handshake to the database
-        minPoolSize: 5,
+        // (one admin screen asks about ten things at once)
+        minPoolSize: 10,
         maxPoolSize: 50,
+        // When the network drops, open connections die without a word and a query sent on one hangs until the driver notices. Ask the
+        // database "are you there" every 5 s (default 10), and do not keep a connection that nobody used for a minute.
+        heartbeatFrequencyMS: 5_000,
+        maxIdleTimeMS: 60_000,
         socketTimeoutMS: 45_000,
     });
     logger.info(`MongoDB connected: ${conn.connection.host}`);

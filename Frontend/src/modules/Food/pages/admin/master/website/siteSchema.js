@@ -10,6 +10,7 @@
  *   toggle   `invert` flips the stored value ("Open now" is stored as soon: false); a missing value reads as `missing`
  *   list     `fields` of one entry, `name(entry)` for its row, `blank()` for a new one, `min`, `max`, `fixed` (no add or remove)
  *   when(entry, content): the field only shows when true.   need: may not be empty.
+ *   seen: the section of the page that shows it, when that is not the group's own ("tab" = the browser tab).
  */
 const f = (type) => (label, at, more) => ({ type, label, at: [].concat(at), ...more })
 const text = f("text")
@@ -43,7 +44,7 @@ export const SIZES = {
 const TINTS = [["orange", "Orange"], ["green", "Green"]]
 const newService = () => ({
   key: `service-${Date.now().toString(36)}`, on: true, soon: true, tile: "orange", tone: "orange", band: "plain", art: "label", nav: "", name: "New service", line: "Short description",
-  title: "", body: "", img: "", img2: "", covers: [["Check", "What it covers"]], roles: [], widget: { icon: "Sparkles", title: "", sub: "", chips: [], on: 0 }, cta: ["", ""],
+  title: "New service", body: "", img: "", img2: "", covers: [["Check", "What it covers"]], roles: [], widget: { icon: "Sparkles", title: "", sub: "", chips: [], on: 0 }, cta: ["", ""],
 })
 const serviceName = (s) => s.name
 const serviceTag = (s) => (s.on === false ? "Hidden" : s.soon ? "Coming soon" : "Live")
@@ -52,8 +53,8 @@ const landing = [
   {
     id: "general", fixed: true, label: "General and app links", keys: ["title", "app"],
     fields: [
-      text("Browser tab title", "title", { need: true }),
-      toggle("Apps are live on Google Play", ["app", "live"], { hint: "On: the \"Launching Soon\" note goes and every store button opens the store. Turn on only on launch day." }),
+      text("Browser tab title", "title", { need: true, seen: "tab" }),
+      toggle("Apps are live on Google Play", ["app", "live"], { seen: "hero", hint: "On: the \"Launching Soon\" note goes and every store button opens the store. Turn on only on launch day." }),
       link("Customer app link", ["app", "user"]), link("Rider app link", ["app", "rider"]), link("Partner app link", ["app", "partner"]),
     ],
   },
@@ -67,7 +68,7 @@ const landing = [
   {
     id: "hero", label: "Top section (hero)", keys: ["hero"],
     fields: under("hero", [
-      text("Heading", "title", { need: true }), text("Heading, orange part", "accent"), text("Bold line", "sub"), area("Text", "lead"),
+      text("Heading", "title"), text("Heading, orange part", "accent"), text("Bold line", "sub"), area("Text", "lead"),
       image("Main picture", "image", { size: SIZES.hero }), toggle("Service icons turning around the picture", "ring"),
       toggle("Launch note", ["launch", "on"], { hint: "Shows only until the apps are live." }), icon("Launch note icon", ["launch", "icon"]), text("Launch note", ["launch", "title"]), text("Launch note, orange part", ["launch", "accent"]), text("Launch note, small line", ["launch", "note"]),
       ...button("Orange button", "button"), ...button("White button", "button2"),
@@ -78,12 +79,12 @@ const landing = [
     fields: [
       ...under("index", [text("Heading", "title"), area("Text", "lead")]),
       list("Services", "services", {
-        name: serviceName, tag: serviceTag, blank: newService, max: 24, focus: (s) => s.key,
+        name: serviceName, tag: serviceTag, blank: newService, max: 24,
         hint: "Also shown in the top menu, the footer and around the hero picture.",
         fields: [
           toggle("Show on the website", "on", { missing: true }),
           toggle("Live now", "soon", { invert: true, hint: "Off = \"Coming soon\". A live service gets a large tile with its photo." }),
-          text("Name", "name", { need: true }), text("Short description", "line"), text("Short name (footer and phone menu)", "nav"),
+          text("Name", "name", { need: true }), text("Short description", "line"), text("Short name (footer and phone menu)", "nav", { seen: "footer", hint: "Empty = the full name." }),
           art("Icon", "art"), select("Tile colour", "tile", { options: TINTS }), image("Photo", "img", { size: SIZES.photo }),
         ],
       }),
@@ -93,7 +94,7 @@ const landing = [
     id: "services", label: "Services (full sections)", keys: ["services"],
     fields: [
       list("One section per service", "services", {
-        name: serviceName, tag: (s) => (s.detail === false ? "No section" : serviceTag(s)), fixed: true, focus: (s) => s.key,
+        name: serviceName, tag: (s) => (s.detail === false ? "No section" : serviceTag(s)), fixed: true,
         hint: "Add, remove or reorder services in \"Services (tiles)\".",
         fields: [
           toggle("Show its full section", "detail", { missing: true }),
@@ -152,11 +153,11 @@ const landing = [
 ]
 
 const partner = [
-  { id: "general", fixed: true, label: "General", keys: ["title"], fields: [text("Browser tab title", "title", { need: true })] },
+  { id: "general", fixed: true, label: "General", keys: ["title"], fields: [text("Browser tab title", "title", { need: true, seen: "tab" })] },
   {
     id: "hero", label: "Top section (hero)", keys: ["hero"],
     fields: under("hero", [
-      text("Handwritten line", "tag"), text("Heading", "title", { need: true }), text("Heading, orange part", "accent"), area("Text", "lead"), text("Button words", "button", { hint: "Goes to the cards below." }), text("Words before the login links", "already"),
+      text("Handwritten line", "tag"), text("Heading", "title"), text("Heading, orange part", "accent"), area("Text", "lead"), text("Button words", "button", { hint: "Goes to the cards below." }), text("Words before the login links", "already"),
       image("Large photo", "image", { size: SIZES.photo }), image("Small photo", "image2", { size: SIZES.small }),
       toggle("Small \"New order\" card", ["card", "on"]), icon("Card icon", ["card", "icon"]), text("Card title", ["card", "title"]), text("Card line", ["card", "note"]),
     ]),
@@ -172,7 +173,7 @@ const partner = [
           toggle("Show on the page", "on", { missing: true }), toggle("Live now", "soon", { invert: true, hint: "On = a large card with a photo that opens its sign-in. Off = a small \"Coming soon\" card." }),
           text("Name", "name", { need: true }), area("Description", "body"), art("Icon", "art"),
           link("Opens (sign-in page)", "to", { need: true, when: (c) => !c.soon }), image("Photo", "image", { size: "Best size 1000 x 500 px (2 : 1).", when: (c) => !c.soon }),
-          text("Green tick line", "note", { when: (c) => !c.soon }), text("Button words", "button", { when: (c) => !c.soon }), text("Login link at the top", "login", { when: (c) => !c.soon, hint: "Empty = no link at the top." }),
+          text("Green tick line", "note", { when: (c) => !c.soon }), text("Button words", "button", { when: (c) => !c.soon }), text("Login link at the top", "login", { seen: "hero", when: (c) => !c.soon, hint: "Empty = no link at the top." }),
           select("Goes off with", "module", { options: [["", "Nothing"], ["food", "Food"], ["qc", "Quick Commerce"], ["taxi", "Taxi"], ["services", "Services"]], when: (c) => !c.soon, hint: "When this module is switched off in the feature flags, the card hides by itself." }),
         ],
       }),
@@ -184,11 +185,11 @@ const partner = [
 ]
 
 const infoPage = (kind) => [
-  { id: "general", fixed: true, label: "General", keys: ["title"], fields: [text("Browser tab title", "title", { need: true })] },
+  { id: "general", fixed: true, label: "General", keys: ["title"], fields: [text("Browser tab title", "title", { need: true, seen: "tab" })] },
   {
     id: "hero", label: "Top section (hero)", keys: ["hero"],
     fields: under("hero", [
-      text("Small line", "kicker"), text("Heading", "title", { need: true }), area("Text", "lead"), ...button("Orange button", "button"), toggle("App store button", "appButton"),
+      text("Small line", "kicker"), text("Heading", "title"), area("Text", "lead"), ...button("Orange button", "button"), toggle("App store button", "appButton"),
       ...(kind === "restaurant" ? [
         text("Picture card: title", "panelTitle"), text("Picture card: line", "panelNote"),
         list("Picture card: services", "tiles", { fixed: true, name: serviceName, fields: [text("Name", "name"), text("Line", "note"), icon("Icon", "icon"), image("Photo", "img", { size: "Best size 600 x 500 px." })] }),

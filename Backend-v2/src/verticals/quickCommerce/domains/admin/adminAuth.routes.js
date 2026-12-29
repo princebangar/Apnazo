@@ -91,7 +91,7 @@ export const createAdminAuth = ({ auth, limiters = {}, sessions = defaultSession
             }
             throw ApiError.unauthorized(GENERIC_LOGIN_ERROR);
         }
-        if (admin.isActive === false) throw ApiError.forbidden('This admin account is deactivated. Please contact a super admin.');
+        if (admin.isActive === false) throw ApiError.forbidden('This admin account is deactivated. Please contact the main admin.');
         await AdminAccount.updateOne({ _id: admin._id }, { $set: { failedLogins: 0, lockedUntil: null, lastLoginAt: now() } });
         const out = await issueFor(admin, req);
         req.admin = { id: String(admin._id), name: admin.name };

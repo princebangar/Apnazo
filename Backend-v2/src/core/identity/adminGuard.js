@@ -48,7 +48,7 @@ export const need = (resource, action = 'read') => (req, _res, next) => {
 /** Only a platform/food super admin (account management, secrets). */
 export const needSuper = (req, _res, next) => {
     if (!req.admin) return next(ApiError.unauthorized('Not authenticated'));
-    return req.admin.isSuper ? next() : next(ApiError.forbidden('Only a super admin can do this'));
+    return req.admin.isSuper ? next() : next(ApiError.forbidden('Only the main admin can do this'));
 };
 
 /** The zone ids a sub-admin is limited to, or null for "all zones". */

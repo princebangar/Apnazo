@@ -36,22 +36,28 @@ export const FeatureFlags = mongoose.models.FeatureFlags || mongoose.model('Feat
 const shape = (d) => Object.fromEntries(FLAG_KEYS.map((k) => [k, d?.[k] !== false]));
 
 let cached = null; // { at, p }
+let lastGood = null; // the flags as last read or saved; what counts while the database cannot be reached
 
-/** The current flags ({ food, taxi, qc, services }, all booleans). A failed read is not cached and counts as all on. */
+/**
+ * The current flags ({ food, taxi, qc, services }, all booleans). When the database cannot be reached the last known flags
+ * stay: a network drop must neither switch a module off nor bring back one that is off. All on only if they were never read
+ * (server.js reads them at boot). A failed read is not cached.
+ */
 export const getFeatureFlags = async () => {
-    // No database connection (starting up, or a test app built with no database): all on, without waiting on a query.
-    if (mongoose.connection.readyState !== 1) return { ...DEFAULT_FLAGS };
+    // No database connection (a drop, starting up, or a test app built with no database): do not wait on a query.
+    if (mongoose.connection.readyState !== 1) return { ...(lastGood || DEFAULT_FLAGS) };
     const t = Date.now();
     if (cached && t - cached.at < CACHE_MS) return cached.p;
     const p = FeatureFlags.findById('flags').lean().then(shape);
     cached = { at: t, p };
     try {
-        return await p;
+        const flags = await p;
+        if (cached?.p === p) lastGood = flags; // not when a save or a newer read came in between
+        return flags;
     } catch (err) {
         if (cached?.p === p) cached = null;
-        // Fail open: a database hiccup must not switch modules off.
-        logger.warn(`feature flags read failed, treating all modules as on: ${err.message}`);
-        return { ...DEFAULT_FLAGS };
+        logger.warn(`feature flags read failed, ${lastGood ? 'keeping the last known ones' : 'treating all modules as on'}: ${err.message}`);
+        return { ...(lastGood || DEFAULT_FLAGS) };
     }
 };
 
@@ -61,10 +67,11 @@ export const setFeatureFlags = async (patch, { by = '' } = {}) => {
     for (const k of FLAG_KEYS) if (typeof patch?.[k] === 'boolean') $set[k] = patch[k];
     const doc = await FeatureFlags.findOneAndUpdate({ _id: 'flags' }, { $set }, { upsert: true, new: true, setDefaultsOnInsert: true }).lean();
     cached = null;
-    return shape(doc);
+    lastGood = shape(doc);
+    return { ...lastGood };
 };
 
-export const clearFeatureFlagsCache = () => { cached = null; };
+export const clearFeatureFlagsCache = () => { cached = null; lastGood = null; };
 
 /**
  * Which flag guards a request path (the path under /api, e.g. /v1/taxi/rides), or null when no flag does.

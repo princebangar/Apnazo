@@ -7,6 +7,7 @@
  */
 
 import axios from "axios";
+import { toast } from "sonner";
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
 
@@ -487,12 +488,56 @@ const announceAdminChange = (config) => {
   }, 150);
 };
 
+/**
+ * A request the server never properly answered (internet down, server restarting, database unreachable): put it in words
+ * a person understands instead of "Network Error" or "Request failed with status code 500", so every screen that shows
+ * err.message reads well. `err.code` and the status stay as they were.
+ * In the admin panel it is also said once in a toast, because one drop fails many requests at the same moment.
+ */
+const SERVER_TOAST_EVERY_MS = 10_000;
+let serverToastAt = 0;
+const explainFailure = (err) => {
+  if (!err || axios.isCancel(err) || err.code === "ERR_CANCELED" || !err.config) return;
+  const status = err.response?.status;
+  if (status && status < 500) return;
+  const body = err.response?.data;
+  const said = body && typeof body === "object" && typeof body.message === "string" ? body.message : "";
+
+  let text = "";
+  let unreachable = true;
+  if (!err.response) {
+    if (typeof navigator !== "undefined" && navigator.onLine === false) text = "No internet connection. Check your network and try again.";
+    else if (err.code === "ECONNABORTED" || err.code === "ETIMEDOUT") text = "The server is taking too long to answer. Please try again.";
+    else text = "Cannot reach the server. Check your internet and try again in a moment.";
+  } else if (body?.code === "DATABASE_UNAVAILABLE") {
+    text = said;
+  } else if (!said && !(body instanceof Blob)) {
+    // no answer of our own API: a proxy speaking for a server that is down or restarting
+    text = "The server is not answering right now. Please try again in a moment.";
+  } else {
+    unreachable = false;
+    if (/^internal server error$/i.test(said)) {
+      text = "Something went wrong on the server. Please try again.";
+      body.message = text;
+      body.error = text;
+    }
+  }
+  if (text) err.message = text;
+
+  const url = String(err.config.url || "");
+  if (!unreachable || typeof document === "undefined" || document.hidden || /\/auth\//.test(url)) return;
+  if (getModuleFromConfig(err.config) !== "admin" || Date.now() - serverToastAt < SERVER_TOAST_EVERY_MS) return;
+  serverToastAt = Date.now();
+  toast.error(text, { id: text }); // same id as a page showing the same words, so it is said once
+};
+
 apiClient.interceptors.response.use(
   (response) => {
     announceAdminChange(response?.config);
     return response;
   },
   async (err) => {
+    explainFailure(err);
     const original = err?.config;
     if (err?.response?.status === 429) {
       return Promise.reject(err);

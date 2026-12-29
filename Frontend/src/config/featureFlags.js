@@ -11,8 +11,9 @@ import apiClient from "@/services/api/axios"
  * site hide every way in. Read at RUN time, so no rebuild is needed.
  *
  * The last known flags are kept in localStorage so a reload does not flash a hidden module; they are
- * fetched fresh once per page load. Fails open: if the server cannot be reached, the stored (or all-on)
- * flags stay, and the server still refuses a switched-off module.
+ * fetched fresh on page load, tried again until the server answers, and read once more when someone comes
+ * back to the tab. Fails open: until then the stored (or all-on) flags stay, and the server still refuses a
+ * switched-off module.
  */
 
 const STORAGE_KEY = "feature_flags"
@@ -23,7 +24,10 @@ const shape = (f) => Object.fromEntries(KEYS.map((k) => [k, f?.[k] !== false]))
 
 const listeners = new Set()
 let state = readStored()
-let loaded = false
+let loadedAt = 0 // when the server last answered; 0 = not yet
+let retryTimer = null
+const RETRY_MS = 5_000
+const STALE_MS = 60_000
 let inflight = null
 
 function readStored() {
@@ -37,13 +41,15 @@ function readStored() {
 
 /** Replace the flags everywhere in this tab (the developer panel calls it after a save). */
 export function setFeatureFlagsLocal(next) {
-  state = shape(next)
+  const fresh = shape(next)
+  const changed = KEYS.some((k) => fresh[k] !== state[k])
+  if (changed) state = fresh
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
   } catch {
     /* storage unavailable: the in-memory copy still works for this tab */
   }
-  listeners.forEach((fn) => fn())
+  if (changed) listeners.forEach((fn) => fn())
 }
 
 /** Fetch the flags from /app-config (public, no sign-in needed). */
@@ -54,14 +60,25 @@ export function refreshFeatureFlags() {
     .then((res) => {
       const features = res?.data?.data?.features
       if (features) setFeatureFlagsLocal(features)
+      loadedAt = Date.now()
       return state
     })
-    .catch(() => state)
+    .catch(() => {
+      // Not reachable: ask again by itself, or a wrong menu would stay until the next reload.
+      clearTimeout(retryTimer)
+      if (listeners.size) retryTimer = setTimeout(refreshFeatureFlags, RETRY_MS)
+      return state
+    })
     .finally(() => {
-      loaded = true
       inflight = null
     })
   return inflight
+}
+
+if (typeof document !== "undefined") {
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && listeners.size && Date.now() - loadedAt > STALE_MS) refreshFeatureFlags()
+  })
 }
 
 const subscribe = (fn) => {
@@ -73,11 +90,11 @@ const snapshot = () => state
 /** The flags as last known, for code outside a component. */
 export const getFeatureFlags = snapshot
 
-/** The current flags; fetched once per page load by the first component that asks. */
+/** The current flags; fetched by the first component that asks. */
 export function useFeatureFlags() {
   const flags = useSyncExternalStore(subscribe, snapshot, snapshot)
   useEffect(() => {
-    if (!loaded) refreshFeatureFlags()
+    if (!loadedAt) refreshFeatureFlags()
   }, [])
   return flags
 }

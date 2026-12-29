@@ -65,7 +65,7 @@ export const createAdminAccountsRouter = ({ sessions = defaultSessions } = {}) =
     };
     /** What this actor may grant: their own permissions (super admins: anything) and zones within their own scope. */
     const checkGrant = (req, { permissions, zoneIds, level }) => {
-        if ((level === 'food_superadmin' || level === 'taxi_superadmin') && req.admin.adminLevel !== 'platform_superadmin') throw ApiError.forbidden('Only a platform super admin can create a food or taxi super admin');
+        if ((level === 'food_superadmin' || level === 'taxi_superadmin') && req.admin.adminLevel !== 'platform_superadmin') throw ApiError.forbidden('Only the main admin can create a Food Admin or Taxi Admin');
         if (!req.admin.isSuper) {
             for (const p of permissions) {
                 const [res, act] = p.split('.');
@@ -134,7 +134,7 @@ export const createAdminAccountsRouter = ({ sessions = defaultSessions } = {}) =
         let a;
         try {
             a = await AdminAccount.create({
-                name: body.name, email: body.email, phone: body.phone || '', role: body.role || (lvl === 'subadmin' ? 'Operations Subadmin' : 'Food Superadmin'),
+                name: body.name, email: body.email, phone: body.phone || '', role: body.role || (lvl === 'subadmin' ? 'Operations Subadmin' : lvl === 'taxi_superadmin' ? 'Taxi Admin' : 'Food Admin'),
                 adminLevel: lvl, permissions, foodZoneIds: zoneIds, isActive: body.isActive ?? body.active ?? true,
                 passwordHash: await hashPassword(body.password), passwordChangedAt: new Date(), createdBy: req.admin.id,
             });

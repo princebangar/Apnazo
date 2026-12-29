@@ -57,7 +57,8 @@ export const publicAdmin = (a) => {
     return {
         id: String(o._id), _id: String(o._id),
         name: o.name, email: o.email, phone: o.phone || '', profileImage: o.profileImage || '',
-        role: o.role || (isSuper ? 'Superadmin' : 'Subadmin'),
+        // "Super admin" is the owner of the developer panel (modules on / off); the panel's top account is called Admin.
+        role: String(o.role || (isSuper ? 'Admin' : 'Subadmin')).replace(/super[ -]?admin/i, 'Admin'),
         adminLevel: o.adminLevel,
         module: o.adminLevel === 'taxi_superadmin' ? 'taxi' : 'food',
         permissions: isSuper ? ['*'] : (o.permissions || []),

@@ -129,7 +129,7 @@ export const createPlatformSettingsRouter = () => {
 
         const ig = b.integrations;
         if (ig) {
-            if (!req.admin.isSuper) throw ApiError.forbidden('Only a super admin can change payment, SMS or email credentials');
+            if (!req.admin.isSuper) throw ApiError.forbidden('Only the main admin can change payment, SMS or email credentials');
             const rz = ig.razorpay;
             if (rz) {
                 const keyId = rz.keyId === undefined ? undefined : (rz.keyId === null ? '' : rz.keyId);

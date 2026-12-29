@@ -25,7 +25,7 @@ const schema = z.object({
     MONGODB_DB_NAME: z.string().optional(),
     MONGODB_DNS_SERVERS: list,
     MONGODB_SERVER_SELECTION_TIMEOUT_MS: int(10000, 1),
-    MONGODB_CONNECT_TIMEOUT_MS: int(10000, 1),
+    MONGODB_CONNECT_TIMEOUT_MS: int(6000, 1),
 
     REDIS_ENABLED: flag(false),
     REDIS_URL: z.string().optional(),
