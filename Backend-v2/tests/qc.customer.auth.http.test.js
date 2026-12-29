@@ -164,10 +164,21 @@ describe('customer sign-in, profile and wallet (real app, real replica set)', ()
             assert.equal((await app.call('POST', '/qc/auth/user/verify-otp', { body: { phone: PHONE, otp: code, name: { $ne: 1 }, ref: { $ne: 1 }, fcmToken: { a: 1 } } })).status, 200);
         });
 
+        test('the referral code is made with the name: at sign-up, or when the name is given later', async () => {
+            const d = await signedIn(PHONE);
+            assert.equal((await Customer.findById(d.user.id).lean()).referralCode, undefined);
+            const r = await app.call('PATCH', '/qc/user/profile', { token: d.accessToken, body: { name: 'Meena Rao' } });
+            assert.equal(r.status, 200, r.text);
+            const code = (await Customer.findById(d.user.id).lean()).referralCode;
+            assert.match(code, /^MEEN\d{4}$/);
+            await app.call('PATCH', '/qc/user/profile', { token: d.accessToken, body: { name: 'Kavita Rao' } });
+            assert.equal((await Customer.findById(d.user.id).lean()).referralCode, code); // shared already: it never changes
+        });
+
         test('a hostile referral code is ignored, a real one is recorded', async () => {
-            const inviter = await signedIn(OTHER);
+            const inviter = await signedIn(OTHER, { name: 'Prince Bangar' });
             const code = (await Customer.findById(inviter.user.id).lean()).referralCode;
-            assert.ok(code);
+            assert.match(code, /^PRIN\d{4}$/);
             const d = await signedIn(PHONE, { ref: code });
             assert.equal(String((await Customer.findById(d.user.id).lean()).referredBy), inviter.user.id);
             await Customer.deleteMany({ phone: PHONE });

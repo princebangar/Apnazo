@@ -81,13 +81,14 @@ export const withReferrers = async (rows, { Model, kind, vertical, nameField, ph
 // ---------------------------------------------------------------------------------------------------------- what inviters see
 /**
  * What can be joined, registered by each module at start-up:
- *   { role: 'RESTAURANT'|'DELIVERY_PARTNER', vertical, label, Model, Log, nameField, offer() -> { reward, limit, on, deliveries } }
+ *   { role: 'RESTAURANT'|'DELIVERY_PARTNER', vertical, label, Model, Log, nameField, offer() -> { reward, limit, on, deliveries }, save({ reward, limit, orders }) }
  */
 const targets = [];
 export const registerJoinTarget = (t) => {
     const i = targets.findIndex((x) => x.role === t.role && x.vertical === t.vertical);
     if (i >= 0) targets.splice(i, 1, t); else targets.push(t);
 };
+export const joinTargets = () => [...targets];
 
 /**
  * For an inviter's referral screen: what each kind of new partner pays, and the partners they brought. `own` ({ role, vertical }) is

@@ -21,7 +21,7 @@ import { ShowcaseItem } from '../src/core/content/cms.models.js';
 import { settings as settingsResolver } from '../src/core/settings/resolver.js';
 import { mapSettings } from '../src/core/settings/mapSettings.js';
 import { QCReferralLog, QCReferralSettings, rewardCustomerReferral } from '../src/verticals/quickCommerce/domains/customer/referral.js';
-import { ReferralProgramLog, writeProgramSettings } from '../src/core/referrals/program.js';
+import { ReferralProgramLog, recordFirstOrderReferral, writeProgramSettings } from '../src/core/referrals/program.js';
 import { createCustomerAuth } from '../src/verticals/quickCommerce/domains/customer/customerAuth.service.js';
 import { QCCashbackSettings } from '../src/verticals/quickCommerce/domains/admin/adminPages.models.js';
 import { createOrderRoute, legOf } from '../src/verticals/quickCommerce/domains/orders/orderRoute.js';
@@ -183,9 +183,11 @@ describe('food customer extras over HTTP (zones, fees, referrals, safety, suppor
     // ---------------------------------------------------------------------------------------------------- referrals
     describe('referral reward at sign-up, stats and details', () => {
         const otp = { request: async () => ({}), verify: async (_p, phone) => ({ phone: String(phone) }) };
-        const signUp = (phone, ref) => createCustomerAuth({ otp, sessions: { issue: async () => ({ accessToken: 'a', refreshToken: 'r' }) } }).verifyOtp(phone, '1234', { name: 'Friend', ref });
+        const join = (phone, ref) => createCustomerAuth({ otp, sessions: { issue: async () => ({ accessToken: 'a', refreshToken: 'r' }) } }).verifyOtp(phone, '1234', { name: 'Friend', ref });
+        // rewards are decided on the first delivered order
+        const signUp = async (phone, ref) => { const r = await join(phone, ref); await recordFirstOrderReferral({ customerId: String(r.user.id) }); return r; };
 
-        test('a sign-up with a code credits the inviter once (the app-wide program), and shows in stats and details (phone masked)', async () => {
+        test('a sign-up with a code credits the inviter once, on the first delivered order (the app-wide program), and shows in stats and details (phone masked)', async () => {
             await writeProgramSettings({ customer: { reward: 30, limit: 2 } });
             const r = await signUp('9311111111', 'asha1234');
             assert.equal(r.isNewUser, true);
@@ -194,8 +196,8 @@ describe('food customer extras over HTTP (zones, fees, referrals, safety, suppor
             assert.equal(w.referralEarnings, 30);
             const stats = await call('GET', '/qc/user/referrals/stats');
             assert.equal(stats.status, 200);
-            assert.deepEqual({ ...stats.body.data.stats, referralCode: undefined, inviteLink: undefined }, { referralCode: undefined, inviteLink: undefined, referralCount: 1, totalReferralEarnings: 30, rewardAmount: 30, friendRewardAmount: 0, rewardOn: 'signup' });
-            assert.match(stats.body.data.stats.inviteLink, /\/r\/ASHA1234$/);
+            assert.deepEqual({ ...stats.body.data.stats, referralCode: undefined, inviteLink: undefined }, { referralCode: undefined, inviteLink: undefined, referralCount: 1, totalReferralEarnings: 30, rewardAmount: 30, friendRewardAmount: 0, rewardOn: 'first_order' });
+            assert.match(stats.body.data.stats.inviteLink, /\/referral\/ASHA1234$/);
             const d = await call('GET', '/qc/user/referrals/details');
             assert.equal(d.body.data.stats.creditedCount, 1);
             assert.equal(d.body.data.invitedFriends[0].status, 'credited');
@@ -217,7 +219,7 @@ describe('food customer extras over HTTP (zones, fees, referrals, safety, suppor
             await Customer.updateOne({ _id: otherId }, { $set: { referralCode: 'BALA1234' } });
             await signUp('9322222221', 'BALA1234');
             const again = await ReferralProgramLog.findOne({ referrerId: otherId }).lean();
-            assert.deepEqual([again.status, again.reason], ['rejected', 'phone_already_rewarded']);
+            assert.deepEqual([again.status, again.reason], ['rejected', 'not_first_account']);
 
             await writeProgramSettings({ customer: { reward: 0 } });
             await signUp('9333333333', 'BALA1234');

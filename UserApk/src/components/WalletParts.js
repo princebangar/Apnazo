@@ -7,6 +7,7 @@ import { radius, shadow, useTheme, useThemedStyles } from '../theme';
 import Field from './Field';
 import Press from './Pressable';
 import { formatMoney } from '../utils/money';
+import { motionSafe } from '../utils/motion';
 
 const GLASS = 'rgba(255,255,255,0.14)';
 const GLASS_SOFT = 'rgba(255,255,255,0.08)';
@@ -23,7 +24,7 @@ export function WalletHero({ balance, txns = [], onAdd, loading }) {
     return { added: a, spent: p };
   }, [txns]);
   return (
-    <Animated.View entering={FadeInDown.duration(360)} style={s.heroShadow}>
+    <Animated.View entering={motionSafe(FadeInDown.duration(360))} style={s.heroShadow}>
       <LinearGradient
         colors={[colors.navy, colors.primaryDark || colors.primary]}
         start={{ x: 0, y: 0 }}

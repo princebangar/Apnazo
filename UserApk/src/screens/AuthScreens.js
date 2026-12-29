@@ -579,11 +579,14 @@ function SignupBody() {
   const [email, setEmail] = useState('');
   const [invite, setInvite] = useState('');
   const [step, setStep] = useState('form');
-  // the invite link's code (read from the install) fills the field, so the customer sees who invited them and can change it
+  // came through an invite link: its code fills the field and cannot be changed. Without a link the field is free, and optional.
+  const [fromLink, setFromLink] = useState(false);
   useEffect(() => {
     let live = true;
     installInviteCode().then(c => {
-      if (live && c) setInvite(v => v || c);
+      if (!live || !c) return;
+      setInvite(c);
+      setFromLink(true);
     });
     return () => {
       live = false;
@@ -674,9 +677,11 @@ function SignupBody() {
             error={errs.email}
           />
           <Field
-            label="Invite code (optional)"
+            label={fromLink ? 'Invite code' : 'Invite code (optional)'}
             icon={Check}
             value={invite}
+            editable={!fromLink}
+            hint={fromLink ? 'Added from your invite link' : undefined}
             onChangeText={t => edit('invite', setInvite)(t.replace(/[^A-Za-z0-9]/g, '').slice(0, 8))}
             onBlur={() => setErr('invite', refMsg(invite))}
             placeholder="From a friend"

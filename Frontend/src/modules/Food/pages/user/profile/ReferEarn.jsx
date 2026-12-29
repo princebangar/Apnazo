@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, Share2, Users, Wallet, CircleCheck, Clock3, CircleX } from "lucide-react";
 import AnimatedPage from "@food/components/user/AnimatedPage";
@@ -27,6 +27,13 @@ const statusMeta = {
   },
 };
 
+// One code, three apps to refer. The admin sets what each one pays; who refers does not matter.
+const APPS = [
+  { key: "customer", title: "Customer app", when: ["order", "orders"], invite: "Order food and groceries on Apnazo" },
+  { key: "partner", title: "Partner app", when: ["order", "orders"], invite: "Sell on Apnazo: register your restaurant or store" },
+  { key: "rider", title: "Rider app", when: ["delivery", "deliveries"], invite: "Deliver with Apnazo and earn" },
+];
+
 export default function ReferEarn() {
   const { userProfile } = useProfile();
   const companyName = useCompanyName();
@@ -41,7 +48,9 @@ export default function ReferEarn() {
     rejectedCount: 0,
   });
   const [invitedFriends, setInvitedFriends] = useState([]);
-  const [joins, setJoins] = useState({ offers: [], people: [] });
+  const [joined, setJoined] = useState([]);
+  const [code, setCode] = useState("");
+  const [apps, setApps] = useState({});
 
   useEffect(() => {
     let cancelled = false;
@@ -62,8 +71,9 @@ export default function ReferEarn() {
             rejectedCount: Number(nextStats.rejectedCount) || 0,
           });
           setInvitedFriends(Array.isArray(nextInvited) ? nextInvited : []);
-          const j = res?.data?.data?.joins || {};
-          setJoins({ offers: j.offers || [], people: j.people || [] });
+          setJoined(res?.data?.data?.joins?.people || []);
+          setCode(nextStats.referralCode || "");
+          setApps(res?.data?.data?.apps || {});
         }
       } catch (error) {
         if (!cancelled) {
@@ -81,38 +91,28 @@ export default function ReferEarn() {
     };
   }, []);
 
-  const refId = userProfile?.referralCode || "";
-  const referralLink = refId
-    ? `${window.location.origin}/food/user/auth/login?ref=${encodeURIComponent(String(refId))}`
-    : "";
+  const refId = code || userProfile?.referralCode || "";
+  const referralLink = refId ? `${window.location.origin}/referral/${encodeURIComponent(String(refId))}` : "";
 
-  const shareText = useMemo(() => {
-    const rewardText = stats.rewardAmount > 0 ? `\u20B9${stats.rewardAmount}` : "rewards";
-    return `Join ${companyName} and earn ${rewardText}.`;
-  }, [companyName, stats.rewardAmount]);
-
-  const handleShare = async () => {
+  const share = async (app) => {
     if (!referralLink) {
       toast.error("Referral link unavailable");
       return;
     }
+    const text = `${app ? app.invite : `Join ${companyName}`}. Use my referral code ${refId}.`;
+    const url = app ? `${referralLink}?as=${app.key}` : referralLink;
     try {
       if (navigator.share) {
-        await navigator.share({
-          title: `${companyName} referral`,
-          text: shareText,
-          url: referralLink,
-        });
+        await navigator.share({ title: `${companyName} referral`, text, url });
         return;
       }
 
       if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(`${shareText} ${referralLink}`);
+        await navigator.clipboard.writeText(`${text} ${url}`);
         toast.success("Referral link copied");
       }
 
-      const fallbackUrl = `https://wa.me/?text=${encodeURIComponent(`${shareText} ${referralLink}`)}`;
-      window.open(fallbackUrl, "_blank", "noopener,noreferrer");
+      window.open(`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`, "_blank", "noopener,noreferrer");
     } catch (error) {
       if (error?.name !== "AbortError") {
         toast.error("Unable to share right now");
@@ -135,7 +135,7 @@ export default function ReferEarn() {
         <Card className="bg-white dark:bg-[#1a1a1a] rounded-2xl border-0 dark:border-gray-800 shadow-sm mb-3">
           <CardContent className="p-4">
             <p className="text-sm text-gray-600 dark:text-gray-300">
-              Invite friends and earn when they sign up.
+              Invite friends and earn when their first order is delivered.
             </p>
             <div className="mt-3 grid grid-cols-2 gap-2">
               <div className="rounded-xl bg-gray-50 dark:bg-gray-800/50 p-3">
@@ -151,7 +151,7 @@ export default function ReferEarn() {
             </div>
             <Button
               type="button"
-              onClick={handleShare}
+              onClick={() => share()}
               disabled={!referralLink}
               className="w-full mt-3 h-11 rounded-xl bg-[#EB590E] hover:bg-[#d84f0a]"
             >
@@ -191,26 +191,34 @@ export default function ReferEarn() {
           </Card>
         </div>
 
-        {joins.offers.length > 0 && (
-          <Card className="bg-white dark:bg-[#1a1a1a] rounded-2xl border-0 dark:border-gray-800 shadow-sm mb-3">
-            <CardContent className="p-4">
-              <h2 className="text-sm font-semibold text-gray-900 dark:text-white">Bring a restaurant, store or rider</h2>
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 mb-2">They enter your code {refId ? <strong>{refId}</strong> : null} when they register as a partner. You are paid after their first orders.</p>
-              {joins.offers.map((o) => (
-                <div key={`${o.role}:${o.vertical}`} className="flex justify-between gap-3 py-1.5 text-sm text-gray-700 dark:text-gray-300">
-                  <span>{o.role === "DELIVERY_PARTNER" ? `${o.label} (${o.vertical === "food" ? "Food" : "Quick"})` : o.label}</span>
-                  <span className="font-semibold">{o.reward > 0 ? `\u20B9${o.reward}` : "Not switched on"}</span>
+        <Card className="bg-white dark:bg-[#1a1a1a] rounded-2xl border-0 dark:border-gray-800 shadow-sm mb-3">
+          <CardContent className="p-4">
+            <h2 className="text-sm font-semibold text-gray-900 dark:text-white mb-1">What do you want to refer?</h2>
+            {APPS.map((a) => {
+              const o = apps[a.key] || {};
+              const n = Number(o.orders) || 1;
+              return (
+                <div key={a.key} className="flex items-center justify-between gap-3 py-2.5 border-t border-gray-100 dark:border-gray-800 first-of-type:border-t-0">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-gray-900 dark:text-white">{a.title}</p>
+                    <p className="text-sm font-semibold text-green-700 dark:text-green-400">{o.reward > 0 ? `You get \u20B9${o.reward}` : "Not switched on"}</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">After their first {n > 1 ? `${n} ${a.when[1]}` : a.when[0]}</p>
+                  </div>
+                  <Button type="button" onClick={() => share(a)} disabled={!referralLink} aria-label={`Share the ${a.title.toLowerCase()}`} className="h-11 shrink-0 rounded-xl bg-[#EB590E] hover:bg-[#d84f0a]">
+                    <Share2 className="h-4 w-4 mr-2" />
+                    Share
+                  </Button>
                 </div>
-              ))}
-              {joins.people.map((p) => (
-                <div key={p.id} className="flex justify-between gap-3 py-1.5 text-xs text-gray-500 dark:text-gray-400 border-t border-gray-100 dark:border-gray-800">
-                  <span className="truncate">{p.name} · {p.label}</span>
-                  <span className="shrink-0">{p.status === "credited" ? `Earned \u20B9${p.earnedAmount}` : p.status === "rejected" ? "Not rewarded" : p.status === "pending" ? "Waiting for first order" : "Waiting for approval"}</span>
-                </div>
-              ))}
-            </CardContent>
-          </Card>
-        )}
+              );
+            })}
+            {joined.map((p) => (
+              <div key={p.id} className="flex justify-between gap-3 py-1.5 text-xs text-gray-500 dark:text-gray-400 border-t border-gray-100 dark:border-gray-800">
+                <span className="truncate">{p.name} · {p.label}</span>
+                <span className="shrink-0">{p.status === "credited" ? `Earned \u20B9${p.earnedAmount}` : p.status === "rejected" ? "Not rewarded" : p.status === "pending" ? "Waiting for first order" : "Waiting for approval"}</span>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
 
         <Card className="bg-white dark:bg-[#1a1a1a] rounded-2xl border-0 dark:border-gray-800 shadow-sm">
           <CardContent className="p-4">

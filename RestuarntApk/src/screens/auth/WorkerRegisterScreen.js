@@ -109,6 +109,8 @@ export default function WorkerRegisterScreen({ phone, mode = 'register', rejecte
     }
   };
 
+  const drop = field => { setPhotos(p => ({ ...p, [field]: null })); sendPhoto(field, null); };
+
   const rejectedKeys = rejected.map(r => r.key);
   // register: every document the admin asked for. resend: only the ones that were turned away.
   const docs = (cfg?.documents || []).filter(d => (resend ? rejectedKeys.includes(d.key) : true));
@@ -232,7 +234,7 @@ export default function WorkerRegisterScreen({ phone, mode = 'register', rejecte
             <Field required label="Address" value={f.address} onChangeText={t => set('address', t)} maxLength={300} error={errors.address} />
             <Field required label="City" value={f.city} onChangeText={t => set('city', t)} maxLength={100} autoCapitalize="words" error={errors.city} />
             {!resend && (
-              <PhotoPick label="Your photo" required value={photos.profilePhoto} error={errors.profilePhoto} onPick={src => choose('profilePhoto', src)} />
+              <PhotoPick label="Your photo" required value={photos.profilePhoto} error={errors.profilePhoto} onPick={src => choose('profilePhoto', src)} onRemove={() => drop('profilePhoto')} />
             )}
           </Section>
           )}
@@ -257,7 +259,7 @@ export default function WorkerRegisterScreen({ phone, mode = 'register', rejecte
               {docs.map(d => (
                 <View key={d.key}>
                   {resend && !!reasonOf(d.key) && <AppText style={{ color: colors.danger, fontSize: fs.meta, marginTop: 10 }}>{`Turned away: ${reasonOf(d.key)}`}</AppText>}
-                  <PhotoPick label={d.label} required={resend || d.required} value={photos[`doc_${d.key}`]} error={errors[`doc_${d.key}`]} onPick={src => choose(`doc_${d.key}`, src)} />
+                  <PhotoPick label={d.label} required={resend || d.required} value={photos[`doc_${d.key}`]} error={errors[`doc_${d.key}`]} onPick={src => choose(`doc_${d.key}`, src)} onRemove={() => drop(`doc_${d.key}`)} />
                 </View>
               ))}
             </Section>

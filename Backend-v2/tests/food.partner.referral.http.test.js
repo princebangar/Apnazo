@@ -53,7 +53,7 @@ describe('restaurant partner: refer and earn (real app, real replica set)', () =
         const g = await R('GET', '/referral');
         assert.equal(g.status, 200, g.text);
         const d = g.body.data;
-        assert.match(d.code, /^R[A-Z2-9]{7}$/);
+        assert.match(d.code, /^[A-Z]{2,4}\d{4}$/);
         assert.deepEqual([d.reward, d.limit, d.stats, d.referrals], [100, 5, { invited: 0, approved: 0, earned: 0 }, []]);
         assert.equal((await R('GET', '/referral')).body.data.code, d.code, 'the same code every time');
         const sibling = await makeRestaurant({ restaurantName: 'Spice Garden - Rau', ownerPhone: '9811111111' });

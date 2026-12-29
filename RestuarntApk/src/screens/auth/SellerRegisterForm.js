@@ -10,6 +10,7 @@ import TimeField from '../../components/TimeField';
 import MapPicker, { LocationSummary } from '../../components/MapPicker';
 import { pickPhoto } from '../../utils/pickPhoto';
 import { saveDraft } from '../../api/draft';
+import { installInviteCode, markInviteUsed } from '../../utils/inviteCode';
 import { assetFromDraft, mergeDraft, plainFields, useDraftPhotos } from '../../utils/registerDraft';
 import { fs, fw } from '../../theme/typography';
 import { useTheme } from '../../theme';
@@ -131,9 +132,20 @@ export default function SellerRegisterForm({ phone, initial, draftToken = '', dr
     if (!draft) return start;
     const out = mergeDraft(start, draft.data);
     ['ownerImage', 'profileImage', 'coverImage', 'storeFrontImage', 'storeInsideImage', 'storeSignboardImage', 'panImage', 'gstImage', 'fssaiImage'].forEach(k => { const a = assetFromDraft(draft, k); if (a) out[k] = a; });
-    out.galleryImages = [0, 1, 2, 3].map(i => assetFromDraft(draft, `gallery${i}`)).filter(Boolean);
+    out.galleryImages = [0, 1, 2, 3].map(i => assetFromDraft(draft, `gallery${i}`)); // each stays in its place
     return restoreExtraDocs(draft, out);
   });
+  // came through an invite link (Play Store install): its code fills the field and cannot be changed. Without a link the field is free, and optional.
+  const [fromLink, setFromLink] = useState(false);
+  useEffect(() => {
+    let live = true;
+    installInviteCode().then(c => {
+      if (!live || !c) return;
+      setF(p => ({ ...p, referralCode: c }));
+      setFromLink(true);
+    });
+    return () => { live = false; };
+  }, []);
   const sendPhoto = useDraftPhotos('seller', draftToken);
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
@@ -158,12 +170,20 @@ export default function SellerRegisterForm({ phone, initial, draftToken = '', dr
     const a = await pickPhoto(source);
     if (a?.uri) { set(key, a); sendPhoto(key, a, p => set(key, p)); }
   };
+  const drop = key => { set(key, null); sendPhoto(key, null); }; // off the form and off the saved draft
   const pickGallery = async (i, source) => {
     const a = await pickPhoto(source);
     if (!a?.uri) return;
     setF(p => { const g = [...p.galleryImages]; g[i] = a; return { ...p, galleryImages: g }; });
     sendPhoto(`gallery${i}`, a, pa => setF(p => { const g = [...p.galleryImages]; g[i] = pa; return { ...p, galleryImages: g }; }));
   };
+  // a deleted shop image leaves its place empty (the saved draft knows each one by its place); the next one added takes it
+  const dropGallery = i => {
+    setF(p => { const g = [...p.galleryImages]; g[i] = null; return { ...p, galleryImages: g }; });
+    sendPhoto(`gallery${i}`, null);
+  };
+  const freeSlot = f.galleryImages.findIndex(g => !g);
+  const nextSlot = freeSlot < 0 ? f.galleryImages.length : freeSlot;
   const goTo = n => {
     setStep(n);
     scroller.current?.scrollTo({ y: 0, animated: false });
@@ -202,11 +222,14 @@ export default function SellerRegisterForm({ phone, initial, draftToken = '', dr
     setSubmitting(true);
     setServerError('');
     try {
-      onSubmitted(await onSubmit(f, docs));
+      const result = await onSubmit(f, docs);
+      markInviteUsed();
+      onSubmitted(result);
     } catch (err) {
       const msg = err.message || 'Could not submit. Try again.';
       // A bad referral code, or a pin outside every service area, is fixed on the first step.
       if (/INVALID_REFERRAL/i.test(`${err.code || ''} ${JSON.stringify(err.data || {})}`) || /referral/i.test(msg)) {
+        if (fromLink) { markInviteUsed(); setFromLink(false); setF(p => ({ ...p, referralCode: '' })); } // the link's code is no longer valid: never lock anyone out of registering
         setErrors({ referralCode: msg });
         goTo(0);
       } else if (/zone|service area/i.test(msg)) {
@@ -246,11 +269,12 @@ export default function SellerRegisterForm({ phone, initial, draftToken = '', dr
             <Section Icon={User} title="About you" sub="The person who runs the shop.">
             <Field required label="Your full name" value={f.ownerName} onChangeText={t => set('ownerName', t)} error={errors.ownerName} autoCapitalize="words" />
             <Field required label="Email" value={f.ownerEmail} onChangeText={t => set('ownerEmail', t)} keyboardType="email-address" autoCapitalize="none" error={errors.ownerEmail} />
-            <PhotoPick required label="Your photo" value={f.ownerImage} error={errors.ownerImage} onPick={src => pick('ownerImage', src)} />
+            <PhotoPick required label="Your photo" value={f.ownerImage} error={errors.ownerImage} onPick={src => pick('ownerImage', src)} onRemove={() => drop('ownerImage')} />
             <Field label="Mobile (verified)" value={`+91 ${phone}`} editable={false} onChangeText={() => {}} />
             <Field required label="Shop contact number" value={f.primaryContactNumber} onChangeText={t => set('primaryContactNumber', t)} kind="phone" error={errors.primaryContactNumber} />
             <Field
-              label="Referral code (optional)"
+              label={fromLink ? 'Referral code (from your invite link)' : 'Referral code (optional)'}
+              editable={!fromLink}
               value={f.referralCode}
               onChangeText={t => set('referralCode', t.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8))}
               autoCapitalize="characters"
@@ -278,13 +302,13 @@ export default function SellerRegisterForm({ phone, initial, draftToken = '', dr
               error={errors.description}
             />
             <HelperText type="info" visible padding="none" style={{ marginTop: 2 }}>{f.description.length}/500</HelperText>
-            <PhotoPick required label="Shop logo" value={f.profileImage} error={errors.profileImage} onPick={src => pick('profileImage', src)} />
-            <PhotoPick label="Main shop image (optional)" value={f.coverImage} onPick={src => pick('coverImage', src)} />
-            {f.galleryImages.map((g, i) => (
-              <PhotoPick key={i} label={`Shop image ${i + 1}`} value={g} onPick={src => pickGallery(i, src)} />
-            ))}
-            {f.galleryImages.length < MAX_GALLERY && (
-              <Button title="Add a shop image" mode="outlined" onPress={() => pickGallery(f.galleryImages.length)} />
+            <PhotoPick required label="Shop logo" value={f.profileImage} error={errors.profileImage} onPick={src => pick('profileImage', src)} onRemove={() => drop('profileImage')} />
+            <PhotoPick label="Main shop image (optional)" value={f.coverImage} onPick={src => pick('coverImage', src)} onRemove={() => drop('coverImage')} />
+            {f.galleryImages.map((g, i) => (g ? (
+              <PhotoPick key={i} label={`Shop image ${i + 1}`} value={g} onPick={src => pickGallery(i, src)} onRemove={() => dropGallery(i)} />
+            ) : null))}
+            {nextSlot < MAX_GALLERY && (
+              <Button title="Add a shop image" mode="outlined" onPress={() => pickGallery(nextSlot)} />
             )}
 
             {sellsFood(f.storeType) && (
@@ -345,7 +369,7 @@ export default function SellerRegisterForm({ phone, initial, draftToken = '', dr
             <Section Icon={CreditCard} title={pan.label} sub={pan.required ? 'Of the shop or its owner.' : 'Optional. Of the shop or its owner.'}>
             <Field required={pan.required} label={pan.numberLabel || 'PAN number'} value={f.panNumber} onChangeText={t => set('panNumber', t)} kind="pan" error={errors.panNumber} />
             <Field required={pan.required} label="Name on PAN" value={f.nameOnPan} onChangeText={t => set('nameOnPan', t)} error={errors.nameOnPan} />
-            <PhotoPick required={pan.required} label={`${pan.label} photo`} value={f.panImage} error={errors.panImage} onPick={src => pick('panImage', src)} />
+            <PhotoPick required={pan.required} label={`${pan.label} photo`} value={f.panImage} error={errors.panImage} onPick={src => pick('panImage', src)} onRemove={() => drop('panImage')} />
             </Section>
             )}
 
@@ -362,7 +386,7 @@ export default function SellerRegisterForm({ phone, initial, draftToken = '', dr
             {(gst.required || f.gstRegistered) && (
               <>
                 <Field required label={gst.numberLabel || 'GST number'} value={f.gstNumber} onChangeText={t => set('gstNumber', t)} kind="gst" error={errors.gstNumber} />
-                <PhotoPick required label={`${gst.label} photo`} value={f.gstImage} error={errors.gstImage} onPick={src => pick('gstImage', src)} />
+                <PhotoPick required label={`${gst.label} photo`} value={f.gstImage} error={errors.gstImage} onPick={src => pick('gstImage', src)} onRemove={() => drop('gstImage')} />
               </>
             )}
             </Section>
@@ -372,16 +396,16 @@ export default function SellerRegisterForm({ phone, initial, draftToken = '', dr
               <Section Icon={ShieldCheck} title={fssai.label} sub={fssai.required ? (fssai.foodOnly ? 'Required because you sell food items.' : 'Required for every shop.') : 'Optional. Add it if you have it.'}>
                 <Field required={fssai.required} label={fssai.numberLabel || 'FSSAI licence number'} value={f.fssaiNumber} onChangeText={t => set('fssaiNumber', t)} kind="fssai" error={errors.fssaiNumber} />
                 {fssai.askExpiry !== false && <DateField required={fssai.required} label="Licence expiry date" value={f.fssaiExpiry} onChange={d => set('fssaiExpiry', d)} error={errors.fssaiExpiry} />}
-                <PhotoPick required={fssai.required} label={`${fssai.label} photo`} value={f.fssaiImage} error={errors.fssaiImage} onPick={src => pick('fssaiImage', src)} />
+                <PhotoPick required={fssai.required} label={`${fssai.label} photo`} value={f.fssaiImage} error={errors.fssaiImage} onPick={src => pick('fssaiImage', src)} onRemove={() => drop('fssaiImage')} />
               </Section>
             )}
 
-            <ExtraDocSections list={extraDocs(docs, { sellsFood: sellsFood(f.storeType) })} f={f} errors={errors} set={set} pick={pick} />
+            <ExtraDocSections list={extraDocs(docs, { sellsFood: sellsFood(f.storeType) })} f={f} errors={errors} set={set} pick={pick} drop={drop} />
 
             <Section Icon={Camera} title="Shop photos" sub="Helps us and the rider recognise your shop.">
-            <PhotoPick required label="Shop front" value={f.storeFrontImage} error={errors.storeFrontImage} onPick={src => pick('storeFrontImage', src)} />
-            <PhotoPick label="Inside the shop (optional)" value={f.storeInsideImage} onPick={src => pick('storeInsideImage', src)} />
-            <PhotoPick label="Signboard (optional)" value={f.storeSignboardImage} onPick={src => pick('storeSignboardImage', src)} />
+            <PhotoPick required label="Shop front" value={f.storeFrontImage} error={errors.storeFrontImage} onPick={src => pick('storeFrontImage', src)} onRemove={() => drop('storeFrontImage')} />
+            <PhotoPick label="Inside the shop (optional)" value={f.storeInsideImage} onPick={src => pick('storeInsideImage', src)} onRemove={() => drop('storeInsideImage')} />
+            <PhotoPick label="Signboard (optional)" value={f.storeSignboardImage} onPick={src => pick('storeSignboardImage', src)} onRemove={() => drop('storeSignboardImage')} />
             </Section>
           </>
         )}

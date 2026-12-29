@@ -244,6 +244,7 @@ export function resourceForPath(pathname = "") {
   if (pathname.startsWith("/admin/master/support/emergency")) return "delivery"
   if (pathname.startsWith("/admin/master/support/faqs")) return "cms"
   if (pathname.startsWith("/admin/master/support")) return "support"
+  if (pathname.startsWith("/admin/master/referral")) return "referrals"
   // Zone settings: a sub-admin sets these for their own zones only (the server
   // refuses anything wider -- core/admin/zoneAdminSettings.js).
   if (pathname.startsWith("/admin/master/delivery-earnings")) return "zone_earnings"

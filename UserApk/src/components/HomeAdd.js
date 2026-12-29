@@ -18,6 +18,7 @@ import { toCartItem, needsChoice } from './CustomizeSheet';
 import { useCartFor } from '../navigation/CartContext';
 import { playAdd } from '../utils/cartFly';
 import { useWishlist } from '../navigation/WishlistContext';
+import { motionSafe } from '../utils/motion';
 
 /**
  * The Home cards' add control in the 30 Oct look, with DishAdd's rules:
@@ -72,7 +73,7 @@ export default function HomeAdd({ dish, store, onChoose, variant = 'circle', clo
         <Plus size={16} color={v.onColor} strokeWidth={3} />
       </Press>
     ) : (
-      <Animated.View entering={ZoomIn.duration(170)} style={[s.cornerStepper, { backgroundColor: v.color }]}>
+      <Animated.View entering={motionSafe(ZoomIn.duration(170))} style={[s.cornerStepper, { backgroundColor: v.color }]}>
         <Press onPress={onRemove} hitSlop={8} style={s.cornerStep} accessibilityLabel={`Remove one ${dish.name}`}>
           <Minus size={13} color={v.onColor} strokeWidth={3} />
         </Press>
@@ -99,7 +100,7 @@ export default function HomeAdd({ dish, store, onChoose, variant = 'circle', clo
     );
   }
   return (
-    <Animated.View entering={ZoomIn.duration(170)} style={circle ? s.dishStepperCapsule : s.productStepperCapsule}>
+    <Animated.View entering={motionSafe(ZoomIn.duration(170))} style={circle ? s.dishStepperCapsule : s.productStepperCapsule}>
       <Press onPress={onRemove} style={circle ? s.dishStepBtn : s.productStepBtn} accessibilityLabel={`Remove one ${dish.name}`}>
         <Minus size={12} color={colors.onPrimary} strokeWidth={3} />
       </Press>

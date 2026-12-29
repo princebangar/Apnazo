@@ -4,6 +4,7 @@ import Animated, { FadeInUp, FadeOutUp } from 'react-native-reanimated';
 import { WifiOff, Wifi } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { isOffline, getOfflineReason, onNetworkChange, probeNetwork } from '../api/client';
+import { motionSafe } from '../utils/motion';
 
 /**
  * A slim bar at the top of every screen while the phone cannot reach the server. It checks again every few seconds, shows
@@ -45,8 +46,8 @@ export default function OfflineBanner() {
   return (
     <View pointerEvents="none" style={[s.wrap, { top: insets.top + 6 }]}>
       <Animated.View
-        entering={FadeInUp.duration(200)}
-        exiting={FadeOutUp.duration(200)}
+        entering={motionSafe(FadeInUp.duration(200))}
+        exiting={motionSafe(FadeOutUp.duration(200))}
         style={[s.pill, { backgroundColor: good ? '#059669' : '#1F2937' }]}
         accessibilityRole="alert"
         accessibilityLiveRegion="polite"

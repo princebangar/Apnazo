@@ -1,5 +1,5 @@
 import { useRef, useState } from "react"
-import { CheckCircle2, FileText, Loader2, Upload } from "lucide-react"
+import { CheckCircle2, FileText, Loader2, Trash2, Upload } from "lucide-react"
 import { partnerApi, errorMessage } from "../partnerApi"
 
 // A private file's link carries its name in ?key=..., so ".pdf" is followed by "&".
@@ -42,10 +42,11 @@ export default function UploadField({ label, hint, required, value, onChange, to
           {required ? <span className="text-rose-600"> *</span> : <span className="text-ink-3"> (optional)</span>}
         </span>
       </div>
+      <div className="flex items-stretch gap-2">
       <button
         type="button"
         onClick={() => input.current?.click()}
-        className={`flex w-full items-center gap-3 rounded-xl border px-3 py-3 text-left transition-colors ${
+        className={`flex min-w-0 flex-1 items-center gap-3 rounded-xl border px-3 py-3 text-left transition-colors ${
           value ? "border-brand bg-brand-soft/60" : "border-dashed border-line-strong bg-white hover:bg-surface-2"
         }`}
       >
@@ -68,6 +69,12 @@ export default function UploadField({ label, hint, required, value, onChange, to
         </span>
         {value && !busy && <CheckCircle2 className="h-5 w-5 shrink-0 text-brand-text" />}
       </button>
+      {value && !busy && (
+        <button type="button" onClick={() => { setError(""); onChange("") }} aria-label={`Delete ${label}`} title="Delete" className="flex w-12 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-white text-rose-600 transition-colors hover:bg-rose-50">
+          <Trash2 className="h-5 w-5" />
+        </button>
+      )}
+      </div>
       {error && <p className="mt-1 text-xs text-rose-600">{error}</p>}
       <input
         ref={input}

@@ -74,6 +74,10 @@ const parseFrom = (q) => {
     return q.lat != null && q.lng != null && Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : null;
 };
 
+// Customers are only shown restaurants a rider can be sent to: one that signed up and was approved but has not pinned its place on the map
+// yet is left out of every list (the partner app tells it "Finish setup to show to customers").
+const ON_MAP = { 'location.coordinates.1': { $type: 'number' } };
+
 export const createPublicRestaurants = ({ now = () => new Date() } = {}) => {
     const findOne_ = async (idOrSlug) => {
         const key = String(idOrSlug ?? '').trim();
@@ -93,7 +97,7 @@ export const createPublicRestaurants = ({ now = () => new Date() } = {}) => {
     const list = async (q = {}) => {
         const page = clampInt(q.page, 1, 1, 10_000);
         const limit = clampInt(q.limit, 20, 1, 500);
-        const filter = { status: 'approved' };
+        const filter = { status: 'approved', ...ON_MAP };
         const from = parseFrom(q);
         const coverage = await loadCoverage(from);
         if (coverage.applies && coverage.outside) {
@@ -219,7 +223,7 @@ export const createPublicRestaurants = ({ now = () => new Date() } = {}) => {
         const from = parseFrom(q);
         const coverage = await loadCoverage(from);
         if (coverage.applies && coverage.outside) return { ...empty, serviceable: false, message: OUT_OF_SERVICE_MESSAGE };
-        const base = { status: 'approved' };
+        const base = { status: 'approved', ...ON_MAP };
         if (coverage.applies) base.zoneId = { $in: coverage.zoneIds };
         else if (isId(q.zoneId)) base.zoneId = q.zoneId;
         const diet = dietOf(q);
@@ -279,7 +283,7 @@ export const createPublicRestaurants = ({ now = () => new Date() } = {}) => {
         const is99 = ['switch99', '99-store', 'store99'].includes(promo);
         const isU250 = ['under-250', 'under250'].includes(promo);
         const isDay = ['day-deals', 'sunday', 'sunday-special'].includes(promo);
-        const rFilter = { status: 'approved', deletedAt: null };
+        const rFilter = { status: 'approved', deletedAt: null, ...ON_MAP };
         const coverage = await loadCoverage(parseFrom(q));
         if (coverage.applies && coverage.outside) return { foods: [], total: 0, serviceable: false, message: OUT_OF_SERVICE_MESSAGE };
         if (coverage.applies) rFilter.zoneId = { $in: coverage.zoneIds };
@@ -368,7 +372,7 @@ export const createPublicRestaurants = ({ now = () => new Date() } = {}) => {
      *   ?lat &lng (or ?zoneId)
      */
     const itemBrands = async (q = {}) => {
-        const rFilter = { status: 'approved', deletedAt: null };
+        const rFilter = { status: 'approved', deletedAt: null, ...ON_MAP };
         const coverage = await loadCoverage(parseFrom(q));
         if (coverage.applies && coverage.outside) return { brands: [], total: 0, serviceable: false, message: OUT_OF_SERVICE_MESSAGE };
         if (coverage.applies) rFilter.zoneId = { $in: coverage.zoneIds };

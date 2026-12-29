@@ -270,10 +270,6 @@ export const taxiSidebarMenu = [
         icon: "Megaphone",
         subItems: [
           { label: "Promo Codes", path: "/taxi/admin/promotions/promo-codes" },
-          { label: "Referral Dashboard", path: "/taxi/admin/referrals/dashboard" },
-          { label: "Passenger Referral Settings", path: "/taxi/admin/referrals/user-settings" },
-          { label: "Driver Referral Settings", path: "/taxi/admin/referrals/driver-settings" },
-          { label: "Referral Translations", path: "/taxi/admin/referrals/translation" },
         ],
       },
 

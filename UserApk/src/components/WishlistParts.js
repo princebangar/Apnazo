@@ -8,6 +8,7 @@ import Press from './Pressable';
 import NetImage from './NetImage';
 import { SharedPhoto, openWithPhoto } from './SharedPhoto';
 import { PrimaryButton } from './Common';
+import { motionSafe } from '../utils/motion';
 
 /**
  * Pieces of the Wishlist screen. Presentation only: every action (open, add, step, remove) is handed in by the screen, which keeps
@@ -50,7 +51,7 @@ export function ProductTile({ item, width, qty, onOpen, onRemove, onAdd, onDec, 
   const BadgeIcon = item.type === 'food' ? Leaf : Store;
   const badgeTone = item.type === 'food' && item.veg === false ? colors.danger : colors.green;
   return (
-    <Animated.View entering={FadeInDown.delay(Math.min(index, 8) * 40).duration(260)} style={[s.tile, { width }]}>
+    <Animated.View entering={motionSafe(FadeInDown.delay(Math.min(index, 8) * 40).duration(260))} style={[s.tile, { width }]}>
       <View style={s.photoWrap}>
         <Press feel onPress={() => openWithPhoto(item.id, `wish-${item.id}`, item.image, onOpen)} accessibilityRole="button" accessibilityLabel={`${item.name}, details`}>
           <SharedPhoto tag={`wish-${item.id}`}>
@@ -123,7 +124,7 @@ export function StoreRow({ item, onOpen, onRemove, index = 0 }) {
   const seller = item.type === 'seller';
   const Icon = seller ? ShoppingBasket : Store;
   return (
-    <Animated.View entering={FadeInDown.delay(Math.min(index, 8) * 40).duration(260)}>
+    <Animated.View entering={motionSafe(FadeInDown.delay(Math.min(index, 8) * 40).duration(260))}>
       <Press feel onPress={() => openWithPhoto(item.storeId, `wishstore-${item.id}`, item.image, onOpen)} accessibilityRole="button" accessibilityLabel={`Open ${item.name}`} style={s.row}>
         {item.image ? (
           <SharedPhoto tag={`wishstore-${item.id}`}>

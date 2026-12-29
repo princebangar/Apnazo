@@ -42,6 +42,9 @@ import {
   ClipboardList,
   Wrench,
   CalendarCheck,
+  ShoppingBag,
+  Store,
+  Bike,
 } from 'lucide-react-native';
 import { Reveal } from '../components/Premium';
 import LinearGradient from 'react-native-linear-gradient';
@@ -859,6 +862,13 @@ const STATUS = {
   rejected: { label: 'Not eligible', tone: 'danger' },
 };
 
+/** The three apps a code can bring someone to; the server says what each pays. */
+const REFER_APPS = {
+  customer: { Icon: ShoppingBag, title: 'Customer app', unit: ['order', 'orders'] },
+  partner: { Icon: Store, title: 'Partner app', unit: ['order', 'orders'], invite: 'Sell on Apnazo: register your restaurant or store in the Apnazo Partner app' },
+  rider: { Icon: Bike, title: 'Rider app', unit: ['delivery', 'deliveries'], invite: 'Deliver with Apnazo and earn: register in the Apnazo Rider app' },
+};
+
 export function ReferScreen() {
   const { inset } = useBottomSpace();
   const s = useThemedStyles(makeStyles);
@@ -869,12 +879,15 @@ export function ReferScreen() {
   const code = d?.code || user?.referralCode || '';
   const reward = d?.reward || 0; // you get
   const friendReward = d?.friendReward || 0; // your friend gets
-  const onOrder = d?.rewardOn === 'first_order'; // the inviter is paid on the friend's first delivered order, not on sign-up
-  const when = onOrder ? 'when their first order is delivered' : 'when they sign up with your code';
+  // both are paid on the friend's first delivered order, never on sign-up
+  const when = 'when their first order is delivered';
+  const apps = (d?.apps || []).map(a => ({ ...a, ...REFER_APPS[a.key] }));
+  const linkOf = key => { const l = apps.find(a => a.key === key)?.link; return l ? ` ${l}` : ''; };
   const share = () =>
     Share.share({
-      message: `Join me on Apnazo: food and groceries in one app.${friendReward ? ` Sign up with my invite code ${code} and get ₹${friendReward} in your wallet.` : ` Sign up with my invite code ${code}.`}${d?.link ? ` ${d.link}` : ''}`,
+      message: `Join me on Apnazo: food and groceries in one app.${friendReward ? ` Sign up with my invite code ${code} and get ₹${friendReward} in your wallet when your first order is delivered.` : ` Sign up with my invite code ${code}.`}${linkOf('customer')}`,
     });
+  const shareApp = a => (a.key === 'customer' ? share() : Share.share({ message: `${a.invite} with my referral code ${code}.${linkOf(a.key)}` }));
   if (!user) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg }}>
@@ -885,8 +898,8 @@ export function ReferScreen() {
   }
   const steps = [
     { Icon: Send, title: 'Share your code', sub: 'Send it to friends on WhatsApp, SMS or anywhere.' },
-    { Icon: UserPlus, title: friendReward ? `Friend gets ₹${friendReward}` : 'Friend signs up', sub: friendReward ? 'They sign up with your code and ₹' + friendReward + ' lands in their wallet.' : 'They create an account with your code.' },
-    { Icon: WalletIcon, title: reward ? `You get ₹${reward}` : 'You get rewarded', sub: onOrder ? 'Your reward lands in your Apnazo wallet when their first order is delivered.' : 'Your reward lands in your Apnazo wallet.' },
+    { Icon: UserPlus, title: friendReward ? `Friend gets ₹${friendReward}` : 'Friend signs up', sub: friendReward ? 'They sign up with your code. ₹' + friendReward + ' lands in their wallet when their first order is delivered.' : 'They create an account with your code.' },
+    { Icon: WalletIcon, title: reward ? `You get ₹${reward}` : 'You get rewarded', sub: 'Your reward lands in your Apnazo wallet when their first order is delivered.' },
   ];
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
@@ -958,26 +971,39 @@ export function ReferScreen() {
           </View>
         </Reveal>
 
-        {d?.joinOffers?.length ? (
+        {code && apps.length ? (
           <Reveal index={2}>
-            <Text style={s.rHead}>Bring a restaurant, store or rider</Text>
+            <Text style={s.rHead}>What do you want to refer?</Text>
             <View style={s.rList}>
-              {d.joinOffers.map((o, i) => (
-                <View key={`${o.role}:${o.vertical}`} style={[s.rFriend, i > 0 && { borderTopWidth: 1, borderTopColor: colors.borderLight }]}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={s.name}>{o.role === 'DELIVERY_PARTNER' ? `${o.label} (${o.vertical === 'food' ? 'Food' : 'Quick'})` : o.label}</Text>
-                    <Text style={s.muted}>
-                      {!o.reward ? 'Reward is not switched on right now' : `Paid after their first ${o.deliveries > 1 ? `${o.deliveries} ` : ''}${o.role === 'DELIVERY_PARTNER' ? (o.deliveries > 1 ? 'deliveries' : 'delivery') : o.deliveries > 1 ? 'orders' : 'order'}`}
-                    </Text>
+              {apps.map((a, i) => (
+                <View key={a.key} style={[s.rFriend, i > 0 && { borderTopWidth: 1, borderTopColor: colors.borderLight }]}>
+                  <View style={[s.rStepDot, { backgroundColor: colors.primaryLight }]}>
+                    <a.Icon size={18} color={colors.primary} />
                   </View>
-                  {o.reward ? <Text style={s.rEarned}>₹{o.reward}</Text> : null}
+                  <View style={{ flex: 1, marginHorizontal: 12 }}>
+                    <Text style={s.name}>{a.title}</Text>
+                    <Text style={[s.rEarned, { marginTop: 2 }, !a.reward && { color: colors.muted }]}>{a.reward ? `You get ₹${a.reward}` : 'Not switched on'}</Text>
+                    <Text style={s.muted}>{a.orders > 1 ? `After their first ${a.orders} ${a.unit[1]}` : `After their first ${a.unit[0]}`}</Text>
+                  </View>
+                  <Press feel onPress={() => shareApp(a)} accessibilityRole="button" accessibilityLabel={`Share the ${a.title.toLowerCase()}`} style={[s.rShareBtn, { paddingHorizontal: 16 }]}>
+                    <Share2 size={16} color={colors.onPrimary} />
+                    <Text style={s.rShareText}>Share</Text>
+                  </Press>
                 </View>
               ))}
-              {d.joinPeople.map(p => {
-                const st = p.status === 'waiting' ? { label: 'Waiting for approval', tone: 'gold' } : p.status === 'pending' ? { label: 'Waiting for first order', tone: 'gold' } : STATUS[p.status] || STATUS.pending;
+            </View>
+          </Reveal>
+        ) : null}
+
+        {d?.joinPeople?.length ? (
+          <Reveal index={2}>
+            <Text style={s.rHead}>Partners and riders you brought</Text>
+            <View style={s.rList}>
+              {d.joinPeople.map((p, i) => {
+                const st = p.status === 'waiting' ? { label: 'Waiting for approval', tone: 'gold' } : p.status === 'pending' ? { label: p.role === 'DELIVERY_PARTNER' ? 'Waiting for first delivery' : 'Waiting for first order', tone: 'gold' } : STATUS[p.status] || STATUS.pending;
                 const tone = colors[st.tone] || colors.muted;
                 return (
-                  <View key={p.id} style={[s.rFriend, { borderTopWidth: 1, borderTopColor: colors.borderLight }]}>
+                  <View key={p.id} style={[s.rFriend, i > 0 && { borderTopWidth: 1, borderTopColor: colors.borderLight }]}>
                     <View style={{ flex: 1 }}>
                       <Text style={s.name} numberOfLines={1}>{p.name}</Text>
                       <Text style={s.muted}>{p.label}</Text>
@@ -992,7 +1018,6 @@ export function ReferScreen() {
                 );
               })}
             </View>
-            <Text style={[s.muted, { marginTop: 8 }]}>They enter your invite code when they register in the partner or delivery app.</Text>
           </Reveal>
         ) : null}
 

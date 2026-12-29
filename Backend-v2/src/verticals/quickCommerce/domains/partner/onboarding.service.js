@@ -13,6 +13,8 @@ import { keyFromReference, privateLink } from '../../../../core/files/storage.js
 import { tellAdmins } from '../admin/lib/adminNotice.js';
 import { registrationDrafts, signDraftToken } from '../../../../core/registrationDrafts/registrationDrafts.js';
 import { DOC_GROUPS, GROUPS, groupOfField, rejectedGroups, checksView, resetGroups } from '../../../../core/partners/documentChecks.js';
+import { settleFirstJoin } from '../../../../core/referrals/firstAccount.js';
+import { QCReferralLog } from '../customer/referral.js';
 import { normalizePartnerType, partnerTypeOfSeller, partnerStateOf, evaluateApplication, assertApplicationComplete } from '../shared/partnerOnboarding.js';
 
 /**
@@ -237,7 +239,7 @@ export const createPartnerOnboarding = ({ foodAuth, config = defaultConfig, Rest
         throw bad('Select your zone, or pin the store inside one of our service areas.');
     };
 
-    const submitApplication = async (token, body = {}) => {
+    const submitApplication = async (token, body = {}, { deviceId = '' } = {}) => {
         const { phone, type } = readToken(token);
         const seller = await sellerByPhone(phone);
         const storeType = normalizeStoreTypeInput(body.storeType) || DEFAULT_STORE_TYPE;
@@ -300,6 +302,7 @@ export const createPartnerOnboarding = ({ foodAuth, config = defaultConfig, Rest
                 if (err?.code === 11000) throw ApiError.conflict('A store with this name and phone number is already registered.', { code: 'ALREADY_REGISTERED' });
                 throw err;
             }
+            await settleFirstJoin({ app: 'partner', role: 'RESTAURANT', Log: QCReferralLog, doc: created, phone, deviceId });
             // the phone's push address is kept from the application on, so the admin's decision reaches it before the first approved sign-in
             if (typeof body?.fcmToken === 'string' && body.fcmToken.trim()) {
                 await Restaurant.updateOne({ _id: created._id }, { $addToSet: { fcmTokenMobile: body.fcmToken.trim().slice(0, 4096) } }).catch(() => {});
@@ -344,6 +347,7 @@ export const createPartnerOnboarding = ({ foodAuth, config = defaultConfig, Rest
         const next = applied(seller, set);
         assertApplicationComplete(type, next);
         await Restaurant.updateOne({ _id: seller._id }, { $set: { ...set, ...(checks ? { documentChecks: checks } : {}), status: 'pending', applicationSubmittedAt: new Date() }, $unset: { rejectionReason: 1, rejectedAt: 1 } });
+        if (set.referredBy || set.invitedBy) await settleFirstJoin({ app: 'partner', role: 'RESTAURANT', Log: QCReferralLog, doc: { _id: seller._id, referredBy: set.referredBy, invitedBy: set.invitedBy }, phone, deviceId });
         if (seller.status === 'rejected') await tellAdmins('store', { name: seller.restaurantName, zoneId: set.zoneId || seller.zoneId, entityId: seller._id }); // sent again after a turn-down
         return getApplication(token);
     };

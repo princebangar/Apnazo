@@ -6,6 +6,7 @@ import { ShoppingBasket, UtensilsCrossed, MapPin, Percent, Tag, ChevronRight, X,
 import { radius, shadow, useTheme, useThemedStyles } from '../theme';
 import Press from './Pressable';
 import NetImage from './NetImage';
+import { motionSafe } from '../utils/motion';
 
 /** A cart line's picture; a line with no picture shows a tinted tile with the kind's icon instead of an empty grey box. */
 export function CartThumb({ uri, vertical, style }) {
@@ -75,7 +76,7 @@ export function CouponRow({ applied, saving, freeDelivery, onOpen, onRemove, acc
         {applied ? <Animated.View pointerEvents="none" style={[s.couponWash, { backgroundColor: colors.green }, washStyle]} /> : null}
         <View style={[s.couponIcon, { backgroundColor: applied ? colors.green : accent }]}>
           {applied ? (
-            <Animated.View key={applied} entering={ZoomIn.springify().damping(9)}>
+            <Animated.View key={applied} entering={motionSafe(ZoomIn.springify().damping(9))}>
               <Check size={20} color={colors.onPrimary} strokeWidth={3.2} />
             </Animated.View>
           ) : (
@@ -85,7 +86,7 @@ export function CouponRow({ applied, saving, freeDelivery, onOpen, onRemove, acc
         <View style={{ flex: 1 }}>
           <Text style={[s.couponTitle, applied && { color: colors.green }]}>{applied ? `${applied} applied` : 'Apply coupon'}</Text>
           {applied ? (
-            <Animated.Text key={`${applied}-${saving}`} entering={FadeInDown.duration(260).delay(120)} style={[s.couponSub, { color: colors.green }]} numberOfLines={1}>
+            <Animated.Text key={`${applied}-${saving}`} entering={motionSafe(FadeInDown.duration(260).delay(120))} style={[s.couponSub, { color: colors.green }]} numberOfLines={1}>
               {saving > 0 ? `You save ₹${saving}${freeDelivery ? ' + free delivery' : ''}` : freeDelivery ? 'Free delivery' : 'Coupon added'}
             </Animated.Text>
           ) : (
@@ -130,7 +131,7 @@ export function FreebieRow({ freebie, onClaim, busy, accent }) {
   }
   const taken = earned.claimed;
   return (
-    <Animated.View entering={FadeIn.duration(220)}>
+    <Animated.View entering={motionSafe(FadeIn.duration(220))}>
       <Press
         onPress={() => onClaim(!taken)}
         disabled={busy}
@@ -289,17 +290,17 @@ export function CouponCelebration({ code, saving, onDone }) {
   const palette = [colors.primary, colors.green, colors.gold, colors.blueBright];
   return (
     <Animated.View pointerEvents="none" style={[s.celebrate, wrapStyle]} accessibilityLiveRegion="polite" accessibilityLabel={`${code} coupon applied${saving > 0 ? `, you save ${saving} rupees` : ''}`}>
-      <Animated.View entering={FadeIn.duration(180)} style={s.celebrateCard}>
+      <Animated.View entering={motionSafe(FadeIn.duration(180))} style={s.celebrateCard}>
         <View style={s.celebrateBadgeWrap}>
-          <Animated.View entering={FadeIn.delay(80).duration(220)} style={[s.celebrateBadge, { backgroundColor: colors.green }]}>
+          <Animated.View entering={motionSafe(FadeIn.delay(80).duration(220))} style={[s.celebrateBadge, { backgroundColor: colors.green }]}>
             <Check size={34} color={colors.onPrimary} strokeWidth={3.4} />
           </Animated.View>
           {Array.from({ length: BURST }).map((_, i) => (
             <Confetti key={i} index={i} color={palette[i % palette.length]} />
           ))}
         </View>
-        <Animated.Text entering={FadeInDown.delay(220).duration(320)} style={s.celebrateTitle}>Coupon applied!</Animated.Text>
-        <Animated.Text entering={FadeInDown.delay(320).duration(320)} style={s.celebrateSub}>
+        <Animated.Text entering={motionSafe(FadeInDown.delay(220).duration(320))} style={s.celebrateTitle}>Coupon applied!</Animated.Text>
+        <Animated.Text entering={motionSafe(FadeInDown.delay(320).duration(320))} style={s.celebrateSub}>
           {saving > 0 ? `${code} · You saved ₹${saving}` : code}
         </Animated.Text>
       </Animated.View>

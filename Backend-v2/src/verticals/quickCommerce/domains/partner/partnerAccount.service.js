@@ -24,6 +24,8 @@ import { tellAdmins } from '../admin/lib/adminNotice.js';
 import {
     registerSchema, profilePatchSchema, diningSchema, outletTimingsSchema, documentsSchema, parseWith, PHONE,
 } from './partner.validators.js';
+import { settleFirstJoin } from '../../../../core/referrals/firstAccount.js';
+import { QCReferralLog } from '../customer/referral.js';
 
 /**
  * A restaurant partner's own account: sign-up, profile, hours, delivery radius, tax setting, documents, closing the account.
@@ -97,7 +99,7 @@ export const createPartnerAccount = ({
         return detected;
     };
 
-    const register = async (body, files = []) => {
+    const register = async (body, files = [], { deviceId = '' } = {}) => {
         const f = parseWith(registerSchema, body);
         const phone = f.ownerPhone;
         if (!(await proofs.consume(AUTH_PURPOSE.restaurantRegister, phone))) {
@@ -146,11 +148,14 @@ export const createPartnerAccount = ({
             let saved;
             if (existing) {
                 if (existing.status !== 'rejected') throw ApiError.conflict(existing.status === 'pending' ? 'Your registration is already under review.' : 'This restaurant is already registered. Please sign in.', { code: 'ALREADY_REGISTERED' });
-                existing.set({ ...fields, rejectedAt: null });
+                // who brought them stays: an application sent again keeps the code it first came with
+                const kept = existing.referredBy || existing.invitedBy?.id ? { referredBy: existing.referredBy, invitedBy: existing.invitedBy } : {};
+                existing.set({ ...fields, ...kept, rejectedAt: null });
                 saved = await existing.save();
             } else {
                 saved = await Restaurant.create(fields);
             }
+            await settleFirstJoin({ app: 'partner', role: 'RESTAURANT', Log: QCReferralLog, doc: saved, phone, deviceId });
             await tellAdmins('store', { name: saved.restaurantName, zoneId: saved.zoneId, entityId: saved._id });
             return { restaurant: toApplicantSummary(saved.toObject()), status: 'pending' };
         } catch (err) {

@@ -1,3 +1,5 @@
+import { imageUri } from '../../utils/imageUri';
+
 /**
  * Turning the sign-up form into what the server keeps as a draft, and back. Photos are not part of `data`: they go up one by one when picked
  * (api/draft.js) and come back as `files`. A restored photo is { uri: a link to show, ref, ... }; `ref` is what the sign-up request sends.
@@ -27,7 +29,7 @@ export function formFromDraft(base, draft) {
   form.bank = { ...base.bank, ...(d.bank && typeof d.bank === 'object' ? d.bank : {}) };
   PHOTO_KEYS.forEach(k => {
     const f = draft?.files?.[k];
-    if (f?.ref && f?.url) form[k] = { uri: f.url, ref: f.ref, name: `${k}.jpg`, type: 'image/jpeg' };
+    if (f?.ref && f?.url) form[k] = { uri: imageUri(f.url), ref: f.ref, name: `${k}.jpg`, type: 'image/jpeg' };
   });
   return form;
 }

@@ -18,6 +18,7 @@ import CustomizeSheet from '../components/CustomizeSheet';
 import FloatingCartBar from '../components/FloatingCartBar';
 import { Skeleton, ErrorState } from '../components/Kit';
 import { ScreenHeader } from '../components/Common';
+import { motionSafe } from '../utils/motion';
 
 const HERO_H = 300;
 const BAR_H = 84;
@@ -122,7 +123,7 @@ export function DishScreen() {
       <Animated.View style={[{ flex: 1 }, pageFade]}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: BAR_H + 40 + inset }}>
         {/* while the card's photo is still flying in, the page's own photo and buttons wait (two copies of one picture); they fade in as it lands */}
-        <Animated.View entering={flight0 ? FadeIn.delay(Math.round(FLIGHT_MS * 0.8)).duration(420) : undefined} style={{ height: HERO_H }}>
+        <Animated.View entering={motionSafe(flight0 ? FadeIn.delay(Math.round(FLIGHT_MS * 0.8)).duration(420) : undefined)} style={{ height: HERO_H }}>
           {dish.image ? (
             <ImageCarousel images={dish.images?.length ? dish.images : [dish.image]} style={s.heroImg} dotsBottom={36} />
           ) : (
@@ -142,7 +143,7 @@ export function DishScreen() {
           </View>
         </Animated.View>
 
-        <Animated.View entering={flight0 ? FadeInDown.delay(260).duration(480) : undefined} style={s.sheet}>
+        <Animated.View entering={motionSafe(flight0 ? FadeInDown.delay(260).duration(480) : undefined)} style={s.sheet}>
           <View style={s.nameRow}>
             {isQc ? null : <VegMark veg={dish.veg} colors={colors} />}
             {dish.recommended ? (

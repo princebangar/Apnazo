@@ -5,6 +5,7 @@ import { sendResponse } from '../../../../platform/http/response.js';
 import { multipartBody } from '../../../../core/files/multipart.js';
 import { uploadLimits, requireFile } from '../../../../core/files/files.module.js';
 import { fileStorage } from '../../../../core/files/storage.js';
+import { deviceIdOf } from '../../../../core/referrals/firstAccount.js';
 
 /**
  * Partner sign-up for Quick Commerce stores, mounted at /v1/qc/partner (what the partner website and app call).
@@ -45,7 +46,7 @@ export const createPartnerOnboardingRouter = ({ onboarding, limiters, storage = 
 
     router.use(createPartnerDocumentsPublicRouter('qc')); // GET /documents-config: what the sign-up form asks for
     router.get('/application', asyncHandler(async (req, res) => send(res, 'Application', await onboarding.getApplication(tokenOf(req)))));
-    router.post('/application', limiters.registrationRateLimiter, asyncHandler(async (req, res) => send(res, 'Application submitted', await onboarding.submitApplication(tokenOf(req), req.body || {}))));
+    router.post('/application', limiters.registrationRateLimiter, asyncHandler(async (req, res) => send(res, 'Application submitted', await onboarding.submitApplication(tokenOf(req), req.body || {}, { deviceId: deviceIdOf(req) }))));
 
     router.post('/upload', limiters.registrationRateLimiter, mp, asyncHandler(async (req, res) => {
         onboarding.readToken(tokenOf(req)); // only a partner who proved a phone may upload

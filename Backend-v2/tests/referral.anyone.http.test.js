@@ -11,7 +11,8 @@ import { AUTH_PURPOSE } from '../src/verticals/food/domains/auth/foodAuth.servic
 import { Customer } from '../src/core/customers/customer.model.js';
 import { getBalancePaise } from '../src/core/wallet/wallet.js';
 import { events, EVENTS } from '../src/core/realtime/events.js';
-import { ReferralProgramCounter } from '../src/core/referrals/program.js';
+import { ReferralProgramCounter, ReferralProgramLog, recordFirstOrderReferral, writeProgramSettings } from '../src/core/referrals/program.js';
+import { createCustomerAuth } from '../src/verticals/food/domains/customer/customerAuth.service.js';
 import { FoodRestaurant } from '../src/verticals/food/domains/restaurants/restaurant.model.js';
 import { FoodDeliveryPartner } from '../src/verticals/food/domains/delivery/deliveryPartner.model.js';
 import { FoodReferralLog, FoodReferralSettings } from '../src/verticals/food/domains/customer/referral.js';
@@ -76,12 +77,12 @@ describe('anyone can bring a new restaurant, store or rider, and is paid what th
         };
     });
     const nextPhone = () => { seq += 1; return `98${String(50000000 + seq)}`; };
-    const join = async (target, code, phone = nextPhone()) => {
+    const join = async (target, code, phone = nextPhone(), device = '') => {
         const t = JOIN[target];
         await phoneProofs.grant(AUTH_PURPOSE[t.purpose], phone);
         const isRider = t.phoneKey === 'phone';
         const mp = multipart(isRider ? riderForm(phone, { ref: code, deliveryType: target === 'quickRider' ? 'qc' : 'food' }) : shop(phone, { referralCode: code }), isRider ? riderFiles : shopFiles);
-        const r = await app.call('POST', t.path, { raw: mp.body, headers: { 'content-type': mp.contentType } });
+        const r = await app.call('POST', t.path, { raw: mp.body, headers: { 'content-type': mp.contentType, ...(device ? { 'x-device-id': device } : {}) } });
         return { r, doc: await t.Model.findOne({ [t.phoneKey]: phone }).lean() };
     };
     const approve = (target, doc) => app.call('PATCH', `${JOIN[target].admin}/${doc._id}/approve`, { token: sa.token, body: {} });
@@ -115,6 +116,70 @@ describe('anyone can bring a new restaurant, store or rider, and is paid what th
             });
         }
     }
+
+    describe('only the first account on a phone (device) and on a number pays', () => {
+        const DEVICE = 'a1b2c3d4e5f60718'; const OTHER_DEVICE = '1122334455667788';
+        const auth = createCustomerAuth({ otp: { verify: async (_purpose, phone) => ({ phone }) } });
+        const signUp = async (phone, over = {}) => (await auth.verifyOtp(phone, '1234', { name: 'Neha Sharma', ...over })).user;
+        const firstOrder = (u) => recordFirstOrderReferral({ customerId: u.id, vertical: 'food', orderId: 'x' });
+        const reasonOf = async (u) => (await ReferralProgramLog.findOne({ refereeId: u.id }).lean())?.reason;
+        beforeEach(() => writeProgramSettings({ customer: { reward: 250, limit: 100, friendReward: 50 } }));
+
+        test('customer: uninstalled and signed up again with another number on the same phone: no second reward, no welcome reward', async () => {
+            const a = await signUp('9400000001', { ref: 'A5AA1234', deviceId: DEVICE });
+            assert.equal((await firstOrder(a)).status, 'credited');
+            assert.equal(await who.customer.balance(), 250);
+            const b = await signUp('9400000002', { ref: 'RSPICE12', deviceId: DEVICE });
+            assert.equal((await firstOrder(b)).status, 'skipped');
+            assert.equal(await reasonOf(b), 'not_first_account');
+            assert.equal(await who.restaurant.balance(), 0);
+            assert.equal(await walletBalance(b.id), 0);
+            const c = await signUp('9400000003', { ref: 'A5AA1234', deviceId: OTHER_DEVICE });
+            assert.equal((await firstOrder(c)).status, 'credited', 'a new phone and a new number is a new customer');
+            assert.equal(await who.customer.balance(), 500);
+        });
+
+        test('customer: an account without a code was there first, so a later one with a code is not new', async () => {
+            await signUp('9400000001', { deviceId: DEVICE });
+            const b = await signUp('9400000002', { ref: 'A5AA1234', deviceId: DEVICE });
+            assert.equal((await firstOrder(b)).status, 'skipped');
+        });
+
+        test('customer: account deleted and made again with the same number on another phone', async () => {
+            const a = await signUp('9400000001', { deviceId: DEVICE });
+            await Customer.updateOne({ _id: a.id }, { $set: { deletedAt: new Date(), isActive: false, phone: `deleted:${a.id}` } });
+            const b = await signUp('9400000001', { ref: 'A5AA1234', deviceId: OTHER_DEVICE });
+            assert.notEqual(b.id, a.id);
+            assert.equal((await firstOrder(b)).status, 'skipped');
+        });
+
+        test('customer: signed up on the website, then opened the app on a phone that had an account; a friend\'s phone does not matter later', async () => {
+            await signUp('9400000001', { deviceId: DEVICE });
+            const web = await signUp('9400000002', { ref: 'A5AA1234' });
+            await signUp('9400000002', { deviceId: DEVICE });
+            assert.equal((await firstOrder(web)).status, 'skipped');
+            const own = await signUp('9400000003', { ref: 'A5AA1234', deviceId: OTHER_DEVICE });
+            await signUp('9400000003', { deviceId: DEVICE }); // signs in on the friend's phone once
+            assert.equal((await firstOrder(own)).status, 'credited');
+        });
+
+        for (const target of ['restaurant', 'store', 'foodRider', 'quickRider']) {
+            test(`${target}: a second one registered on the same phone pays nobody, on another phone it pays`, async () => {
+                const one = await join(target, 'A5AA1234', nextPhone(), DEVICE);
+                const two = await join(target, 'A5AA1234', nextPhone(), DEVICE);
+                const three = await join(target, 'A5AA1234', nextPhone(), OTHER_DEVICE);
+                for (const x of [one, two, three]) { assert.equal(x.r.status, 201, x.r.text); assert.equal((await approve(target, x.doc)).status, 200); }
+                await deliver(target, one.doc, async () => (await who.customer.balance()) > 0);
+                await deliver(target, two.doc);
+                assert.equal(await who.customer.balance(), JOIN[target].reward);
+                const [path, token] = who.customer.screen;
+                const people = (await app.call('GET', path, { token })).body.data.joins.people;
+                assert.equal(people.find((p) => p.id === String(two.doc._id)).status, 'rejected');
+                await deliver(target, three.doc, async () => (await who.customer.balance()) > JOIN[target].reward);
+                assert.equal(await who.customer.balance(), 2 * JOIN[target].reward);
+            });
+        }
+    });
 
     test('the inviter\'s screen shows what each new partner pays and who they brought', async () => {
         const { doc } = await join('restaurant', who.foodRider.code);

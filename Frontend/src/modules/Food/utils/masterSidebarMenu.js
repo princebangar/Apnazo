@@ -125,9 +125,8 @@ const fullMasterSidebarMenu = [
         label: "Offers & Referral",
         icon: "Gift",
         subItems: [
-          { label: "Food · Referral", path: "/admin/food/referral-settings" },
-          { label: "Taxi · User Referral", path: "/taxi/admin/referrals/user-settings" },
-          { label: "Taxi · Driver Referral", path: "/taxi/admin/referrals/driver-settings" },
+          // One referral program for every module (food, quick commerce, and any module added later).
+          { label: "Refer & Earn", path: "/admin/master/referral" },
           { label: "Food · Coupons & Offers", path: "/admin/food/coupons" },
           { label: "Food · Cashback", path: "/admin/food/cashback" },
           { label: "Taxi · Promo Codes", path: "/taxi/admin/promotions/promo-codes" },

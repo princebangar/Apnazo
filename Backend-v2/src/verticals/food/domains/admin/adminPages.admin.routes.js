@@ -18,7 +18,7 @@ import { FoodCashbackSettings, FoodWalletBonus, FoodPageMeta, PAGE_META_KEYS } f
 import { readConfig, writeConfig } from './adminConfig.model.js';
 import { CHANNEL_BY_KEY, TEMPLATE_BY_STATUS, channelsView, templatesView, invalidateNotificationPrefs } from './notificationPrefs.js';
 import { ok, parse, oid, isId, qs, pageOf, metaOf, searchRe, dateRange, moneyInput, rupeesToPaise } from './lib/kit.js';
-import { makeReferralCode } from '../../../../core/referrals/referralCode.js';
+import { newReferralCode } from '../../../../core/referrals/referralCode.js';
 
 /**
  * The admin pages that used to be screens only:
@@ -356,7 +356,7 @@ export const createAdminPagesRouter = ({ images = defaultImages } = {}) => {
         };
         let saved;
         for (let attempt = 0; ; attempt += 1) {
-            try { saved = await FoodDeliveryPartner.create({ ...fields, referralCode: makeReferralCode('DP') }); break; } catch (err) {
+            try { saved = await FoodDeliveryPartner.create({ ...fields, referralCode: await newReferralCode(b.name) }); break; } catch (err) {
                 if (err?.code === 11000 && err.keyPattern?.referralCode && attempt < 3) continue;
                 if (err?.code === 11000) throw ApiError.conflict('A rider with this phone number already exists.', { code: 'ALREADY_REGISTERED' });
                 throw err;

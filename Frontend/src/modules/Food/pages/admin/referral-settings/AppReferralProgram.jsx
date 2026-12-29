@@ -1,33 +1,33 @@
 import { useCallback, useEffect, useState } from "react"
 import { Loader2, Save, Users, Store, Bike, RefreshCw } from "lucide-react"
 import { toast } from "sonner"
-import { Switch } from "@food/components/ui/switch"
 import { adminAPI } from "@food/api"
 
 /*
- * The app-wide referral program (server: core/referrals/program.js). ONE set of rules for the whole customer account: the same
- * code and the same rewards in Food, Quick and any module added later, so both panels show and edit the same values.
- *   customer  a customer invites a friend: paid on sign-up or on the friend's first delivered order (admin's choice)
- *   partner   a restaurant / store invites a customer: paid on that customer's first delivered order
- *   driver    a delivery partner invites a customer: paid on that customer's first delivered order
+ * What a referral pays (server: core/referrals/apps.js), by the app that was referred:
+ *   customer  a new customer           paid on their first delivered order
+ *   partner   a new restaurant / store paid after its first delivered order(s)
+ *   rider     a new delivery partner   paid after their first delivery / deliveries
+ * Who refers never changes the amount. One set for every module, edited in the Master panel only.
  */
+const APPS = [
+  { key: "customer", title: "Customer app", Icon: Users, who: "a new customer orders for the first time" },
+  { key: "partner", title: "Partner app", Icon: Store, who: "a new restaurant or store", after: "Paid after how many delivered orders?" },
+  { key: "rider", title: "Rider app", Icon: Bike, who: "a new delivery partner", after: "Paid after how many deliveries?" },
+]
 const inputCls = "w-full border border-slate-200 rounded-lg px-3 py-2 text-sm"
 const digits = (v) => String(v ?? "").replace(/[^\d.]/g, "").replace(/^0+(\d)/, "$1")
 const rupees = (n) => `₹${Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`
-const toForm = (p) => ({
-  customer: { enabled: p.customer.enabled, reward: String(p.customer.reward), friendReward: String(p.customer.friendReward), limit: String(p.customer.limit), rewardOn: p.customer.rewardOn },
-  partner: { enabled: p.partner.enabled, reward: String(p.partner.reward), limit: String(p.partner.limit) },
-  driver: { enabled: p.driver.enabled, reward: String(p.driver.reward), limit: String(p.driver.limit) },
-})
+const toForm = (p) => Object.fromEntries(APPS.map(({ key }) => [key, Object.fromEntries(Object.entries(p[key]).map(([k, v]) => [k, String(v)]))]))
+const whole = (v) => Math.floor(Number(v || 0))
 const toBody = (f) => ({
-  customer: { enabled: f.customer.enabled, reward: Number(f.customer.reward || 0), friendReward: Number(f.customer.friendReward || 0), limit: Math.floor(Number(f.customer.limit || 0)), rewardOn: f.customer.rewardOn },
-  partner: { enabled: f.partner.enabled, reward: Number(f.partner.reward || 0), limit: Math.floor(Number(f.partner.limit || 0)) },
-  driver: { enabled: f.driver.enabled, reward: Number(f.driver.reward || 0), limit: Math.floor(Number(f.driver.limit || 0)) },
+  customer: { reward: Number(f.customer.reward || 0), friendReward: Number(f.customer.friendReward || 0), limit: whole(f.customer.limit) },
+  ...Object.fromEntries(["partner", "rider"].map((k) => [k, { reward: Number(f[k].reward || 0), limit: whole(f[k].limit), orders: Math.min(100, Math.max(1, whole(f[k].orders))) }])),
 })
 const KIND_LABEL = { customer: "Customer", partner: "Restaurant / store", driver: "Delivery partner" }
 const STATUS_CLS = { credited: "bg-green-50 text-green-700", pending: "bg-amber-50 text-amber-800", rejected: "bg-slate-100 text-slate-600" }
 const REASON = {
-  program_off: "invites of this kind are off", phone_already_rewarded: "this phone was rewarded before", reward_disabled: "reward is 0",
+  program_off: "invites of this kind are off", phone_already_rewarded: "this phone was rewarded before", not_first_account: "had an account on this phone before", reward_disabled: "reward is 0",
   limit_disabled: "limit is 0", referrer_not_active: "inviter not active", limit_reached: "inviter reached the limit",
 }
 
@@ -81,9 +81,12 @@ export default function AppReferralProgram() {
     setSaving(true)
     try {
       const d = (await adminAPI.saveReferralProgram(toBody(form)))?.data?.data
+      const sent = toBody(form)
+      const kept = APPS.every(({ key }) => Number(d.program[key].reward) === sent[key].reward && Number(d.program[key].limit) === sent[key].limit)
       setForm(toForm(d.program))
       setMaster(d.masterOverrides || {})
-      toast.success("Referral program saved")
+      if (!kept) toast.error("Saved, but a value in Master settings is used instead of yours")
+      else toast.success("Referral amounts saved")
     } catch (e) {
       toast.error(e?.response?.data?.message || "Could not save the referral program")
     }
@@ -97,13 +100,13 @@ export default function AppReferralProgram() {
       <div className="p-6">
         <div className="flex flex-wrap items-start justify-between gap-4 mb-5">
           <div>
-            <h2 className="text-xl font-bold text-slate-900">Refer & Earn for the whole app</h2>
+            <h2 className="text-xl font-bold text-slate-900">Which app was referred?</h2>
             <p className="text-sm text-slate-500 mt-1 max-w-2xl">
-              One program for every module: a customer has one code, the same in Food, Quick and anything added later. Restaurants, stores and delivery partners can invite customers too; they are paid when that customer&apos;s first order is delivered.
+              Everyone has one code, and it works for all three apps. If a customer brings a restaurant, the customer gets the Partner app amount once the restaurant&apos;s first order is delivered.
             </p>
           </div>
           <button type="button" onClick={save} disabled={!form || saving || loading} className="bg-accent-orange hover:bg-accent-orange/90 text-white rounded-lg px-4 py-2 text-sm font-medium inline-flex items-center gap-2 disabled:opacity-60">
-            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} Save program
+            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} Save
           </button>
         </div>
 
@@ -111,46 +114,37 @@ export default function AppReferralProgram() {
           <div className="flex justify-center py-10"><Loader2 className="w-6 h-6 animate-spin text-accent-orange" /></div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            <div className="border border-slate-200 rounded-xl p-4">
-              <div className="flex items-center justify-between">
-                <h3 className="font-semibold text-slate-900 inline-flex items-center gap-2"><Users className="w-4 h-4 text-slate-500" /> Customer invites a friend</h3>
-                <Switch checked={form.customer.enabled} onCheckedChange={(v) => set("customer", "enabled", v)} aria-label="Customer invites on" />
-              </div>
-              <Field label="Reward for the inviter (₹)" value={form.customer.reward} onChange={(v) => set("customer", "reward", v)} placeholder="e.g. 50" hint={masterHint("reward")} />
-              <Field label="Welcome reward for the friend (₹)" value={form.customer.friendReward} onChange={(v) => set("customer", "friendReward", v)} placeholder="0 = nothing" hint={masterHint("friendReward")} />
-              <Field label="Most rewarded invites per customer" value={form.customer.limit} onChange={(v) => set("customer", "limit", v.replace(/\D/g, ""))} placeholder="e.g. 10" hint={masterHint("limit")} />
-              <span className="block text-sm text-slate-600 mb-1 mt-3" id="cust-when">When are they paid?</span>
-              <div role="radiogroup" aria-labelledby="cust-when" className="grid grid-cols-2 gap-2">
-                {[{ v: "signup", t: "On sign-up", h: "When the friend joins" }, { v: "first_order", t: "On first order", h: "When their first order is delivered" }].map((o) => {
-                  const on = form.customer.rewardOn === o.v
-                  return (
-                    <button key={o.v} type="button" role="radio" aria-checked={on} onClick={() => set("customer", "rewardOn", o.v)}
-                      className={`text-left rounded-lg border px-3 py-2 transition-colors ${on ? "border-accent-orange bg-orange-50 ring-1 ring-accent-orange" : "border-slate-200 hover:border-slate-300"}`}>
-                      <span className="block text-sm font-semibold text-slate-900">{o.t}</span>
-                      <span className="block text-xs text-slate-500 mt-0.5">{o.h}</span>
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-
-            {[["partner", "Restaurant / store invites a customer", Store, "Most rewarded customers per restaurant / store"], ["driver", "Delivery partner invites a customer", Bike, "Most rewarded customers per delivery partner"]].map(([k, title, Icon, limitLabel]) => (
-              <div key={k} className="border border-slate-200 rounded-xl p-4">
-                <div className="flex items-center justify-between">
-                  <h3 className="font-semibold text-slate-900 inline-flex items-center gap-2"><Icon className="w-4 h-4 text-slate-500" /> {title}</h3>
-                  <Switch checked={form[k].enabled} onCheckedChange={(v) => set(k, "enabled", v)} aria-label={`${title} on`} />
+            {APPS.map(({ key, title, Icon, who, after }) => {
+              const f = form[key]
+              const off = !(Number(f.reward) > 0 && Number(f.limit) > 0)
+              const n = Math.max(1, whole(f.orders))
+              return (
+                <div key={key} className="border border-slate-200 rounded-xl p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="font-semibold text-slate-900 inline-flex items-center gap-2"><Icon className="w-4 h-4 text-slate-500" /> {title}</h3>
+                    <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${off ? "bg-slate-100 text-slate-600" : "bg-green-50 text-green-700"}`}>{off ? "Off" : `Pays ${rupees(f.reward)}`}</span>
+                  </div>
+                  <Field label="Whoever refers gets (₹)" value={f.reward} onChange={(v) => set(key, "reward", v)} placeholder="0 = off" hint={key === "customer" ? masterHint("reward") : ""} />
+                  <Field label="Most rewarded referrals per person" value={f.limit} onChange={(v) => set(key, "limit", v.replace(/\D/g, ""))} placeholder="0 = off" hint={key === "customer" ? masterHint("limit") : ""} />
+                  {key === "customer" ? (
+                    <Field label="Welcome reward for the new customer (₹)" value={f.friendReward} onChange={(v) => set(key, "friendReward", v)} placeholder="0 = nothing" hint={masterHint("friendReward")} />
+                  ) : (
+                    <Field label={after} value={f.orders} onChange={(v) => set(key, "orders", v.replace(/\D/g, "").slice(0, 3))} placeholder="1 = the first one" />
+                  )}
+                  <p className="text-xs text-slate-500 mt-3">
+                    {key === "customer"
+                      ? "Paid when the new customer's first order is delivered, never on sign-up. The welcome reward is given when a customer referred them."
+                      : `Paid when ${who} has completed ${n > 1 ? `${n} ${key === "rider" ? "deliveries" : "orders"}` : `the first ${key === "rider" ? "delivery" : "order"}`}. Approving them pays nothing.`}
+                  </p>
                 </div>
-                <Field label="Reward (₹)" value={form[k].reward} onChange={(v) => set(k, "reward", v)} placeholder="e.g. 25" />
-                <Field label={limitLabel} value={form[k].limit} onChange={(v) => set(k, "limit", v.replace(/\D/g, ""))} placeholder="e.g. 100" />
-                <p className="text-xs text-slate-500 mt-3">Paid into their earnings wallet when the customer&apos;s first order is delivered. Works for every module they work in.</p>
-              </div>
-            ))}
+              )
+            })}
           </div>
         )}
 
         <div className="mt-8">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-            <h3 className="font-semibold text-slate-900">Recent invites</h3>
+            <h3 className="font-semibold text-slate-900">Recent customer referrals</h3>
             <div className="flex items-center gap-2">
               <select value={kind} onChange={(e) => setKind(e.target.value)} className="border border-slate-200 rounded-lg px-3 py-2 text-sm bg-white" aria-label="Who invited">
                 <option value="">Everyone</option>

@@ -16,6 +16,7 @@ import Segmented from '../../components/Segmented';
 import { AuthScreen, ErrorBanner, Heading, ProgressBar } from './authKit';
 import PhotoField from './PhotoField';
 import { errorText } from '../../utils/errorText';
+import { installInviteCode, markInviteUsed } from '../../utils/inviteCode';
 import { SERVICE_OPTIONS, deliveryTypeOf } from './ServicesScreen';
 
 /**
@@ -180,6 +181,17 @@ export default function RegisterFlow({ phone, form, setForm, step, setStep, inne
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
 
   const set = useCallback((k, v) => setForm(f => ({ ...f, [k]: v })), [setForm]);
+  // came through an invite link (Play Store install): its code fills the field and cannot be changed. Without a link the field is free, and optional.
+  const [fromLink, setFromLink] = useState(false);
+  useEffect(() => {
+    let live = true;
+    installInviteCode().then(c => {
+      if (!live || !c) return;
+      setForm(f => ({ ...f, ref: c }));
+      setFromLink(true);
+    });
+    return () => { live = false; };
+  }, [setForm]);
   const setBank = useCallback((k, v) => setForm(f => ({ ...f, bank: { ...f.bank, [k]: v } })), [setForm]);
 
   // A picked photo goes up to the saved draft at once and keeps its `ref`; if that fails it stays on the phone and is sent with the form, as before.
@@ -278,6 +290,7 @@ export default function RegisterFlow({ phone, form, setForm, step, setStep, inne
         else if (p?.uri) fd.append(k, { uri: p.uri, name: p.name || `${k}.jpg`, type: p.type || 'image/jpeg' });
       });
       await registerRider(fd);
+      markInviteUsed();
       onSubmitted(deliveryTypeOf(services) || 'both');
     } catch (e) {
       if (e?.code === 'PHONE_NOT_VERIFIED') { onNeedOtp(); return; }
@@ -285,6 +298,7 @@ export default function RegisterFlow({ phone, form, setForm, step, setStep, inne
         if (alive.current) setSubmitError({ message: errorText(e, 'This number is already registered.'), already: true });
         return;
       }
+      if (e?.code === 'INVALID_REFERRAL' && fromLink && alive.current) { markInviteUsed(); setFromLink(false); set('ref', ''); } // the link's code is no longer valid: never lock anyone out of registering
       const s = e?.status === 0 ? -1 : stepForMessage(e?.message);
       if (alive.current) setSubmitError({ message: errorText(e, 'Could not submit your application. Please try again.'), step: s >= 0 ? s : undefined });
     } finally {
@@ -354,12 +368,6 @@ export default function RegisterFlow({ phone, form, setForm, step, setStep, inne
     body = (
       <View>
         <Heading title="Identity, bank and consent" subtitle="Your documents are stored privately." />
-        {submitError ? (
-          <ErrorBanner
-            message={submitError.message}
-            action={submitError.already ? { label: 'Go to sign in', onPress: onExit } : submitError.step !== undefined && submitError.step !== step ? { label: 'Fix this', onPress: () => goTo(submitError.step) } : null}
-          />
-        ) : null}
         <SectionTitle>Aadhaar</SectionTitle>
         <Field label="Aadhaar number" value={form.aadharNumber} onChangeText={v => set('aadharNumber', v)} kind="aadhaar" required error={e.aadharNumber} placeholder="12 digits" />
         <PhotoField label="Aadhaar photo" hint="Text readable, all corners visible" value={form.aadharPhoto} onChange={v => setPhoto('aadharPhoto', v)} error={e.aadharPhoto} />
@@ -370,7 +378,7 @@ export default function RegisterFlow({ phone, form, setForm, step, setStep, inne
         <Field label="Confirm account number" value={b.accountNumber2} onChangeText={v => setBank('accountNumber2', v)} kind="account" required error={e.accountNumber2} />
         <Field label="IFSC code" value={b.ifscCode} onChangeText={v => setBank('ifscCode', v)} kind="ifsc" required error={e.ifscCode} placeholder="SBIN0001234" />
         <Field label="UPI ID (optional)" value={b.upiId} onChangeText={v => setBank('upiId', v)} kind="upi" error={e.upiId} placeholder="name@bank" />
-        <Field label="Referral code (optional)" value={form.ref} onChangeText={v => set('ref', v)} format={t => t.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 8)} autoCapitalize="characters" hint="Enter it if anyone on Apnazo invited you" />
+        <Field label={fromLink ? 'Referral code' : 'Referral code (optional)'} editable={!fromLink} value={form.ref} onChangeText={v => set('ref', v)} format={t => t.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 8)} autoCapitalize="characters" hint={fromLink ? 'Added from your invite link' : 'Enter it if anyone on Apnazo invited you'} />
         <Card flat style={{ marginVertical: space.md }}>
           <Line label="Name" value={form.name} />
           <Line label="Vehicle" value={[opts.vehicles.find(o => o.key === vehicleType)?.label, plate].filter(Boolean).join(' ')} />
@@ -391,6 +399,15 @@ export default function RegisterFlow({ phone, form, setForm, step, setStep, inne
   const footer = (
     <View>
       {hasErr ? <View style={{ marginBottom: space.sm }}><ErrorBanner message="Some details are missing or wrong. Scroll up and fix the fields marked in red." /></View> : null}
+      {/* also what the server refused: at the top of this long form nobody would see it, and the button would look dead */}
+      {!hasErr && submitError && stepKey === 'final' ? (
+        <View style={{ marginBottom: space.sm }}>
+          <ErrorBanner
+            message={submitError.message}
+            action={submitError.already ? { label: 'Go to sign in', onPress: onExit } : submitError.step !== undefined && submitError.step !== step ? { label: 'Fix this', onPress: () => goTo(submitError.step) } : null}
+          />
+        </View>
+      ) : null}
       {stepKey === 'final'
         ? <Button title="Submit application" onPress={submit} loadingTitle="Submitting…" loading={busy} disabled={Boolean(submitError?.already)} />
         : <Button title="Continue" onPress={next} />}

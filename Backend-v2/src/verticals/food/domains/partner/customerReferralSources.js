@@ -6,7 +6,8 @@ import { FoodRestaurant } from '../restaurants/restaurant.model.js';
 import { FoodDeliveryPartner } from '../delivery/deliveryPartner.model.js';
 import { ensureReferralCode } from './restaurantReferral.js';
 import { joinInvites } from '../../../../core/referrals/joinReferral.js';
-import { FoodReferralLog, referralSettings } from '../customer/referral.js';
+import { inviteApps } from '../../../../core/referrals/apps.js';
+import { FoodReferralLog, referralSettings, writeFoodReferralSettings } from '../customer/referral.js';
 import { riderRewardRule } from '../rider/riderReferral.js';
 
 /**
@@ -52,21 +53,23 @@ export const foodJoinTargets = [
     {
         role: 'RESTAURANT', vertical: VERTICAL, label: 'Restaurant', Model: FoodRestaurant, Log: FoodReferralLog, nameField: 'restaurantName',
         offer: async () => { const s = await referralSettings(); return { reward: Number(s.referralRewardRestaurant) || 0, limit: Number(s.referralLimitRestaurant) || 0, deliveries: s.referralRestaurantOrdersRequired }; },
+        save: (b) => writeFoodReferralSettings({ referralRewardRestaurant: b.reward, referralLimitRestaurant: b.limit, referralRestaurantOrdersRequired: b.orders }),
     },
     {
         role: 'DELIVERY_PARTNER', vertical: VERTICAL, label: 'Delivery partner', Model: FoodDeliveryPartner, Log: FoodReferralLog, nameField: 'name',
         offer: async () => { const s = await referralSettings(); return { reward: Number(s.referralRewardDelivery) || 0, limit: Number(s.referralLimitDelivery) || 0, ...riderRewardRule(s) }; },
+        save: (b) => writeFoodReferralSettings({ referralRewardDelivery: b.reward, referralLimitDelivery: b.limit, referralDeliveriesRequired: b.orders }),
     },
 ];
 
 /** What an inviter's app shows: their code and link, what the admin pays and when, and the customers they brought. */
 const invitePage = async (kind, id, code) => {
     const own = { role: kind === 'partner' ? 'RESTAURANT' : 'DELIVERY_PARTNER', vertical: VERTICAL };
-    const [s, summary, joins] = await Promise.all([readProgramSettings(), inviterSummary(kind, id), joinInvites(kind, id, { own })]);
+    const [s, summary, joins, apps] = await Promise.all([readProgramSettings(), inviterSummary(kind, id), joinInvites(kind, id, { own }), inviteApps(code)]);
     const rules = s[kind];
     return {
         code: code || '', link: inviteLinkFor(code), enabled: rules.enabled && rules.reward > 0 && rules.limit > 0,
-        reward: rules.reward, limit: rules.limit, rewardOn: 'first_order', ...summary, joins, // joins: new restaurants, stores and riders this one can bring
+        reward: rules.reward, limit: rules.limit, rewardOn: 'first_order', ...summary, apps, joins, // apps: what each app pays and its link; joins: new restaurants, stores and riders this one can bring
     };
 };
 

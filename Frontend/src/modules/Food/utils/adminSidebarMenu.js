@@ -361,7 +361,7 @@ export const adminSidebarMenu = [
           { label: "Coupons & Discounts", path: "/admin/food/coupons" },
           { label: "Sunday Special", path: "/admin/food/sunday-special" },
           { label: "Cashback Offers", path: "/admin/food/cashback" },
-          { label: "Refer & Earn", path: "/admin/food/referral-settings" },
+          // Refer & Earn is one program for the whole company: it lives in the Master panel only.
         ],
       },
 

@@ -89,6 +89,7 @@ import { useRideServiceOpener } from '../hooks/useRideServiceOpener';
 import KeepAlive from '../components/KeepAlive';
 import HomeBanners, { HomeBannerSkeleton } from '../components/HomeBanners';
 import RidesHome, { usePlaceChips } from '../components/RidesHome';
+import { motionSafe } from '../utils/motion';
 
 const { width } = Dimensions.get('window');
 
@@ -235,8 +236,8 @@ const BackToTopPill = React.memo(function BackToTopPill({ visible, service, tabT
   const cartOffset = hasCartBar ? 78 : 0;
   return (
     <Animated.View
-      entering={ZoomIn.springify().stiffness(260).damping(20).mass(0.5)}
-      exiting={ZoomOut.duration(140)}
+      entering={motionSafe(ZoomIn.springify().stiffness(260).damping(20).mass(0.5))}
+      exiting={motionSafe(ZoomOut.duration(140))}
       style={[s.topWrap, { bottom: tabTop + 12 + cartOffset }]}
       pointerEvents="box-none"
     >

@@ -91,6 +91,7 @@ import { usePullRefresh } from '../hooks/usePullRefresh';
 import AppRefreshControl from '../components/AppRefreshControl';
 import { getCurrentCoords, reverseGeocode, searchPlaces } from '../utils/geo';
 import { formatINR } from '../utils/pricing';
+import { motionSafe } from '../utils/motion';
 function Hero({ title, sub, colorsArr, image }) {
   const s = useThemedStyles(makeStyles);
   return (
@@ -212,10 +213,10 @@ export function GroceryScreen() {
         contentContainerStyle={{ paddingBottom: bottomPad }}
       >
         {/* the seller first: the photo (the one that flew in), then who you are buying from */}
-        <Animated.View entering={flight0 ? FadeIn.delay(Math.round(FLIGHT_MS * 0.8)).duration(420) : undefined}>
+        <Animated.View entering={motionSafe(flight0 ? FadeIn.delay(Math.round(FLIGHT_MS * 0.8)).duration(420) : undefined)}>
           <SellerHero store={store} photo={flight0?.uri || products.find(p => p.image)?.image || ''} top={insets.top + 12} onBack={() => nav.goBack()} />
         </Animated.View>
-        <Animated.View entering={flight0 ? FadeInDown.delay(260).duration(480) : undefined}>
+        <Animated.View entering={motionSafe(flight0 ? FadeInDown.delay(260).duration(480) : undefined)}>
           <SellerInfo store={store} productCount={products.length} photo={products.find(p => p.image)?.image || ''} />
         </Animated.View>
         <View style={s.page}>

@@ -74,6 +74,7 @@ const customerSchema = new mongoose.Schema(
 );
 
 customerSchema.index({ phone: 1 }, { unique: true });
+customerSchema.index({ referralCode: 1 }, { sparse: true }); // looked up at every sign-up with a code
 customerSchema.index({ 'addresses.location': '2dsphere' });
 
 export const Customer = mongoose.models.Customer || mongoose.model('Customer', customerSchema);

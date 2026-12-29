@@ -23,6 +23,7 @@ import { useWallet } from '../navigation/WalletContext';
 import { txnDateTime, txnKind } from '../components/WalletParts';
 import { formatMoney } from '../utils/money';
 import { haptic } from '../utils/haptics';
+import { motionSafe } from '../utils/motion';
 
 // Native helpers, loaded lazily: an APK built before these were added has no native side, and then sharing falls back to text.
 const loadViewShot = () => {
@@ -156,7 +157,7 @@ export default function WalletTxnScreen() {
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <ScreenHeader title="Transaction details" />
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 32 }}>
-        <Animated.View entering={FadeInDown.duration(320)}>
+        <Animated.View entering={motionSafe(FadeInDown.duration(320))}>
           {/* everything in this view goes into the shared screenshot */}
           <View ref={shotRef} collapsable={false} style={s.receipt}>
             <View style={[s.dirIcon, { backgroundColor: t.credit ? colors.greenLight : colors.dangerLight }]}>

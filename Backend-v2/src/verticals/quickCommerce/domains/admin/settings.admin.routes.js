@@ -6,7 +6,8 @@ import { ApiError } from '../../../../platform/errors/ApiError.js';
 import { need, needSuper } from '../../../../core/identity/adminGuard.js';
 import { recordAudit } from '../../../../core/audit/audit.js';
 import { Customer } from '../../../../core/customers/customer.model.js';
-import { ReferralProgramLog, readOwnSettings, readProgramSettings, writeProgramSettings } from '../../../../core/referrals/program.js';
+import { ReferralProgramLog, readProgramSettings } from '../../../../core/referrals/program.js';
+import { appsBody, readApps, writeApps } from '../../../../core/referrals/apps.js';
 import { PlatformProfile } from '../../../../core/settings/platformProfile.model.js';
 import { credentials } from '../../../../core/settings/credentials.js';
 import { mapSettings } from '../../../../core/settings/mapSettings.js';
@@ -445,27 +446,15 @@ export const createPricingAdminRouter = () => {
     r.put('/referral-settings', need('referrals', 'write'), writeReferral);
     r.patch('/referral-settings', need('referrals', 'write'), writeReferral);
 
-    // The app-wide referral program (core/referrals/program.js): ONE set of rules for every module, so the Food and the Quick panels
-    // edit the same values. Who can invite a customer (customer / partner / rider), what each earns, the cap, and when a friend's
-    // invite pays (sign-up or first order; partner and rider invites always pay on the first delivered order).
-    const kindBody = (extra = {}) => z.object({
-        enabled: z.boolean().optional(), reward: money(100000).optional(), limit: z.coerce.number().int().min(0).max(100000).optional(), ...extra,
-    }).strict();
-    const programBody = z.object({
-        customer: kindBody({ friendReward: money(100000).optional(), rewardOn: z.enum(['signup', 'first_order']).optional() }).optional(),
-        partner: kindBody().optional(),
-        driver: kindBody().optional(),
-    }).strict();
-    const programView = async () => {
-        const [effective, own] = await Promise.all([readProgramSettings(), readOwnSettings()]);
-        return { program: own, effective: { customer: effective.customer, partner: effective.partner, driver: effective.driver }, masterOverrides: effective.master };
-    };
+    // The app-wide referral program (core/referrals/apps.js): what referring the customer, the partner and the rider app pays, the same
+    // whoever refers and the same for every module, so the Food and the Quick panels edit the same three amounts.
+    const programView = async () => ({ program: await readApps(), masterOverrides: (await readProgramSettings()).master });
     r.get('/referral-program', need('referrals'), asyncHandler(async (_req, res) => ok(res, await programView())));
     r.put('/referral-program', need('referrals', 'write'), asyncHandler(async (req, res) => {
-        const b = parse(programBody, req.body);
+        const b = parse(appsBody, req.body);
         if (!Object.keys(b).length) throw ApiError.badRequest('Nothing to update');
-        const before = await readOwnSettings();
-        await writeProgramSettings(b);
+        const before = await readApps();
+        await writeApps(b);
         await recordAudit(req, 'settings.referralProgram', { entity: 'settings', entityId: 'referral-program', before, after: b });
         ok(res, await programView(), 'Saved');
     }));

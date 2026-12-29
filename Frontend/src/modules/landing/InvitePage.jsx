@@ -1,16 +1,22 @@
 import { useEffect, useState } from "react"
-import { useParams } from "react-router-dom"
+import { useParams, useSearchParams } from "react-router-dom"
 import { FONT_HREF } from "./content"
 import { useSite } from "./siteContent"
 import { Logo } from "@/shared/components/ApnazoLogo"
 import "./home.css"
 
 /*
- * The invite link a customer, a restaurant / store or a rider shares: apnazo.com/r/CODE.
- * On Android (once the app is on Google Play) it opens the store listing with the code as the install referrer, so the
- * Apnazo app reads it on first launch and fills it in at sign-up; anywhere else it shows the code to type in.
+ * The invite link a customer, a restaurant / store or a rider shares: apnazo.com/referral/CODE.
+ * The same code brings a customer, a restaurant / store or a rider, so the page asks which app they want; a link shared for one
+ * of them says so (?as=customer | partner | rider) and on Android goes straight to that app's Play Store page (once the apps are
+ * live there). The code travels as the install referrer: each app reads it and fills it in at sign-up.
  * The code is never trusted here: the server checks it when the account is created.
  */
+const APPS = [
+  { as: "customer", key: "user", title: "Order on Apnazo", sub: "Food and groceries to your door" },
+  { as: "partner", key: "partner", title: "Sell on Apnazo", sub: "Register your restaurant or store" },
+  { as: "rider", key: "rider", title: "Deliver with Apnazo", sub: "Join as a delivery partner" },
+]
 const clean = (raw) => String(raw || "").toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 20)
 const isAndroid = () => typeof navigator !== "undefined" && /android/i.test(navigator.userAgent || "")
 const playLinkFor = (url, code) => `${url}${url.includes("?") ? "&" : "?"}referrer=${encodeURIComponent(`ref=${code}`)}`
@@ -20,7 +26,10 @@ export default function InvitePage() {
   const code = clean(raw)
   const [copied, setCopied] = useState(false)
   const { app } = useSite()
-  const store = code ? playLinkFor(app.user, code) : app.user
+  const [params] = useSearchParams()
+  const chosen = APPS.find((a) => a.as === params.get("as"))
+  const linkOf = (a) => (code ? playLinkFor(app[a.key], code) : app[a.key])
+  const store = chosen ? linkOf(chosen) : ""
 
   useEffect(() => {
     document.title = "You are invited to Apnazo"
@@ -31,7 +40,7 @@ export default function InvitePage() {
       document.head.appendChild(l)
     }
     // straight on to the store on an Android phone, once the app is live there
-    if (app.live && code && isAndroid()) {
+    if (app.live && code && store && isAndroid()) {
       const t = setTimeout(() => window.location.replace(store), 900)
       return () => clearTimeout(t)
     }
@@ -53,7 +62,7 @@ export default function InvitePage() {
       <section style={{ width: "100%", maxWidth: 420, background: "#fff", borderRadius: 24, padding: 28, boxShadow: "0 20px 50px rgba(120, 60, 20, 0.12)", textAlign: "center" }}>
         <div style={{ display: "flex", justifyContent: "center" }}><Logo size={56} /></div>
         <h1 style={{ fontSize: 26, fontWeight: 800, color: "#1f2937", margin: "18px 0 6px" }}>You are invited to Apnazo</h1>
-        <p style={{ fontSize: 15, color: "#4b5563", margin: 0 }}>Food, groceries, rides, home services and more, in one app.</p>
+        <p style={{ fontSize: 15, color: "#4b5563", margin: 0 }}>Order, sell or deliver with one invite code.</p>
 
         {code ? (
           <>
@@ -73,12 +82,20 @@ export default function InvitePage() {
         )}
 
         {app.live ? (
-          <a href={store} style={{ display: "block", marginTop: 22, background: "#ef5f12", color: "#fff", borderRadius: 999, padding: "14px 18px", fontSize: 16, fontWeight: 700, textDecoration: "none" }}>
-            Get the app
-          </a>
+          <div style={{ marginTop: 22, display: "grid", gap: 10 }}>
+            {APPS.map((a) => {
+              const main = a.as === (chosen?.as || "customer")
+              return (
+                <a key={a.as} href={linkOf(a)} style={{ display: "block", textAlign: "left", background: main ? "#c2410c" : "#fff", color: main ? "#fff" : "#1f2937", border: `1px solid ${main ? "#c2410c" : "#e5e7eb"}`, borderRadius: 16, padding: "12px 16px", textDecoration: "none" }}>
+                  <span style={{ display: "block", fontSize: 16, fontWeight: 700 }}>{a.title}</span>
+                  <span style={{ display: "block", fontSize: 13, marginTop: 2, color: main ? "#fff" : "#4b5563" }}>{a.sub}</span>
+                </a>
+              )
+            })}
+          </div>
         ) : (
           <p style={{ marginTop: 22, background: "#f3f4f6", color: "#374151", borderRadius: 999, padding: "12px 16px", fontSize: 14, fontWeight: 600 }}>
-            The app is launching soon on Google Play. Keep this code for when you sign up.
+            The apps are launching soon on Google Play. Keep this code for when you sign up.
           </p>
         )}
       </section>

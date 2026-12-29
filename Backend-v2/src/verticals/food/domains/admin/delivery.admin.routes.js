@@ -24,7 +24,7 @@ import { withReferrers as addReferrers } from '../../../../core/referrals/joinRe
 import { rewardRiderReferral } from '../rider/riderReferral.js';
 import { DOC_KEYS, RIDER_DOCS, docLabel } from '../../../../core/riders/riderDocs.js';
 import { privateLink } from '../../../../core/files/storage.js';
-import { makeReferralCode } from '../../../../core/referrals/referralCode.js';
+import { newReferralCode } from '../../../../core/referrals/referralCode.js';
 
 const mask = (v) => (v ? `${'•'.repeat(Math.max(0, String(v).length - 4))}${String(v).slice(-4)}` : v);
 const ACTIVE = ['confirmed', 'preparing', 'ready_for_pickup', 'reached_pickup', 'picked_up', 'reached_drop'];
@@ -144,7 +144,7 @@ export const createDeliveryAdminRouter = ({ Partner = FoodDeliveryPartner, Order
     r.patch('/delivery/:id/approve', need('delivery', 'write'), asyncHandler((req, res) => decide(req, res, 'approved')));
     r.patch('/delivery/:id/reject', need('delivery', 'write'), asyncHandler((req, res) => decide(req, res, 'rejected', parse(rejectBody, req.body))));
     // Services (Food, QC, Rides, Parcel): which ones this driver is on, and adding / removing one. The driver's phone ties the accounts together.
-    const driverServices = createDriverServices({ makeCode: () => makeReferralCode('DP') });
+    const driverServices = createDriverServices({ makeCode: newReferralCode });
     const serviceBody = z.object({ service: z.enum(SERVICES), vehicleTypeId: z.string().trim().regex(/^[a-f\d]{24}$/i).optional(), serviceLocationId: z.string().trim().regex(/^[a-f\d]{24}$/i).optional() }).strip();
     r.get('/delivery/:id/services', need('delivery'), asyncHandler(async (req, res) => ok(res, { services: await driverServices.getServices((await load(req, 'phone')).phone) })));
     r.post('/delivery/:id/services', need('delivery', 'write'), asyncHandler(async (req, res) => {

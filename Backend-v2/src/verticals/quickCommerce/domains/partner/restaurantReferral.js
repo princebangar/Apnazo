@@ -7,7 +7,7 @@ import { QCReferralLog, referralSettings } from '../customer/referral.js';
 import { claimJoinReward, payJoinReward, releaseJoinReward } from '../../../../core/referrals/joinReferral.js';
 import { QCOrder } from '../orders/order.model.js';
 import { events as defaultEvents, EVENTS } from '../../../../core/realtime/events.js';
-import { makeReferralCode } from '../../../../core/referrals/referralCode.js';
+import { newReferralCode } from '../../../../core/referrals/referralCode.js';
 
 /**
  * Restaurant-to-store referral: owner A shares a code, owner B types it at sign-up (stored as B.referredBy), and A is paid when
@@ -23,15 +23,14 @@ const last10 = (phone) => String(phone || '').replace(/\D/g, '').slice(-10);
 const num = (v) => { const n = Number(v); return Number.isFinite(n) && n >= 0 ? n : 0; };
 const oid = (v) => new mongoose.Types.ObjectId(String(v));
 const JOIN = { role: 'RESTAURANT', vertical: 'quickCommerce' };
-const makeCode = () => makeReferralCode('R');
 
 /** The restaurant's own referral code, made on first use. A QC seller has exactly one store, so the code is the store's own. */
 export const ensureReferralCode = async (rid, { Restaurant = QCSeller } = {}) => {
-    const me = await Restaurant.findOne({ _id: oid(rid), deletedAt: null }).select('referralCode ownerPhoneLast10').lean();
+    const me = await Restaurant.findOne({ _id: oid(rid), deletedAt: null }).select('referralCode ownerPhoneLast10 restaurantName').lean();
     if (!me) return null;
     if (me.referralCode) return me.referralCode;
     for (let i = 0; i < 8; i += 1) {
-        const code = makeCode();
+        const code = await newReferralCode(me.restaurantName);
         try {
             const r = await Restaurant.updateOne({ _id: me._id, $or: [{ referralCode: { $exists: false } }, { referralCode: null }, { referralCode: '' }] }, { $set: { referralCode: code } });
             if (!r.matchedCount) return (await Restaurant.findById(me._id).select('referralCode').lean())?.referralCode || null;

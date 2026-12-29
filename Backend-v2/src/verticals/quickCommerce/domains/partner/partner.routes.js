@@ -15,6 +15,7 @@ import { images as defaultImages } from './images.js';
 import { config as defaultConfig } from '../../../../platform/config/env.js';
 import { hmacSha256Hex, safeSignatureEqual } from '../../../../platform/util/safeCompare.js';
 import { restaurantCustomerInvites } from './customerReferralSources.js';
+import { deviceIdOf } from '../../../../core/referrals/firstAccount.js';
 
 /**
  * The restaurant partner's endpoints under /v1/qc/restaurant. Three are public (sign-up, the sign-up document upload and
@@ -41,7 +42,7 @@ export const createPartnerRouter = ({ authenticate, limiters, account, menu, off
 
     // ------------------------------------------------------------------ public
     router.post('/register', limiters.registrationRateLimiter, mp, asyncHandler(async (req, res) =>
-        send(res, 'Registration submitted for approval', await account.register(req.body || {}, req.files), 201)));
+        send(res, 'Registration submitted for approval', await account.register(req.body || {}, req.files, { deviceId: deviceIdOf(req) }), 201)));
 
     router.get('/bulk-upload/template-file', limiters.apiRateLimiter, asyncHandler(async (req, res) => {
         const r = String(req.query.r || ''); const f = req.query.f === 'csv' ? 'csv' : 'xlsx'; const exp = Number(req.query.exp);

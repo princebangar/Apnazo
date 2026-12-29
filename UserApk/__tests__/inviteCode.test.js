@@ -5,7 +5,7 @@ describe('the invite code from the install link', () => {
   test('parsed from the Play referrer string', () => {
     expect(parseInstallReferrer('ref=RSPICE12')).toBe('RSPICE12');
     expect(parseInstallReferrer('ref%3Drspice12%26utm_source%3Dshare')).toBe('RSPICE12');
-    expect(parseInstallReferrer('ASHA1234')).toBe('ASHA1234');
+    expect(parseInstallReferrer('unknown')).toBe('');
     expect(parseInstallReferrer('utm_source=google-play&utm_medium=organic')).toBe('');
     expect(parseInstallReferrer('ref=<script>')).toBe('');
     expect(parseInstallReferrer('')).toBe('');

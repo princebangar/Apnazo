@@ -11,6 +11,8 @@ import { TERMINAL_STATUSES } from '../../../../engines/commerce/orders/orderStat
 import { createImageResolver } from '../partner/images.js';
 import { toCustomerProfile } from './customer.serializers.js';
 import { cleanName } from './customerAuth.service.js';
+import { giveCustomerCode } from '../../../../core/referrals/customerCode.js';
+import { noteCustomerSignIn } from '../../../../core/referrals/program.js';
 
 /**
  * The customer's own profile: read, edit (name, email, phone, birthday, gender, avatar), change phone (needs a code to the
@@ -86,6 +88,7 @@ export const createCustomerProfile = ({ otp = defaultOtp, sessions = defaultSess
         }
 
         if (Object.keys(set).length) await Customer.updateOne({ _id: oid(userId), deletedAt: null }, { $set: set });
+        if (set.name && !current.referralCode) await giveCustomerCode(userId, set.name); // the code is made from the name
         return get(userId);
     };
 
@@ -127,6 +130,7 @@ export const createCustomerProfile = ({ otp = defaultOtp, sessions = defaultSess
         if ((await getBalance(userId)) > 0) {
             throw ApiError.conflict('Your wallet still has money in it. Use it or contact support before deleting your account.', { code: 'WALLET_BALANCE' });
         }
+        await noteCustomerSignIn({ customerId: userId, phone: c.phone }); // signing up again with this number does not make a new customer
         // Released phone: the unique index on `phone` must not block the same number signing up again.
         const done = await Customer.updateOne(
             { _id: oid(userId), deletedAt: null },

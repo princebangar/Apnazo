@@ -1,13 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Share, View } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
-import { BadgeCheck, Gift, Share2, ShoppingBag, Store, UserPlus, Wallet } from 'lucide-react-native';
+import { BadgeCheck, Bike, Gift, Share2, ShoppingBag, Store, UserPlus, Wallet } from 'lucide-react-native';
 import { radius, shadows, space, useTheme } from '../../theme';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { fetchCustomerInvites, fetchReferral } from '../../api/rider';
 import { rupees } from '../../utils/format';
-import { paidWhen } from '../../utils/referral';
 import AppText from '../../components/AppText';
 import Button from '../../components/Button';
 import Screen from '../../components/Screen';
@@ -70,15 +69,28 @@ function ReferralSkeleton() {
   );
 }
 
-/** GET /delivery/referrals/stats per business -> stats { rewardAmount, totalReferrals, referralCode, referralCount, totalReferralEarnings, rewardOn, deliveriesRequired, pendingReferrals }. */
+const APPS = [
+  { key: 'customer', icon: ShoppingBag, title: 'Customer app', unit: ['order', 'orders'], who: 'customer', waiting: 'Waiting for first order' },
+  { key: 'partner', icon: Store, title: 'Partner app', unit: ['order', 'orders'], who: 'restaurant or store', waiting: 'Waiting for first order' },
+  { key: 'rider', icon: Bike, title: 'Rider app', unit: ['delivery', 'deliveries'], who: 'delivery partner', waiting: 'Waiting for first delivery' },
+];
+const MESSAGE = {
+  customer: code => `Order food and groceries on the Apnazo app. Sign up with my invite code ${code}.`,
+  partner: code => `Sell on Apnazo: register your restaurant or store in the Apnazo Partner app with my referral code ${code}.`,
+  rider: code => `Deliver with Apnazo and earn: register in the Apnazo Rider app with my referral code ${code}.`,
+};
+const statusText = (p, waiting) => (p.status === 'credited' ? `Earned ${rupees(p.earned)}` : p.status === 'rejected' ? 'Not rewarded' : p.status === 'pending' ? waiting : 'Waiting for approval');
+
+/**
+ * Refer & Earn: one code, three apps to refer. Each pays the amount the admin set for that app, whoever refers, after the new person's
+ * first delivered order. GET /delivery/customer-invites per business -> { code, apps, friends, earned, joins }, and
+ * GET /delivery/referrals/stats for the riders brought inside the same business (counts only).
+ */
 export default function ReferralScreen({ navigation }) {
   const { colors, headerGradient } = useTheme();
   const { toast } = useToast();
   const { verticals, profiles } = useAuth();
-  const [rows, setRows] = useState([]); // [{ v, code, reward, total, rewarded, earnings, on, deliveries, pending }]
-  // customers this rider brought to the Apnazo app, summed over the businesses: { code, link, reward, enabled, invited, rewarded, earned }
-  const [cust, setCust] = useState(null);
-  const [joins, setJoins] = useState({ offers: [], people: [] });
+  const [data, setData] = useState(null); // { code, apps, people: { customer, partner, rider }, joined, rewarded, earned }
   const [state, setState] = useState('loading');
   const [error, setError] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -88,67 +100,42 @@ export default function ReferralScreen({ navigation }) {
   const load = useCallback(async () => {
     const [rs, cs] = await Promise.all([eachVertical(verticals, v => fetchReferral(v)), eachVertical(verticals, v => fetchCustomerInvites(v))]);
     if (!live.current) return;
-    const okC = cs.filter(c => c.ok && c.value).map(c => c.value);
-    setCust(okC.length ? {
-      code: (okC.find(c => c.code) || {}).code || '', link: (okC.find(c => c.link) || {}).link || '',
-      reward: Math.max(...okC.map(c => (c.enabled ? Number(c.reward) || 0 : 0))), enabled: okC.some(c => c.enabled),
-      invited: okC.reduce((n, c) => n + (Number(c.invited) || 0), 0), rewarded: okC.reduce((n, c) => n + (Number(c.rewarded) || 0), 0),
-      earned: okC.reduce((n, c) => n + (Number(c.earned) || 0), 0),
-    } : null);
-    // restaurants and stores this rider can bring, and the partners already brought (one list over the businesses)
-    const seen = new Map(); const people = new Map();
-    okC.forEach(c => {
-      ((c.joins && c.joins.offers) || []).filter(o => o.role === 'RESTAURANT').forEach(o => seen.set(o.vertical, o));
-      ((c.joins && c.joins.people) || []).forEach(p => people.set(p.id, p));
+    const invites = cs.filter(c => c.ok && c.value).map(c => c.value);
+    if (!invites.length) { setError(cs.length ? cs[0].error : null); setState('error'); return; }
+    const stats = rs.filter(r => r.ok).map(r => (r.value && r.value.stats) || r.value || {});
+    // the same person can be listed by both businesses: one row each
+    const people = { customer: new Map(), partner: new Map(), rider: new Map() };
+    invites.forEach(c => {
+      (c.friends || []).forEach(f => people.customer.set(f.id, { id: f.id, name: f.name, note: f.phone, status: f.status, earned: f.earnedAmount }));
+      ((c.joins && c.joins.people) || []).forEach(p => people[p.role === 'RESTAURANT' ? 'partner' : 'rider'].set(p.id, { id: p.id, name: p.name, note: p.label, status: p.status, earned: p.earnedAmount }));
     });
-    setJoins({ offers: [...seen.values()], people: [...people.values()] });
-    if (!rs.length || rs.every(r => !r.ok)) { setError(rs.length ? rs[0].error : null); setState('error'); return; }
-    setRows(rs.filter(r => r.ok).map(r => {
-      const s = (r.value && r.value.stats) || r.value || {};
-      return {
-        v: r.v, code: s.referralCode || profiles[r.v]?.referralCode || '', reward: Number(s.rewardAmount) || 0,
-        total: Number(s.totalReferrals) || 0, rewarded: Number(s.referralCount) || 0, earnings: Number(s.totalReferralEarnings) || 0,
-        deliveries: Number(s.deliveriesRequired) || 1, pending: Number(s.pendingReferrals) || 0,
-      };
-    }));
+    const sum = (list, k) => list.reduce((n, x) => n + (Number(x[k]) || 0), 0);
+    const all = [...people.partner.values(), ...people.rider.values()];
+    const paid = all.filter(p => p.status === 'credited');
+    setData({
+      code: (invites.find(c => c.code) || {}).code || (stats.find(x => x.referralCode) || {}).referralCode || Object.values(profiles || {}).map(p => p?.referralCode).find(Boolean) || '',
+      apps: (invites.find(c => c.apps) || {}).apps || {},
+      people: { customer: [...people.customer.values()], partner: [...people.partner.values()], rider: [...people.rider.values()] },
+      riders: { joined: Math.max(0, ...stats.map(x => Number(x.totalReferrals) || 0)), // a rider of both businesses is counted by each
+        rewarded: sum(stats, 'referralCount'), earned: sum(stats, 'totalReferralEarnings') },
+      rewarded: sum(invites, 'rewarded') + sum(stats, 'referralCount') + paid.length,
+      earned: sum(invites, 'earned') + sum(stats, 'totalReferralEarnings') + sum(paid, 'earned'),
+    });
     setState('ready');
   }, [verticals.join()]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { load(); }, [load]);
   const onRefresh = async () => { setRefreshing(true); await load(); if (live.current) setRefreshing(false); };
 
-  const shareWithCustomer = async () => {
-    if (!cust?.code) return;
+  const code = data?.code || '';
+  const share = async key => {
+    const link = data?.apps?.[key]?.link;
     try {
-      await Share.share({ message: `Order food and groceries on the Apnazo app. Install it with my link and sign up: ${cust.link || ''} (invite code ${cust.code})` });
+      await Share.share({ message: `${MESSAGE[key](code)}${link ? ` ${link}` : ''}` });
     } catch (e) {
       toast({ type: 'error', title: 'Could not open share', message: errMsg(e) });
     }
   };
-
-  const shareWithShop = async () => {
-    try {
-      await Share.share({ message: `Put your restaurant or store on Apnazo. Enter my referral code ${code} when you register as a partner.` });
-    } catch (e) {
-      toast({ type: 'error', title: 'Could not open share', message: errMsg(e) });
-    }
-  };
-
-  const share = async c => {
-    try {
-      await Share.share({ message: `Deliver with Apnazo and earn on every trip. Use my referral code ${c} when you sign up as a delivery partner.` });
-    } catch (e) {
-      toast({ type: 'error', title: 'Could not open share', message: errMsg(e) });
-    }
-  };
-
-  const top = rows.find(r => r.reward > 0);
-  const totalEarn = rows.reduce((n, r) => n + r.earnings, 0);
-  const totalRef = rows.reduce((n, r) => n + r.rewarded, 0);
-  const totalJoined = rows.reduce((n, r) => n + r.total, 0);
-  const code = (rows.find(r => r.code) || {}).code || '';
-  const totalPending = rows.reduce((n, r) => n + r.pending, 0);
-  const when = paidWhen(rows);
 
   return (
     <Screen title="Refer & Earn" onBack={() => navigation.goBack()} refreshing={refreshing} onRefresh={onRefresh}>
@@ -158,115 +145,65 @@ export default function ReferralScreen({ navigation }) {
         <ErrorState offline={isOffline(error)} message={error ? errMsg(error) : 'Sign in to see your referrals.'} onRetry={() => { setState('loading'); load(); }} />
       ) : (
         <>
-          <LinearGradient colors={headerGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: radius.xl, padding: space.xl, marginBottom: space.lg, overflow: 'hidden', ...shadows.card }}>
-            <View style={{ position: 'absolute', right: -28, top: -28, width: 130, height: 130, borderRadius: 65, backgroundColor: 'rgba(255,255,255,0.10)' }} />
-            <View style={{ position: 'absolute', right: 30, bottom: -40, width: 90, height: 90, borderRadius: 45, backgroundColor: 'rgba(255,255,255,0.08)' }} />
-            <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center', marginBottom: space.md }}>
-              <Gift size={24} color="#FFFFFF" />
-            </View>
-            <AppText variant="h1" color="#FFFFFF">{top ? `Earn ${rupees(top.reward)} per rider` : 'Invite riders, earn rewards'}</AppText>
-            <AppText variant="small" color="rgba(255,255,255,0.85)" style={{ marginTop: space.xs }}>
-              Share your code. {top ? `${rupees(top.reward)} goes` : 'Your reward goes'} straight to your wallet {when}.
+          <LinearGradient colors={headerGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: radius.xl, padding: space.xl, marginBottom: space.lg, overflow: 'hidden', alignItems: 'center', ...shadows.card }}>
+            <Gift size={26} color="#FFFFFF" />
+            <AppText variant="small" color="rgba(255,255,255,0.9)" style={{ marginTop: space.sm }}>Your referral code</AppText>
+            <AppText variant="display" color="#FFFFFF" selectable style={{ letterSpacing: 3 }}>{code || '-'}</AppText>
+            <AppText variant="caption" color="rgba(255,255,255,0.9)" style={{ textAlign: 'center', marginTop: space.xs }}>
+              {code ? 'One code for every app. Press and hold to copy it.' : 'Your code is not ready yet. Pull down to refresh.'}
             </AppText>
           </LinearGradient>
 
           <View style={{ flexDirection: 'row', marginBottom: space.lg }}>
             <View style={{ flex: 1, marginRight: space.md, flexDirection: 'row' }}>
-              <Stat icon={BadgeCheck} tone="primary" label="Rewarded referrals" value={String(totalRef)} />
+              <Stat icon={BadgeCheck} tone="primary" label="Rewarded referrals" value={String(data.rewarded)} />
             </View>
             <View style={{ flex: 1, flexDirection: 'row' }}>
-              <Stat icon={Wallet} tone="success" label="Referral earnings" value={rupees(totalEarn)} valueColor="success" />
+              <Stat icon={Wallet} tone="success" label="Referral earnings" value={rupees(data.earned)} valueColor="success" />
             </View>
           </View>
 
-          {/* One code for the rider, whatever businesses they deliver for. */}
-          <View style={[surface(colors), { padding: space.lg, marginBottom: space.lg }]}>
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <AppText variant="bodyStrong" style={{ flex: 1 }}>Your referral code</AppText>
-              <View style={{ backgroundColor: colors.borderLight, borderRadius: radius.pill, paddingHorizontal: space.sm + 2, paddingVertical: 3 }}>
-                <AppText variant="caption" color="textSecondary">{totalJoined} joined</AppText>
-              </View>
-            </View>
-            {totalPending > 0 ? (
-              <AppText variant="small" color="textSecondary" style={{ marginTop: space.sm }}>
-                {totalPending === 1 ? '1 friend is approved and' : `${totalPending} friends are approved and`} still finishing deliveries. You are paid {when}.
-              </AppText>
-            ) : null}
-            {code ? (
-              <>
-                <View style={{ alignItems: 'center', paddingVertical: space.xl, marginVertical: space.md, borderRadius: radius.lg, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.primary, backgroundColor: colors.primaryLight }}>
-                  <AppText variant="display" color="primary" selectable style={{ letterSpacing: 3 }}>{code}</AppText>
-                  <AppText variant="caption" color="textSecondary" style={{ marginTop: space.xs }}>Press and hold the code to copy it</AppText>
+          <AppText variant="h3" style={{ marginBottom: space.md }}>What do you want to refer?</AppText>
+          {APPS.map(a => {
+            const offer = data.apps[a.key] || {};
+            const n = Number(offer.orders) || 1;
+            const on = Number(offer.reward) > 0;
+            const list = data.people[a.key];
+            const more = a.key === 'rider' ? data.riders : null;
+            return (
+              <View key={a.key} style={[surface(colors), { padding: space.lg, marginBottom: space.md }]}>
+                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                  <View style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center', marginRight: space.md }}>
+                    <a.icon size={20} color={colors.primary} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <AppText variant="bodyStrong">{a.title}</AppText>
+                    <AppText variant="caption" color="textSecondary">{`After ${a.key === 'customer' ? 'the' : 'a new'} ${a.who}'s first ${n > 1 ? `${n} ${a.unit[1]}` : a.unit[0]}`}</AppText>
+                  </View>
+                  <AppText variant={on ? 'h2' : 'smallStrong'} color={on ? 'success' : 'textMuted'}>{on ? rupees(offer.reward) : 'Off'}</AppText>
                 </View>
-                <Button title="Share my code" icon={Share2} onPress={() => share(code)} />
-              </>
-            ) : (
-              <AppText variant="small" color="textSecondary" style={{ marginTop: space.md }}>Your referral code is not ready yet. Pull down to refresh.</AppText>
-            )}
-          </View>
-
-          {/* Customers too: the app-wide referral program pays when a customer who joined with this link gets their first order. */}
-          {cust ? (
-            <View style={[surface(colors), { padding: space.lg, marginBottom: space.lg }]}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: space.sm }}>
-                <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: colors.successLight, alignItems: 'center', justifyContent: 'center', marginRight: space.md }}>
-                  <ShoppingBag size={19} color={colors.success} />
-                </View>
-                <AppText variant="bodyStrong" style={{ flex: 1 }}>Invite customers too</AppText>
-              </View>
-              <AppText variant="small" color="textSecondary">
-                {cust.enabled && cust.reward > 0
-                  ? `Earn ${rupees(cust.reward)} for every customer who installs Apnazo with your link, when their first order is delivered.`
-                  : 'Customer invite rewards are not switched on right now. You can still share your link.'}
-              </AppText>
-              <View style={{ flexDirection: 'row', marginVertical: space.md }}>
-                {[['Joined', String(cust.invited)], ['Ordered', String(cust.rewarded)], ['Earned', rupees(cust.earned)]].map(([k, val]) => (
-                  <View key={k} style={{ flex: 1, alignItems: 'center' }}>
-                    <AppText variant="h2">{val}</AppText>
-                    <AppText variant="caption" color="textMuted">{k}</AppText>
+                <Button title={`Share ${a.title.toLowerCase()}`} icon={Share2} variant="outline" disabled={!code} onPress={() => share(a.key)} style={{ marginTop: space.md }} />
+                {more && more.joined > 0 ? (
+                  <AppText variant="small" color="textSecondary" style={{ marginTop: space.md }}>{`${more.joined} riders joined, ${more.rewarded} rewarded, ${rupees(more.earned)} earned`}</AppText>
+                ) : null}
+                {list.map(p => (
+                  <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', marginTop: space.md, paddingTop: space.md, borderTopWidth: 1, borderTopColor: colors.borderLight }}>
+                    <View style={{ flex: 1 }}>
+                      <AppText variant="body" numberOfLines={1}>{p.name}</AppText>
+                      {p.note ? <AppText variant="caption" color="textMuted">{p.note}</AppText> : null}
+                    </View>
+                    <AppText variant="caption" color={p.status === 'credited' ? 'success' : 'textSecondary'}>{statusText(p, a.waiting)}</AppText>
                   </View>
                 ))}
               </View>
-              <Button title="Share customer link" icon={Share2} variant="outline" disabled={!cust.code} onPress={shareWithCustomer} />
-            </View>
-          ) : null}
-
-          {/* Restaurants and stores too: the same code, paid after their first orders. */}
-          {joins.offers.length ? (
-            <View style={[surface(colors), { padding: space.lg, marginBottom: space.lg }]}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: space.sm }}>
-                <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center', marginRight: space.md }}>
-                  <Store size={19} color={colors.primary} />
-                </View>
-                <AppText variant="bodyStrong" style={{ flex: 1 }}>Bring restaurants and stores</AppText>
-              </View>
-              <AppText variant="small" color="textSecondary">They enter your code when they register. You are paid after their first orders.</AppText>
-              {joins.offers.map(o => (
-                <View key={o.vertical} style={{ flexDirection: 'row', marginTop: space.md }}>
-                  <AppText variant="body" style={{ flex: 1 }}>{o.deliveries > 1 ? `${o.label} (after ${o.deliveries} orders)` : `${o.label} (after the first order)`}</AppText>
-                  <AppText variant="bodyStrong" color={o.reward > 0 ? 'success' : 'textMuted'}>{o.reward > 0 ? rupees(o.reward) : 'Not switched on'}</AppText>
-                </View>
-              ))}
-              {joins.people.map(p => (
-                <View key={p.id} style={{ flexDirection: 'row', marginTop: space.md, paddingTop: space.md, borderTopWidth: 1, borderTopColor: colors.borderLight }}>
-                  <View style={{ flex: 1 }}>
-                    <AppText variant="body" numberOfLines={1}>{p.name}</AppText>
-                    <AppText variant="caption" color="textMuted">{p.label}</AppText>
-                  </View>
-                  <AppText variant="caption" color={p.status === 'credited' ? 'success' : 'textSecondary'}>
-                    {p.status === 'credited' ? `Earned ${rupees(p.earnedAmount)}` : p.status === 'rejected' ? 'Not rewarded' : p.status === 'pending' ? 'Waiting for first order' : 'Waiting for approval'}
-                  </AppText>
-                </View>
-              ))}
-              <Button title="Share with a shop owner" icon={Share2} variant="outline" disabled={!code} onPress={shareWithShop} style={{ marginTop: space.md }} />
-            </View>
-          ) : null}
+            );
+          })}
 
           <View style={[surface(colors), { padding: space.lg }]}>
             <AppText variant="bodyStrong" style={{ marginBottom: space.md }}>How it works</AppText>
-            <Step n={1} icon={Share2} title="Share your code" text="Send it to a friend who wants to deliver with Apnazo." />
-            <Step n={2} icon={UserPlus} title="They sign up" text="Your friend enters your code when registering as a delivery partner." />
-            <Step n={3} icon={Wallet} title="You get paid" text={`The reward is added to your wallet ${when}.`} last />
+            <Step n={1} icon={Share2} title="Pick an app and share" text="Send it to a customer, a shop owner or a rider." />
+            <Step n={2} icon={UserPlus} title="They sign up with your code" text="Your link fills the code in; it can also be typed in the form." />
+            <Step n={3} icon={Wallet} title="You get paid" text="The amount shown for that app is added to your wallet after their first delivered order." last />
           </View>
         </>
       )}

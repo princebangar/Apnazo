@@ -11,6 +11,7 @@ import { razorpay as paymentGateway } from '../../../../core/payments/razorpay.j
 import { enabledPaymentMethods, PAYMENT_METHOD_LABELS, requireWalletOn } from '../../../../core/orders/paymentMethods.js';
 import { mapSettings } from '../../../../core/settings/mapSettings.js';
 import { firebaseWebConfig } from '../../../../core/settings/firebaseWebConfig.js';
+import { deviceIdOf } from '../../../../core/referrals/firstAccount.js';
 
 const str = (v, max = 300) => (typeof v === 'string' ? v.slice(0, max) : '');
 const roleOfRefresh = (token) => { try { return String(verifyRefreshToken(String(token || '')).role).toUpperCase(); } catch { return null; } };
@@ -25,10 +26,10 @@ const roleOfRefresh = (token) => { try { return String(verifyRefreshToken(String
 export const createCustomerAuthRouter = ({ limiters, authenticate, customerAuth, unified = false }) => {
     const router = express.Router();
     const guard = limiters.authRateLimiter;
-    const send = (message, fn) => [guard, asyncHandler(async (req, res) => sendResponse(res, 200, message, await fn(req.body || {})))];
+    const send = (message, fn) => [guard, asyncHandler(async (req, res) => sendResponse(res, 200, message, await fn(req.body || {}, req)))];
     const request = send('Code sent', (b) => customerAuth.requestOtp(b.phone));
-    const verify = send('Verified', (b) => customerAuth.verifyOtp(b.phone, b.otp, {
-        name: b.name, ref: str(b.ref, 40), fcmToken: str(b.fcmToken, 4096), platform: b.platform === 'mobile' ? 'mobile' : 'web',
+    const verify = send('Verified', (b, req) => customerAuth.verifyOtp(b.phone, b.otp, {
+        name: b.name, ref: str(b.ref, 40), fcmToken: str(b.fcmToken, 4096), platform: b.platform === 'mobile' ? 'mobile' : 'web', deviceId: deviceIdOf(req),
     }));
     // The shared login screen names its routes without the `user/` segment.
     router.post(unified ? '/request-otp' : '/user/request-otp', ...request);

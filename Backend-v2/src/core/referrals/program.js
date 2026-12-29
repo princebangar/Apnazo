@@ -4,15 +4,18 @@ import { events as defaultEvents, EVENTS } from '../realtime/events.js';
 import { Customer } from '../customers/customer.model.js';
 import { credit as creditCustomerWallet, addReferralEarnings } from '../wallet/customerWallet.js';
 import { get as getSetting } from '../settings/resolver.js';
+import { claimFirstAccount, hasOwnDevice, FIRST_ACCOUNT_REASON } from './firstAccount.js';
 
 /**
  * The app-wide referral program: ONE program for the whole customer account, whatever module the customer uses (Food,
- * Quick Commerce, and any added later). Who can invite a new customer, and what they earn, is set by the admin per kind:
+ * Quick Commerce, and any added later). Who can invite a new customer:
  *
- *   customer  an existing customer's code       pays the inviter (and optionally the new friend) on sign-up OR on the
- *                                                friend's first delivered order (the admin picks `rewardOn`)
- *   partner   a restaurant's / store's code      pays the partner on the customer's first delivered order
- *   driver    a delivery partner's code          pays the rider on the customer's first delivered order
+ *   customer  an existing customer's code       the new friend can get a welcome reward too
+ *   partner   a restaurant's / store's code
+ *   driver    a delivery partner's code
+ *
+ * Whoever brings a new customer earns the same amount, on that customer's first delivered order. (What a new restaurant, store or
+ * rider pays is set beside it: apps.js.)
  *
  * A code arrives at sign-up (typed, or read from the Play Store install link by the app). It is resolved here: customer
  * codes first, then every registered source (verticals register their partners and riders: core never imports a vertical).
@@ -22,7 +25,9 @@ import { get as getSetting } from '../settings/resolver.js';
  */
 const ObjectId = mongoose.Schema.Types.ObjectId;
 export const KINDS = Object.freeze(['customer', 'partner', 'driver']);
+// Every invite pays on the new customer's first delivered order, never on sign-up ('signup' stays readable for old rows).
 export const REWARD_ON = Object.freeze(['signup', 'first_order']);
+const FIRST_ORDER = 'first_order';
 const MAX_REWARD = 100000;
 const MAX_LIMIT = 100000;
 
@@ -35,7 +40,7 @@ const kindSchema = (extra = {}) => new mongoose.Schema({
 
 const settingsSchema = new mongoose.Schema({
     key: { type: String, default: 'default', unique: true },
-    customer: { type: kindSchema({ friendReward: { type: Number, min: 0, max: MAX_REWARD, default: 0 }, rewardOn: { type: String, enum: REWARD_ON, default: 'signup' } }), default: () => ({}) },
+    customer: { type: kindSchema({ friendReward: { type: Number, min: 0, max: MAX_REWARD, default: 0 }, rewardOn: { type: String, enum: REWARD_ON, default: FIRST_ORDER } }), default: () => ({}) },
     partner: { type: kindSchema(), default: () => ({}) },
     driver: { type: kindSchema(), default: () => ({}) },
 }, { collection: 'referral_program_settings', timestamps: true });
@@ -50,7 +55,7 @@ const logSchema = new mongoose.Schema({
     code: { type: String, default: '' },
     status: { type: String, enum: ['pending', 'credited', 'rejected'], default: 'pending', index: true },
     reason: { type: String, default: '' },
-    trigger: { type: String, enum: REWARD_ON, default: 'signup' },
+    trigger: { type: String, enum: REWARD_ON, default: FIRST_ORDER },
     rewardAmount: { type: Number, min: 0, default: 0 },
     friendRewardAmount: { type: Number, min: 0, default: 0 },
     order: { vertical: { type: String, default: '' }, orderId: { type: String, default: '' } },
@@ -76,11 +81,11 @@ const isId = (v) => /^[a-f\d]{24}$/i.test(String(v ?? ''));
 const db = () => mongoose.connection;
 
 // ---------------------------------------------------------------------------------------------------------- settings
-const shape = (d = {}) => ({
-    customer: { enabled: d.customer?.enabled !== false, reward: num(d.customer?.reward), friendReward: num(d.customer?.friendReward), limit: num(d.customer?.limit, MAX_LIMIT), rewardOn: d.customer?.rewardOn === 'first_order' ? 'first_order' : 'signup' },
-    partner: { enabled: d.partner?.enabled !== false, reward: num(d.partner?.reward), limit: num(d.partner?.limit, MAX_LIMIT), rewardOn: 'first_order' },
-    driver: { enabled: d.driver?.enabled !== false, reward: num(d.driver?.reward), limit: num(d.driver?.limit, MAX_LIMIT), rewardOn: 'first_order' },
-});
+// One amount for a new customer, whoever brings them: `partner` and `driver` (the inviter's kind) always read as the customer rule.
+const shape = (d = {}) => {
+    const rule = { enabled: d.customer?.enabled !== false, reward: num(d.customer?.reward), limit: num(d.customer?.limit, MAX_LIMIT), rewardOn: FIRST_ORDER };
+    return { customer: { ...rule, friendReward: num(d.customer?.friendReward) }, partner: { ...rule }, driver: { ...rule } };
+};
 
 /**
  * The program's settings. The first read seeds the customer part from what the Food panel paid until now (food_referral_settings),
@@ -94,7 +99,7 @@ export const readOwnSettings = async () => {
     if (!doc) {
         let legacy = null;
         try { legacy = await db().collection('food_referral_settings').findOne({ isActive: true }, { sort: { createdAt: -1 } }); } catch { legacy = null; }
-        const seed = { key: 'default', customer: { reward: num(legacy?.referralRewardUser), friendReward: num(legacy?.referralRewardFriend), limit: num(legacy?.referralLimitUser, MAX_LIMIT), rewardOn: 'signup', enabled: true } };
+        const seed = { key: 'default', customer: { reward: num(legacy?.referralRewardUser), friendReward: num(legacy?.referralRewardFriend), limit: num(legacy?.referralLimitUser, MAX_LIMIT), rewardOn: FIRST_ORDER, enabled: true } };
         await ReferralProgramSettings.updateOne({ key: 'default' }, { $setOnInsert: seed }, { upsert: true }).catch((err) => { if (err?.code !== 11000) throw err; });
         doc = await ReferralProgramSettings.findOne({ key: 'default' }).lean();
     }
@@ -113,23 +118,23 @@ const withMaster = async (s) => {
         } catch { return null; }
     };
     const [reward, friendReward, limit] = await Promise.all(['referral.customerReward', 'referral.friendReward', 'referral.customerLimit'].map(master));
+    const over = { ...(reward !== null ? { reward: num(reward) } : {}), ...(limit !== null ? { limit: num(limit, MAX_LIMIT) } : {}) };
     return {
-        ...s,
-        customer: { ...s.customer, ...(reward !== null ? { reward: num(reward) } : {}), ...(friendReward !== null ? { friendReward: num(friendReward) } : {}), ...(limit !== null ? { limit: num(limit, MAX_LIMIT) } : {}) },
+        customer: { ...s.customer, ...over, ...(friendReward !== null ? { friendReward: num(friendReward) } : {}) },
+        partner: { ...s.partner, ...over },
+        driver: { ...s.driver, ...over },
         master: { reward: reward !== null, friendReward: friendReward !== null, limit: limit !== null },
     };
 };
 
-/** Save part of the settings: { customer?: {...}, partner?: {...}, driver?: {...} } (validated by the caller). */
+/** Save the new-customer rule: { customer: { enabled, reward, friendReward, limit } } (validated by the caller). */
 export const writeProgramSettings = async (patch = {}) => {
-    const cur = await readOwnSettings();
-    const set = {};
-    for (const kind of KINDS) {
-        if (!patch[kind]) continue;
-        const merged = shape({ ...cur, [kind]: { ...cur[kind], ...patch[kind] } })[kind];
-        set[kind] = kind === 'customer' ? merged : { enabled: merged.enabled, reward: merged.reward, limit: merged.limit };
+    if (patch.customer) {
+        const next = shape({ customer: { ...(await readOwnSettings()).customer, ...patch.customer } });
+        const { rewardOn: _p, ...partner } = next.partner;
+        const { rewardOn: _d, ...driver } = next.driver;
+        await ReferralProgramSettings.updateOne({ key: 'default' }, { $set: { customer: next.customer, partner, driver } }, { upsert: true });
     }
-    if (Object.keys(set).length) await ReferralProgramSettings.updateOne({ key: 'default' }, { $set: set }, { upsert: true });
     return readProgramSettings();
 };
 
@@ -252,33 +257,46 @@ const decide = async (log, { trigger, order = null } = {}) => {
 
 /**
  * A new customer account was created with an invite code. Records who invited them (on the customer and in the log) and,
- * for a friend's invite paid on sign-up, decides at once. Never throws. Returns the decision for logs and tests.
+ * leaves the row pending: the first delivered order decides it. Someone who already had an account on this phone or number is not
+ * new: their row is closed at once and pays nobody. Never throws. Returns the outcome for logs and tests.
  */
-export const recordSignupReferral = async ({ customerId, phone, code }) => {
+export const recordSignupReferral = async ({ customerId, phone, code, deviceId = '' }) => {
     try {
         if (!isId(customerId) || !code) return { status: 'skipped' };
         const who = await resolveReferralCode(code);
         if (!who) return { status: 'skipped', reason: 'unknown_code' };
         const refereePhone = last10(phone);
         if (who.id === String(customerId) || (who.phone && last10(who.phone) === refereePhone)) return { status: 'skipped', reason: 'self_referral' };
+        const first = await claimFirstAccount('customer', customerId, { deviceId, phone });
         const invitedBy = { kind: who.kind, id: oid(who.id), vertical: who.vertical, code: who.code, at: new Date() };
         await Customer.updateOne({ _id: oid(customerId) }, { $set: { invitedBy, ...(who.kind === 'customer' ? { referredBy: oid(who.id) } : {}) } });
-        let log;
         try {
-            log = (await ReferralProgramLog.create({
+            await ReferralProgramLog.create({
                 refereeId: oid(customerId), refereePhone, kind: who.kind, referrerId: oid(who.id), vertical: who.vertical, referrerName: who.name, code: who.code,
-                trigger: 'signup', status: 'pending',
-            })).toObject();
+                trigger: FIRST_ORDER, ...(first ? { status: 'pending' } : { status: 'rejected', reason: FIRST_ACCOUNT_REASON, decidedAt: new Date() }),
+            });
         } catch (err) {
             if (err?.code === 11000) return { status: 'duplicate' };
             throw err;
         }
-        const s = await readProgramSettings();
-        if (who.kind === 'customer' && s.customer.rewardOn === 'signup') return decide(log, { trigger: 'signup' });
-        return { status: 'pending', kind: who.kind };
+        return first ? { status: 'pending', kind: who.kind } : { status: 'rejected', reason: FIRST_ACCOUNT_REASON, kind: who.kind };
     } catch (err) {
         logger.warn(`referral at sign-up failed for ${customerId}: ${err?.message || err}`);
         return { status: 'error' };
+    }
+};
+
+/**
+ * A customer signed in: remember them as the first account of this phone and number (when they are). An invite still waiting is closed when
+ * its customer, who never had a phone of their own here (they signed up on the website), turns out to use one that had an account before.
+ */
+export const noteCustomerSignIn = async ({ customerId, phone, deviceId = '' }) => {
+    try {
+        if (await claimFirstAccount('customer', customerId, { deviceId, phone }) || !deviceId) return;
+        if (!(await ReferralProgramLog.exists({ refereeId: oid(customerId), status: 'pending' })) || await hasOwnDevice('customer', customerId)) return;
+        await ReferralProgramLog.updateOne({ refereeId: oid(customerId), status: 'pending' }, { $set: { status: 'rejected', reason: FIRST_ACCOUNT_REASON, decidedAt: new Date() } });
+    } catch (err) {
+        logger.warn(`first-account check failed for ${customerId}: ${err?.message || err}`);
     }
 };
 
@@ -333,8 +351,8 @@ export const inviterSummary = async (kind, referrerId, { limit = 100 } = {}) => 
     return { invited: logs.length, pending: count('pending'), rewarded: agg?.n || 0, rejected: count('rejected'), earned: Math.round((agg?.total || 0) * 100) / 100, friends };
 };
 
-/** The public invite link for a code: {PUBLIC_WEB_URL}/r/CODE (the website sends phones on to the store with the code). */
+/** The public invite link for a code: {PUBLIC_WEB_URL}/referral/CODE (the website sends phones on to the store with the code). */
 export const inviteLinkFor = (code) => {
     const base = String(process.env.PUBLIC_WEB_URL || process.env.FRONTEND_URL || 'https://apnazo.com').split(',')[0].trim().replace(/\/+$/, '');
-    return code ? `${base}/r/${encodeURIComponent(code)}` : '';
+    return code ? `${base}/referral/${encodeURIComponent(code)}` : '';
 };

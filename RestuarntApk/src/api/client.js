@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API_URL } from '../config';
 import { isOnline, setOnline, checkInternet } from '../utils/network';
+import { deviceId } from '../utils/deviceId';
 
 const TIMEOUT_MS = 20000; // a normal request
 const UPLOAD_TIMEOUT_MS = 90000; // a photo or document upload on a slow connection
@@ -88,6 +89,10 @@ function startProbe() {
 
 async function raw(path, { method = 'GET', body, auth = false, form = false, token, headers: extra } = {}) {
   const headers = { Accept: 'application/json', ...extra };
+  if (method !== 'GET') {
+    const id = await deviceId();
+    if (id) headers['X-Device-Id'] = id;
+  }
   if (!form && body !== undefined) headers['Content-Type'] = 'application/json';
   if (auth && (token || session?.accessToken)) headers.Authorization = `Bearer ${token || session.accessToken}`;
   // A request that gets no answer must end: without a limit a weak connection leaves a spinner (and a locked button) forever.

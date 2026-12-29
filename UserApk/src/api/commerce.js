@@ -431,11 +431,9 @@ export async function getReferralDetails() {
     earned: Number(st.totalReferralEarnings) || 0,
     reward: Number(st.rewardAmount) || 0, // what the inviter earns
     friendReward: Number(st.friendRewardAmount) || 0, // what the invited friend gets
-    // when the inviter is paid: 'signup' or 'first_order' (the friend's first delivered order); one program for every module
-    rewardOn: st.rewardOn === 'first_order' ? 'first_order' : 'signup',
     link: st.inviteLink || '',
-    // the same code brings new restaurants, stores and delivery partners: what each pays, and who joined
-    joinOffers: d?.joins?.offers || [],
+    // what referring each app pays (the admin's amount for that app, whoever refers), its link, and the partners who joined
+    apps: ['customer', 'partner', 'rider'].map(k => ({ key: k, reward: Number(d?.apps?.[k]?.reward) || 0, orders: Number(d?.apps?.[k]?.orders) || 1, link: d?.apps?.[k]?.link || '' })),
     joinPeople: d?.joins?.people || [],
     friends: (d?.invitedFriends || []).map(f => ({
       id: String(f.id),

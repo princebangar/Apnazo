@@ -35,7 +35,7 @@ export function checkExtraDocs(list, f, e) {
 }
 
 /** One card per added document: its number (if asked), its expiry (if asked) and its photo. */
-export function ExtraDocSections({ list, f, errors, set, pick }) {
+export function ExtraDocSections({ list, f, errors, set, pick, drop }) {
   return list.map(d => {
     const k = `doc_${d.key}`;
     return (
@@ -54,7 +54,7 @@ export function ExtraDocSections({ list, f, errors, set, pick }) {
         {d.askExpiry && (
           <DateField required={d.required} label="Expiry date" placeholder="Select the expiry date" value={f[`${k}_expiry`] || ''} onChange={v => set(`${k}_expiry`, v)} error={errors[`${k}_expiry`]} />
         )}
-        <PhotoPick required={d.required} label={`${d.label} photo`} value={f[k] || null} error={errors[k]} onPick={src => pick(k, src)} />
+        <PhotoPick required={d.required} label={`${d.label} photo`} value={f[k] || null} error={errors[k]} onPick={src => pick(k, src)} onRemove={() => drop(k)} />
       </Section>
     );
   });

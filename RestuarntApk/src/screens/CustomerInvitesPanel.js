@@ -22,6 +22,7 @@ const day = d => {
 const REASONS = {
   program_off: 'Invites were off',
   phone_already_rewarded: 'Already rewarded before',
+  not_first_account: 'Not a new customer',
   reward_disabled: 'Rewards were off',
   limit_disabled: 'Rewards were off',
   referrer_not_active: 'Your account was not active',
@@ -57,7 +58,7 @@ export default function CustomerInvitesPanel() {
   const share = () => {
     if (!data?.code) return;
     const place = isQc ? 'our store' : 'our restaurant';
-    Share.share({ message: `Order from ${place} on the Apnazo app. Install it with this link and sign up: ${data.link || ''}${data.link ? ' ' : ''}(invite code ${data.code})` }).catch(() => {});
+    Share.share({ message: `Order from ${place} on the Apnazo app. Install it with this link and sign up: ${data.apps?.customer?.link || data.link || ''}${data.link ? ' ' : ''}(invite code ${data.code})` }).catch(() => {});
   };
 
   if (loading) {

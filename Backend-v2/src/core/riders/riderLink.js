@@ -96,7 +96,7 @@ export const mirrorRegistration = async (source, saved, { models = mongoose.mode
         if ((doc.deliveryType || 'both') === source) return false; // asked for this business only
         if (await Sibling.exists({ phone: doc.phone, deletedAt: null })) return false;
         const fields = Object.fromEntries(COPIED.map((k) => [k, doc[k]]).filter(([, v]) => v !== undefined));
-        await Sibling.create({ ...fields, status: 'pending', appliedAt: doc.appliedAt || new Date(), referralCode: doc.referralCode || (makeCode ? makeCode() : undefined) }); // one rider = one referral code in both businesses
+        await Sibling.create({ ...fields, status: 'pending', appliedAt: doc.appliedAt || new Date(), referralCode: doc.referralCode || (makeCode ? await makeCode(doc.name) : undefined) }); // one rider = one referral code in both businesses
         return true;
     } catch (err) {
         log(`rider sign-up mirror failed: ${err.message}`);

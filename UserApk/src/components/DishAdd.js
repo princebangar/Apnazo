@@ -8,6 +8,7 @@ import { useCart } from '../navigation/CartContext';
 import { useToast } from './Kit';
 import { playAdd } from '../utils/cartFly';
 import { toCartItem, needsChoice } from './CustomizeSheet';
+import { motionSafe } from '../utils/motion';
 
 /**
  * ADD that becomes a - / + stepper for one dish (same look as the old AddButton).
@@ -59,7 +60,7 @@ export default function DishAdd({ dish, store, onChoose, color: colorProp, close
     );
   }
   return (
-    <Animated.View entering={ZoomIn.duration(170)} style={[s.stepper, { backgroundColor: color }]}>
+    <Animated.View entering={motionSafe(ZoomIn.duration(170))} style={[s.stepper, { backgroundColor: color }]}>
       <Press onPress={onRemove} accessibilityLabel={`Remove one ${dish.name}`} style={s.stepBtn}>
         <Minus size={13} color={colors.onPrimary} strokeWidth={3} />
       </Press>

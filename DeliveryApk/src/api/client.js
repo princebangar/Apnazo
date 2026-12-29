@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API_URL, SERVICES, VERTICAL_KEYS } from '../config';
 import { isOnline, setOnline, checkInternet } from '../utils/network';
 import { featureOn, loadFeatures } from '../utils/features';
+import { deviceId } from '../utils/deviceId';
 
 /**
  * ONE app, TWO businesses. A rider is a separate account in Food and in Quick Commerce (QC), approved separately, so the app keeps
@@ -78,6 +79,10 @@ function startProbe() {
 
 async function raw(url, { method = 'GET', body, token, form = false, headers: extra } = {}) { // (`noPrefix` is read by send, not here)
   const headers = { Accept: 'application/json', ...extra };
+  if (method !== 'GET') {
+    const id = await deviceId();
+    if (id) headers['X-Device-Id'] = id;
+  }
   if (!form && body !== undefined) headers['Content-Type'] = 'application/json';
   if (token) headers.Authorization = `Bearer ${token}`;
   const controller = new AbortController();

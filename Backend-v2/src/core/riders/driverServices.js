@@ -74,7 +74,7 @@ export const createDriverServices = ({ models = mongoose.models, now = () => new
         if (!profile) throw ApiError.notFound('This driver has no account to copy from');
         const other = service === 'food' ? all.qc : all.food;
         const deliveryType = other ? 'both' : service;
-        await Rider.create({ ...profile, ...approvedFields, deliveryType, appliedAt: now(), isOnline: false, ...(makeCode ? { referralCode: makeCode() } : {}) });
+        await Rider.create({ ...profile, ...approvedFields, deliveryType, appliedAt: now(), isOnline: false, ...(makeCode ? { referralCode: other?.referralCode || await makeCode(profile.name) } : {}) });
         if (other && other.deliveryType !== 'both') await riderOf(service === 'food' ? 'qc' : 'food').updateOne({ _id: other._id }, { $set: { deliveryType: 'both' } });
         return { changed: true };
     };

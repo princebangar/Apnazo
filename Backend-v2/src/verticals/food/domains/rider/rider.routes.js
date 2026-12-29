@@ -12,6 +12,7 @@ import { createRiderIncentives } from './riderIncentives.js';
 import { createEmergencyRequests } from '../delivery/emergencyRequest.service.js';
 import { createEarningAddons } from '../delivery/earningAddons.service.js';
 import { riderCustomerInvites } from '../partner/customerReferralSources.js';
+import { deviceIdOf } from '../../../../core/referrals/firstAccount.js';
 
 /**
  * The rider's account and money endpoints under /v1/food/delivery.
@@ -37,7 +38,7 @@ export const createRiderPublicRouter = ({ limiters, account, onboarding = create
         res.status(200).json({ success: true, message: r.message, isAvailable: r.isAvailable, data: r });
     }));
     router.post('/register', limiters.registrationRateLimiter, multipartBody(uploadLimits()), asyncHandler(async (req, res) =>
-        send(res, 'Application submitted for approval', await account.register(req.body || {}, req.files), 201)));
+        send(res, 'Application submitted for approval', await account.register(req.body || {}, req.files, { deviceId: deviceIdOf(req) }), 201)));
     // A rejected rider (no token: proven by the phone code, like sign-up) sends the application back for review.
     router.post('/reverify', limiters.registrationRateLimiter, multipartBody(uploadLimits()), asyncHandler(async (req, res) =>
         send(res, 'Application sent for review again', await account.reverify(req.body || {}, req.files || []))));

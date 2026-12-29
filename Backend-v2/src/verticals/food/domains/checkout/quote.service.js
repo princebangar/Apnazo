@@ -413,8 +413,8 @@ export const createQuoteService = ({
         // refuses on `serviceability.deliverable === false`.
         let serviceability = { applies: false, deliverable: true, radiusKm: null, distanceKm: measuredDistanceKm, reason: '' };
 
-        // The restaurant's own delivery radius, or the platform default, for every restaurant with a map pin. One
-        // without a pin cannot be measured, and refusing it for that would stop it trading; the zone check still holds.
+        // The restaurant's own delivery radius, or the platform default, for every restaurant with a map pin
+        // (one without a pin is refused just below).
         if (restCoords) {
             const effective = resolveEffectiveServiceRadius({ restaurantRadiusKm: restaurant.serviceRadiusKm, settings: await loadServiceRadiusSettings() });
             if (measuredDistanceKm === null && customerCoords) {
@@ -422,6 +422,11 @@ export const createQuoteService = ({
                 if (measured.source !== 'unknown') measuredDistanceKm = measured.km;
             }
             serviceability = judgeServiceRadius({ radiusKm: effective.radiusKm, distanceKm: measuredDistanceKm, measured: measuredDistanceKm !== null });
+        }
+
+        // A restaurant that was approved but has not finished its setup has no place on the map: no rider can ever be offered its order.
+        if (serviceability.deliverable !== false && zones.length && !restCoords) {
+            serviceability = { ...serviceability, deliverable: false, code: 'RESTAURANT_NOT_READY', reason: 'This restaurant is not taking orders yet. Please choose another one.' };
         }
 
         // The restaurant's zone: the radius is optional and most restaurants never set one, so without this nothing

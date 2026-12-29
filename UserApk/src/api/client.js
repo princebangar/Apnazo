@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API_URL } from '../config';
+import { deviceId } from '../utils/deviceId';
 
 // A read that gets no answer in 12 s is a bad connection (and is tried once more); a write is given longer because it may really be working.
 const READ_TIMEOUT_MS = 12000;
@@ -87,6 +88,10 @@ export async function saveSession(tokens) {
 
 async function raw(path, { method = 'GET', body, auth = false, headers: extra } = {}) {
   const headers = { Accept: 'application/json', ...extra };
+  if (method !== 'GET') {
+    const id = await deviceId();
+    if (id) headers['X-Device-Id'] = id;
+  }
   const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
   if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
   if (auth && session?.accessToken) headers.Authorization = `Bearer ${session.accessToken}`;

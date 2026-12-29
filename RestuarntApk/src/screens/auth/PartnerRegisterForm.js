@@ -9,6 +9,7 @@ import { Button, Chip, FastField as Field, FieldLabel, useAuthStyles } from './u
 import { FastPhotoPick as PhotoPick } from '../../components/PhotoPick';
 import DateField from '../../components/DateField';
 import { saveDraft } from '../../api/draft';
+import { installInviteCode, markInviteUsed } from '../../utils/inviteCode';
 import { assetFromDraft, mergeDraft, plainFields, useDraftPhotos } from '../../utils/registerDraft';
 import { FormSection as Section, StepHeader } from './FormKit';
 import { usePartnerDocs } from '../../api/partnerDocs';
@@ -104,6 +105,17 @@ export default function PartnerRegisterForm({ noun = 'restaurant', phone, initia
     ['profileImage', 'panImage', 'gstImage', 'fssaiImage'].forEach(k => { const a = assetFromDraft(draft, k); if (a) out[k] = a; });
     return restoreExtraDocs(draft, out);
   });
+  // came through an invite link (Play Store install): its code fills the field and cannot be changed. Without a link the field is free, and optional.
+  const [fromLink, setFromLink] = useState(false);
+  useEffect(() => {
+    let live = true;
+    installInviteCode().then(c => {
+      if (!live || !c) return;
+      setF(p => ({ ...p, referralCode: c }));
+      setFromLink(true);
+    });
+    return () => { live = false; };
+  }, []);
   const sendPhoto = useDraftPhotos('restaurant', draftToken);
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
@@ -128,6 +140,7 @@ export default function PartnerRegisterForm({ noun = 'restaurant', phone, initia
     const a = await pickPhoto(source);
     if (a?.uri) { set(key, a); sendPhoto(key, a, p => set(key, p)); }
   };
+  const drop = key => { set(key, null); sendPhoto(key, null); }; // off the form and off the saved draft
 
   const next = () => {
     const e = check(step, f, noun, docs);
@@ -154,11 +167,13 @@ export default function PartnerRegisterForm({ noun = 'restaurant', phone, initia
     setServerError('');
     try {
       const result = await onSubmit(f, docs);
+      markInviteUsed();
       onSubmitted(result);
     } catch (err) {
       const msg = err.message || 'Could not submit. Try again.';
       // An unknown referral code is fixed on the first step, so take the partner back to it with the server's message.
       if (/INVALID_REFERRAL/i.test(`${err.code || ''} ${JSON.stringify(err.data || {})}`) || /referral/i.test(msg)) {
+        if (fromLink) { markInviteUsed(); setFromLink(false); setF(p => ({ ...p, referralCode: '' })); } // the link's code is no longer valid: never lock anyone out of registering
         setErrors({ referralCode: msg });
         setStep(0);
         scroller.current?.scrollTo({ y: 0, animated: false });
@@ -193,7 +208,7 @@ export default function PartnerRegisterForm({ noun = 'restaurant', phone, initia
             <AppText style={s.sub}>Tell us about the business. Address and timings come later, for each outlet.</AppText>
             <Section Icon={Store} title={`Your ${noun}`} sub="The name and logo customers will see.">
             <Field required label={`${Noun} name`} placeholder={noun === 'store' ? 'e.g. Fresh Mart' : 'e.g. Sharma Family Restaurant'} value={f.restaurantName} onChangeText={t => set('restaurantName', t)} error={errors.restaurantName} />
-            <PhotoPick required label="Logo" value={f.profileImage} error={errors.profileImage} onPick={src => pick('profileImage', src)} />
+            <PhotoPick required label="Logo" value={f.profileImage} error={errors.profileImage} onPick={src => pick('profileImage', src)} onRemove={() => drop('profileImage')} />
             <Field
               required
               label="Description"
@@ -221,7 +236,8 @@ export default function PartnerRegisterForm({ noun = 'restaurant', phone, initia
             />
             {noun === 'restaurant' && (
               <Field
-                label="Referral code (optional)"
+                label={fromLink ? 'Referral code (from your invite link)' : 'Referral code (optional)'}
+                editable={!fromLink}
                 placeholder="Enter code from the partner who invited you"
                 value={f.referralCode}
                 onChangeText={t => set('referralCode', t.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8))}
@@ -243,7 +259,7 @@ export default function PartnerRegisterForm({ noun = 'restaurant', phone, initia
             <Section Icon={CreditCard} title={pan.label} sub={pan.required ? 'Of the business or its owner.' : 'Optional. Of the business or its owner.'}>
             <Field required={pan.required} label={pan.numberLabel || 'PAN number'} placeholder="ABCDE1234F" value={f.panNumber} onChangeText={t => set('panNumber', t)} kind="pan" error={errors.panNumber} />
             <Field required={pan.required} label="Name on PAN" placeholder="As printed on the PAN card" value={f.nameOnPan} onChangeText={t => set('nameOnPan', t)} error={errors.nameOnPan} />
-            <PhotoPick required={pan.required} label={`${pan.label} photo`} value={f.panImage} error={errors.panImage} onPick={src => pick('panImage', src)} />
+            <PhotoPick required={pan.required} label={`${pan.label} photo`} value={f.panImage} error={errors.panImage} onPick={src => pick('panImage', src)} onRemove={() => drop('panImage')} />
             </Section>
             )}
             {!!gst && (
@@ -257,7 +273,7 @@ export default function PartnerRegisterForm({ noun = 'restaurant', phone, initia
             {(gst.required || f.gstRegistered) && (
               <>
                 <Field required label={gst.numberLabel || 'GST number'} placeholder="22ABCDE1234F1Z5" value={f.gstNumber} onChangeText={t => set('gstNumber', t)} kind="gst" error={errors.gstNumber} />
-                <PhotoPick required label={`${gst.label} photo`} value={f.gstImage} error={errors.gstImage} onPick={src => pick('gstImage', src)} />
+                <PhotoPick required label={`${gst.label} photo`} value={f.gstImage} error={errors.gstImage} onPick={src => pick('gstImage', src)} onRemove={() => drop('gstImage')} />
               </>
             )}
             </Section>
@@ -266,10 +282,10 @@ export default function PartnerRegisterForm({ noun = 'restaurant', phone, initia
             <Section Icon={ShieldCheck} title={fssai.label} sub={fssai.required ? 'The food licence of the business.' : 'Optional. The food licence of the business.'}>
             <Field required={fssai.required} label={`${fssai.numberLabel || 'FSSAI licence number'} (14 digits)`} placeholder="Enter 14-digit licence number" value={f.fssaiNumber} onChangeText={t => set('fssaiNumber', t)} kind="fssai" error={errors.fssaiNumber} />
             {fssai.askExpiry !== false && <DateField required={fssai.required} label="Licence expiry date" placeholder="Select the expiry date" value={f.fssaiExpiry} onChange={d => set('fssaiExpiry', d)} error={errors.fssaiExpiry} />}
-            <PhotoPick required={fssai.required} label={`${fssai.label} photo`} value={f.fssaiImage} error={errors.fssaiImage} onPick={src => pick('fssaiImage', src)} />
+            <PhotoPick required={fssai.required} label={`${fssai.label} photo`} value={f.fssaiImage} error={errors.fssaiImage} onPick={src => pick('fssaiImage', src)} onRemove={() => drop('fssaiImage')} />
             </Section>
             )}
-            <ExtraDocSections list={extras} f={f} errors={errors} set={set} pick={pick} />
+            <ExtraDocSections list={extras} f={f} errors={errors} set={set} pick={pick} drop={drop} />
             {!pan && !gst && !fssai && extras.length === 0 && <AppText style={[s.sub, { marginTop: 16 }]}>No documents are needed right now. Tap Continue.</AppText>}
           </>
         )}

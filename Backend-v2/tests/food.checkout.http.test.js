@@ -71,6 +71,12 @@ describe('POST /api/v1/food/orders/calculate (real app, real tokens, real rate l
         assert.equal(pricing.serviceability.deliverable, true);
     });
 
+    test('an approved restaurant that has not pinned its place on the map cannot take an order: no rider could be sent to it', async () => {
+        await restaurant.constructor.updateOne({ _id: restaurant._id }, { $unset: { location: 1, zoneId: 1 } });
+        const { serviceability } = (await calc(cart())).body.data.pricing;
+        assert.deepEqual([serviceability.deliverable, serviceability.code], [false, 'RESTAURANT_NOT_READY']);
+    });
+
     test('with no Google key configured the distance is an ESTIMATE, recorded as one, and the quote still works', async () => {
         const { pricing } = (await calc(cart())).body.data;
         assert.equal(pricing.deliveryFeeBreakdown.distanceSource, 'straight_line_estimated');

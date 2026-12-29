@@ -335,7 +335,7 @@ const verticalAdminRoutes = (
             <Route path="delivery-radius" element={<DeliveryRadiusPage />} />
             <Route path="99-store" element={<NinetyNineStore />} />
             <Route path="packaging-charges" element={<PackagingCharges />} />
-            <Route path="referral-settings" element={<ReferralSettings />} />
+            <Route path="referral-settings" element={<Navigate to="/admin/master/referral" replace />} />
             <Route path="foods" element={<FoodsList />} />
             <Route path="store-99" element={<Store99 />} />
             <Route path="combos" element={<Combos />} />
@@ -542,6 +542,7 @@ export default function AdminRouter() {
           */}
           <Route path="master/settings" element={<PlatformSettings />} />
           <Route path="master/settings/:tab" element={<PlatformSettings />} />
+          <Route path="master/referral" element={<ReferralSettings />} />
           <Route path="master/website/landing" element={<LandingPageEditor />} />
           <Route path="master/website/partner" element={<PartnerPanelEditor />} />
           <Route path="master/website/partner/:page" element={<PartnerPanelEditor />} />

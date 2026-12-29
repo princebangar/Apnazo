@@ -1,11 +1,11 @@
-import crypto from 'node:crypto';
 import { ApiError } from '../../../../platform/errors/ApiError.js';
 import { otp as defaultOtp, normalizePhone } from '../../../../core/otp/otp.js';
 import { sessions as defaultSessions } from '../../../../core/auth/sessions.js';
 import { verifyRefreshToken } from '../../../../core/auth/token.js';
 import { Customer } from '../../../../core/customers/customer.model.js';
 import { toCustomerProfile } from './customer.serializers.js';
-import { recordSignupReferral } from '../../../../core/referrals/program.js';
+import { noteCustomerSignIn, recordSignupReferral } from '../../../../core/referrals/program.js';
+import { newReferralCode } from '../../../../core/referrals/referralCode.js';
 
 /**
  * Customer sign-in: a code to the phone, then tokens. There is no separate sign-up: the first correct code for a number
@@ -27,8 +27,6 @@ export const cleanName = (v) => {
     return s.length >= 2 && s.length <= 80 ? s : null;
 };
 
-const newReferralCode = () => crypto.randomBytes(5).toString('hex').toUpperCase().slice(0, 8);
-
 export const createCustomerAuth = ({ otp = defaultOtp, sessions = defaultSessions, Model = Customer, rewardReferral = recordSignupReferral } = {}) => {
     const saveToken = async (id, field, token) => {
         if (typeof token !== 'string' || !token.trim() || token.length > 4096) return;
@@ -40,14 +38,14 @@ export const createCustomerAuth = ({ otp = defaultOtp, sessions = defaultSession
 
     const findByPhone = (phone) => Model.findOne({ phone, deletedAt: null });
 
-    const create = async (phone, name, ref) => {
+    const create = async (phone, name, ref, deviceId) => {
         try {
-            const created = await Model.create({ phone, countryCode: '+91', ...(name ? { name } : {}), isVerified: true, referralCode: newReferralCode() });
+            const created = await Model.create({ phone, countryCode: '+91', isVerified: true, ...(name ? { name, referralCode: await newReferralCode(name) } : {}) }); // no name yet: the code is made with the name
             // The app-wide referral program (core/referrals/program.js): a friend's, a restaurant's / store's or a rider's code is recorded
             // and paid when the admin's rules allow (on sign-up or on the first delivered order). Never fails the sign-in.
             const code = typeof ref === 'string' ? ref.trim() : '';
             if (/^[A-Za-z0-9-]{4,20}$/.test(code)) {
-                const r = await rewardReferral({ customerId: created._id, phone, code });
+                const r = await rewardReferral({ customerId: created._id, phone, code, deviceId });
                 if (r?.status && r.status !== 'skipped' && r.status !== 'error') {
                     const fresh = await Model.findById(created._id);
                     if (fresh) return fresh;
@@ -60,26 +58,28 @@ export const createCustomerAuth = ({ otp = defaultOtp, sessions = defaultSession
         }
     };
 
-    const verifyOtp = async (rawPhone, code, { name, ref, fcmToken, platform } = {}) => {
+    const verifyOtp = async (rawPhone, code, { name, ref, fcmToken, platform, deviceId = '' } = {}) => {
         const { phone } = await otp.verify(CUSTOMER_PURPOSE, rawPhone, code);
         let customer = await findByPhone(phone);
         let isNewUser = false;
         if (customer && customer.isActive === false) throw ApiError.unauthorized('Your account is deactivated. Please contact support.');
         if (!customer) {
-            customer = await create(phone, cleanName(name), ref);
+            customer = await create(phone, cleanName(name), ref, deviceId);
             isNewUser = true;
             if (!customer || customer.isActive === false) throw ApiError.unauthorized('Your account is deactivated. Please contact support.');
         } else {
             const patch = {};
             if (!customer.isVerified) patch.isVerified = true;
-            if (!customer.referralCode) patch.referralCode = newReferralCode();
             const given = cleanName(name);
             if (given && !String(customer.name || '').trim()) patch.name = given;
+            const called = patch.name || customer.name;
+            if (!customer.referralCode && called) patch.referralCode = await newReferralCode(called);
             if (Object.keys(patch).length) {
                 await Model.updateOne({ _id: customer._id }, { $set: patch });
                 Object.assign(customer, patch);
             }
         }
+        await noteCustomerSignIn({ customerId: customer._id, phone, deviceId }); // a referral pays for a phone's first account only
         if (fcmToken) await saveToken(customer._id, platform === 'mobile' ? 'fcmTokenMobile' : 'fcmTokens', fcmToken);
         const tokens = await sessions.issue({ userId: customer._id, role: 'USER' });
         const user = toCustomerProfile(customer.toObject ? customer.toObject() : customer);

@@ -183,6 +183,8 @@ const AppRoutes = () => {
         <Route path="/restaurant-partner" element={<Suspense fallback={<BrandSplash />}><PartnerPage kind="restaurant" /></Suspense>} />
         <Route path="/delivery-partner" element={<Suspense fallback={<BrandSplash />}><PartnerPage kind="delivery" /></Suspense>} />
         {/* an invite link from a customer, a restaurant / store or a rider: on to Google Play with the code */}
+        <Route path="/referral/:code" element={<Suspense fallback={<BrandSplash />}><InvitePage /></Suspense>} />
+        {/* links shared before 29 Dec 2026 */}
         <Route path="/r/:code" element={<Suspense fallback={<BrandSplash />}><InvitePage /></Suspense>} />
 
         {/* Auth Module */}

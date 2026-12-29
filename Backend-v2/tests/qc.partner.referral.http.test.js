@@ -54,7 +54,7 @@ describe('QC store referral: service level (code, sign-up in both paths, reward 
         await setReward(100, 5);
         const referral = createPartnerReferral();
         const d = await referral.get(t.a._id);
-        assert.match(d.code, /^R[A-Z2-9]{7}$/);
+        assert.match(d.code, /^[A-Z]{2,4}\d{4}$/);
         assert.deepEqual([d.reward, d.limit, d.stats, d.referrals], [100, 5, { invited: 0, approved: 0, earned: 0 }, []]);
         assert.equal((await referral.get(t.a._id)).code, d.code);
         assert.equal(await ensureReferralCode(t.a._id), d.code);
@@ -158,7 +158,7 @@ describe('QC store referral: over HTTP (GET /referral, /register, admin approval
         const g = await R('GET', '/referral');
         assert.equal(g.status, 200, g.text);
         const { code } = g.body.data;
-        assert.match(code, /^R[A-Z2-9]{7}$/);
+        assert.match(code, /^[A-Z]{2,4}\d{4}$/);
         assert.equal((await app.call('GET', '/qc/restaurant/referral', {})).status, 401);
         const bad = await signUp('9822222222', { referralCode: 'RWRONG1' });
         assert.deepEqual([bad.status, bad.body.code], [400, 'INVALID_REFERRAL']);

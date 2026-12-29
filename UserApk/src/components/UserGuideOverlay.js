@@ -21,6 +21,7 @@ import Svg, { Path, Defs, Mask, Rect } from 'react-native-svg';
 import { X } from 'lucide-react-native';
 import { useGuide } from '../navigation/GuideContext';
 import { ToastOverlay } from './Kit';
+import { motionSafe } from '../utils/motion';
 
 const DIM = 'rgba(5, 18, 12, 0.88)';
 
@@ -209,7 +210,7 @@ export default function UserGuideOverlay() {
 
         <Animated.View
           key={stepIndex}
-          entering={FadeIn.duration(260)}
+          entering={motionSafe(FadeIn.duration(260))}
           style={[s.tooltip, tooltipPos]}
           pointerEvents="box-none"
         >

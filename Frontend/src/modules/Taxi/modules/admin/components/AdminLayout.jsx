@@ -896,10 +896,6 @@ const AdminLayout = () => {
             label: 'Promotions',
             subItems: [
               { label: 'Promo Codes', path: '/taxi/admin/promotions/promo-codes', permission: 'promotions.view' },
-              { label: 'Referral Dashboard', path: '/taxi/admin/referrals/dashboard', permission: 'referrals.view' },
-              { label: 'User Referral Settings', path: '/taxi/admin/referrals/user-settings', permission: 'referrals.view' },
-              { label: 'Driver Referral Settings', path: '/taxi/admin/referrals/driver-settings', permission: 'referrals.view' },
-              { label: 'Referral Translation', path: '/taxi/admin/referrals/translation', permission: 'referrals.view' },
             ],
           },
           {

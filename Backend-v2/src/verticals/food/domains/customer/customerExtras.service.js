@@ -1,4 +1,6 @@
 import { joinInvites } from '../../../../core/referrals/joinReferral.js';
+import { inviteApps } from '../../../../core/referrals/apps.js';
+import { giveCustomerCode } from '../../../../core/referrals/customerCode.js';
 import mongoose from 'mongoose';
 import { z } from 'zod';
 import { ApiError } from '../../../../platform/errors/ApiError.js';
@@ -71,21 +73,22 @@ export const createCustomerExtras = ({ Order = FoodOrder, Restaurant = FoodResta
     const referralBase = async (userId) => {
         // The app-wide program (core/referrals/program.js) is what pays now; the count adds rewards paid by the old per-module rules.
         const [me, wallet, s, mine] = await Promise.all([
-            Customer.findById(oid(userId)).select('referralCount referralCode').lean(),
+            Customer.findById(oid(userId)).select('referralCount referralCode name').lean(),
             getSummary(userId),
             readProgramSettings(),
             inviterSummary('customer', userId, { limit: 1 }),
         ]);
         const on = s.customer.enabled;
+        const code = me ? me.referralCode || await giveCustomerCode(userId, me.name) : ''; // an account without a name gets its code here
         return {
-            referralCode: me?.referralCode || '',
+            referralCode: code,
             referralCount: (Number(me?.referralCount) || 0) + mine.rewarded,
             totalReferralEarnings: Number(wallet?.referralEarnings) || 0,
             rewardAmount: on ? s.customer.reward : 0,
             friendRewardAmount: on ? s.customer.friendReward : 0,
-            // when the inviter is paid: 'signup' (the friend joins) or 'first_order' (the friend's first delivered order)
+            // when the inviter is paid: always 'first_order' (the friend's first delivered order)
             rewardOn: s.customer.rewardOn,
-            inviteLink: inviteLinkFor(me?.referralCode || ''),
+            inviteLink: inviteLinkFor(code),
         };
     };
     const referralStats = async (userId) => ({ stats: await referralBase(userId) });
@@ -118,7 +121,7 @@ export const createCustomerExtras = ({ Order = FoodOrder, Restaurant = FoodResta
             }),
         ];
         const count = (st) => invitedFriends.filter((f) => f.status === st).length;
-        return { stats: { ...base, totalInvited: invitedFriends.length, creditedCount: count('credited'), pendingCount: count('pending'), rejectedCount: count('rejected') }, invitedFriends, joins };
+        return { stats: { ...base, totalInvited: invitedFriends.length, creditedCount: count('credited'), pendingCount: count('pending'), rejectedCount: count('rejected') }, invitedFriends, joins, apps: await inviteApps(base.referralCode) }; // apps: what referring each app pays, and its link
     };
 
     // ------------------------------------------------------------------------------------------------------ cashback / refunds

@@ -271,7 +271,7 @@ export default function Profile() {
   const refId =
     userProfile?.referralCode || "";
   const referralLink = refId
-    ? `${window.location.origin}/food/food/user/auth/login?ref=${encodeURIComponent(String(refId))}`
+    ? `${window.location.origin}/referral/${encodeURIComponent(String(refId))}`
     : "";
 
   const handleShareReferral = async () => {

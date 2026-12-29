@@ -226,13 +226,15 @@ describe('restaurant partner: media, feedback, rider re-notify, old path names, 
         test('approved, listed dishes of approved restaurants only; out-of-stock is sent greyed out; zone filter works', async () => {
             const pending = await makeRestaurant({ status: 'pending' });
             const otherZone = await FoodZone.create({ name: 'Bhopal', coordinates: box(23.1, 23.3, 77.3, 77.5) });
-            const far = await makeRestaurant({ zoneId: otherZone._id });
+            const far = await makeRestaurant({ zoneId: otherZone._id, location: point(77.4, 23.2) });
+            const unfinished = await makeRestaurant({ zoneId: zone._id }); // approved, but not on the map yet: no rider could be sent to it
             await makeItem(a._id, { name: 'Paneer Tikka', price: 220 });
             await makeItem(a._id, { name: 'Sold Out Soup', price: 120, isAvailable: false });
             await makeItem(a._id, { name: 'Delisted', price: 90, isActive: false });
             await makeItem(a._id, { name: 'Waiting', price: 90, approvalStatus: 'pending' });
             await makeItem(pending._id, { name: 'Hidden Kitchen Dish', price: 90 });
             await makeItem(far._id, { name: 'Bhopal Poha', price: 60 });
+            await makeItem(unfinished._id, { name: 'No Address Dal', price: 60 });
             const all = await PUB('/public/foods');
             assert.equal(all.status, 200, all.text);
             const names = all.body.data.foods.map((f) => f.name).sort();

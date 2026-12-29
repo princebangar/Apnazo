@@ -43,7 +43,7 @@ describe('restaurant partner: everyday work (real app, real replica set)', () =>
         await db.clear();
         settings.invalidateCache();
         app.sent.length = 0;
-        a = await makeRestaurant({ restaurantName: 'Spice Garden', ownerEmail: 'a@example.com', ownerPhone: '9811111111', primaryContactNumber: '9811111111', ...BANK, bankUpdatedAt: longAgo(), city: 'Indore', addressLine1: '12 MG Road' });
+        a = await makeRestaurant({ restaurantName: 'Spice Garden', ownerEmail: 'a@example.com', ownerPhone: '9811111111', primaryContactNumber: '9811111111', ...BANK, bankUpdatedAt: longAgo(), city: 'Indore', addressLine1: '12 MG Road', zoneId: new mongoose.Types.ObjectId(), location: { type: 'Point', coordinates: [75.86, 22.72] } });
         b = await makeRestaurant({ restaurantName: 'Other Place', ownerPhone: '9822222222' });
         ta = signAccessToken({ userId: String(a._id), role: 'RESTAURANT' });
         tb = signAccessToken({ userId: String(b._id), role: 'RESTAURANT' });

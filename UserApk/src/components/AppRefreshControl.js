@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { ActivityIndicator, Platform, RefreshControl, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { useTheme, shadow } from '../theme';
+import { motionSafe } from '../utils/motion';
 
 // Far above the screen: the native Android spinner still handles the pull, but is never seen (TopRefreshSpinner shows instead).
 const OFFSCREEN = -1000;
@@ -48,8 +49,8 @@ export function TopRefreshSpinner({ visible, top }) {
   return (
     <View pointerEvents="none" style={{ position: 'absolute', top, left: 0, right: 0, alignItems: 'center', zIndex: 30, elevation: 30 }}>
       {visible ? <Animated.View
-        entering={FadeIn.duration(150)}
-        exiting={FadeOut.duration(150)}
+        entering={motionSafe(FadeIn.duration(150))}
+        exiting={motionSafe(FadeOut.duration(150))}
         accessibilityRole="progressbar"
         accessibilityLabel="Refreshing"
         style={{ width: DISC, height: DISC, borderRadius: DISC / 2, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', ...shadow }}

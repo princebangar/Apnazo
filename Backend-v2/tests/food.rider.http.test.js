@@ -115,7 +115,7 @@ describe('rider: sign-up, profile, money, QR collection (real app, real replica 
             assert.match(doc.aadharPhoto, /^private\//);
             assert.match(doc.drivingLicensePhoto, /^private\//);
             assert.match(doc.profilePhoto, /\/api\/v1\/files\/public\//);
-            assert.match(doc.referralCode, /^DP[A-Z2-9]{6}$/);
+            assert.match(doc.referralCode, /^[A-Z]{2,4}\d{4}$/);
 
             const pending = await verify();
             assert.equal(pending.body.data.pendingApproval, true);

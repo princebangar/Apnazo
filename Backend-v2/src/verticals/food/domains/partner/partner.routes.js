@@ -17,6 +17,7 @@ import { images as defaultImages } from './images.js';
 import { config as defaultConfig } from '../../../../platform/config/env.js';
 import { hmacSha256Hex, safeSignatureEqual } from '../../../../platform/util/safeCompare.js';
 import { restaurantCustomerInvites } from './customerReferralSources.js';
+import { deviceIdOf } from '../../../../core/referrals/firstAccount.js';
 
 /**
  * The restaurant partner's endpoints under /v1/food/restaurant. Three are public (sign-up, the sign-up document upload and
@@ -44,7 +45,7 @@ export const createPartnerRouter = ({ authenticate, limiters, account, menu, off
     // ------------------------------------------------------------------ public
     router.use(createPartnerDocumentsPublicRouter('food')); // GET /documents-config: what the sign-up form asks for
     router.post('/register', limiters.registrationRateLimiter, mp, asyncHandler(async (req, res) =>
-        send(res, 'Registration submitted for approval', await account.register(req.body || {}, req.files), 201)));
+        send(res, 'Registration submitted for approval', await account.register(req.body || {}, req.files, { deviceId: deviceIdOf(req) }), 201)));
 
     // An applicant the admin turned down cannot sign in: with the token the one-time code gave them, they see why and send the documents again.
     const applicantToken = (req) => String(req.headers['x-onboarding-token'] || '').trim();

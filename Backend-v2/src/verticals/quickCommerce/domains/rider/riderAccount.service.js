@@ -18,7 +18,9 @@ import { riderReferralTotals, riderRewardRule } from './riderReferral.js';
 import { mirrorRegistration } from '../../../../core/riders/riderLink.js';
 import { createDriverServices } from '../../../../core/riders/driverServices.js';
 import { RIDER_DOCS, DOC_KEYS, VEHICLE_TYPE_KEYS, DELIVERY_TYPES, ageOn, startOfDayUtc, docLabel } from '../../../../core/riders/riderDocs.js';
-import { makeReferralCode } from '../../../../core/referrals/referralCode.js';
+import { newReferralCode } from '../../../../core/referrals/referralCode.js';
+import { settleFirstJoin } from '../../../../core/referrals/firstAccount.js';
+import { QCReferralLog } from '../customer/referral.js';
 
 /**
  * A rider's own account: sign-up, profile, bank details, photo, closing the account, referrals.
@@ -95,7 +97,6 @@ export const expandBrackets = (flat) => {
 
 const oid = (v) => new mongoose.Types.ObjectId(String(v));
 const TERMINAL = [ORDER_STATUS.DELIVERED, ORDER_STATUS.CANCELLED_BY_USER, ORDER_STATUS.CANCELLED_BY_RESTAURANT, ORDER_STATUS.CANCELLED_BY_ADMIN];
-const referralCode = () => makeReferralCode('DP');
 
 export const createRiderAccount = ({
     proofs = defaultProofs, sessions = defaultSessions, images = defaultImages, Partner = QCDeliveryPartner, now = () => new Date(),
@@ -106,7 +107,7 @@ export const createRiderAccount = ({
         return p;
     };
 
-    const register = async (rawBody, files = []) => {
+    const register = async (rawBody, files = [], { deviceId = '' } = {}) => {
         const body = { ...expandBrackets(rawBody), ...rawBody };
         const licence = body.drivingLicenseNumber ?? body.documents?.drivingLicense?.number;
         const f = parseWith(registerSchema, { ...body, drivingLicenseNumber: licence });
@@ -154,13 +155,14 @@ export const createRiderAccount = ({
                 saved = await existing.save();
             } else {
                 for (let attempt = 0; ; attempt += 1) {
-                    try { saved = await Partner.create({ ...fields, referredBy, invitedBy, referralCode: referralCode() }); break; } catch (err) {
+                    try { saved = await Partner.create({ ...fields, referredBy, invitedBy, referralCode: await newReferralCode(f.name) }); break; } catch (err) {
                         if (err?.code === 11000 && err.keyPattern?.referralCode && attempt < 3) continue;
                         throw err;
                     }
                 }
             }
-            await mirrorRegistration('qc', saved, { makeCode: referralCode });
+            await settleFirstJoin({ app: 'rider', role: 'DELIVERY_PARTNER', Log: QCReferralLog, doc: saved, phone: f.phone, deviceId });
+            await mirrorRegistration('qc', saved, { makeCode: newReferralCode });
             if (f.taxiServices?.length) await createDriverServices().requestTaxi(saved, f.taxiServices); // also asked for Rides / Parcel // a two-wheeler rider also applies to the other business
             return { deliveryPartner: { _id: saved._id, name: saved.name, phone: saved.phone, status: saved.status }, status: 'pending' };
         } catch (err) {

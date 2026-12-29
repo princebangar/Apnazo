@@ -6,6 +6,7 @@ import { Trash2 } from 'lucide-react-native';
 import { radius, shadow, useTheme, useThemedStyles } from '../theme';
 import Press from './Pressable';
 import { Skeleton } from './Kit';
+import { motionSafe } from '../utils/motion';
 
 const DAY = 86400000;
 const startOfDay = d => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
@@ -110,7 +111,7 @@ export function NoticeCard({ n, kind, label, index = 0, onPress }) {
     </Press>
   ) : card;
   if (index >= 6) return body;
-  return <Animated.View entering={FadeInDown.delay(index * 40).duration(300)}>{body}</Animated.View>;
+  return <Animated.View entering={motionSafe(FadeInDown.delay(index * 40).duration(300))}>{body}</Animated.View>;
 }
 
 /** The loading shape of the inbox: the same summary strip, chips, day title and cards as the loaded screen (same styles, so nothing jumps). */

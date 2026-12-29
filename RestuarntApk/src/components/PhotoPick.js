@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Image, Modal, Pressable, TouchableOpacity, View } from 'react-native';
 import AppText from './AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Camera, Image as ImageIcon, Pencil } from 'lucide-react-native';
+import { Camera, Image as ImageIcon, Pencil, Trash2 } from 'lucide-react-native';
 import { HelperText, Surface, TouchableRipple } from 'react-native-paper';
 import { REQUIRED_RED } from '../screens/auth/ui';
 import { useTheme } from '../theme';
@@ -61,7 +61,8 @@ export function PhotoSourceSheet({ visible, title, onClose, onChoose }) {
   );
 }
 
-export default function PhotoPick({ label, required, value, existing, error, onPick }) {
+// `onRemove` (sign-up forms) adds a bin beside a picked photo: tap it to take the photo out again.
+export default function PhotoPick({ label, required, value, existing, error, onPick, onRemove }) {
   const { colors } = useTheme();
   const [open, setOpen] = useState(false);
   const onFile = !value && !!existing;
@@ -93,9 +94,19 @@ export default function PhotoPick({ label, required, value, existing, error, onP
                 {shown ? (onFile ? 'On file. Tap to replace' : 'Added. Tap to change') : 'Tap to take or choose a photo'}
               </AppText>
             </View>
-            <Pencil size={18} color={colors.textSecondary} />
+            <Pencil size={18} color={colors.textSecondary} style={onRemove && value ? { marginRight: 40 } : undefined} />
           </View>
         </TouchableRipple>
+        {onRemove && value ? (
+          <TouchableOpacity
+            onPress={onRemove}
+            accessibilityRole="button"
+            accessibilityLabel={`Delete ${label}`}
+            style={{ position: 'absolute', right: 4, top: 0, bottom: 0, width: 48, alignItems: 'center', justifyContent: 'center' }}
+          >
+            <Trash2 size={20} color={colors.danger} />
+          </TouchableOpacity>
+        ) : null}
       </Surface>
       {!!error && (
         <HelperText type="error" visible padding="none" style={{ marginTop: 4, fontSize: fs.meta }}>

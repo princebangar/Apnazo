@@ -19,13 +19,14 @@ import { Pizza, Hamburger, Cookie, IceCreamCone, Croissant, Coffee, Bike, MapPin
 import { Star, Clock } from './MiniIcons';
 import { radius, useTheme, useVertical } from '../theme';
 import { usePageActive } from './KeepAlive';
+import { motionSafe } from '../utils/motion';
 
 /** A list item that fades and rises in, a little after the one before it (the first ten only, so a long list does not crawl). */
 export function Reveal({ index = 0, children, style }) {
   // only the first screenful animates in: a card added later by scrolling is drawn plain (a layout animation per card costs frames)
   if (index >= 6) return <View style={style}>{children}</View>;
   return (
-    <Animated.View entering={FadeInDown.delay(Math.min(index, 10) * 40).duration(320)} style={style}>
+    <Animated.View entering={motionSafe(FadeInDown.delay(Math.min(index, 10) * 40).duration(320))} style={style}>
       {children}
     </Animated.View>
   );
@@ -319,8 +320,8 @@ export function RotatingHint({ prefix = '', hints = [], suffix = '', style, cont
     <View pointerEvents="none" style={[{ height, overflow: 'hidden', justifyContent: 'center' }, containerStyle]}>
       <Animated.Text
         key={h}
-        entering={FadeInDown.duration(260)}
-        exiting={FadeOutUp.duration(220)}
+        entering={motionSafe(FadeInDown.duration(260))}
+        exiting={motionSafe(FadeOutUp.duration(220))}
         numberOfLines={1}
         style={[{ position: 'absolute', left: 0, right: 0 }, style]}
       >
