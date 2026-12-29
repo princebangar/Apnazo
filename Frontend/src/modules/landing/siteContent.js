@@ -121,22 +121,64 @@ export function linkLeads(site, to) {
 export const IS_PREVIEW = typeof window !== 'undefined' && window.parent !== window && new URLSearchParams(window.location.search).has(PREVIEW_PARAM)
 export const previewUrl = (path) => `${path}?${PREVIEW_PARAM}=1`
 
+// Where the admin is typing: a path in the content, such as ['faq', 'items', '2', '1']. The menus and the questions open for it.
+let editing = null
+/** The path being edited in the Website editor. Always null for visitors. */
+export const usePreviewAt = () => useSyncExternalStore(subscribe, () => editing)
+
+/** What shows the edited field: its words, its picture or its link. Nothing found = undefined. */
+function findShown({ kind, value }, root) {
+  const visible = (el) => !el.checkVisibility || el.checkVisibility({ visibilityProperty: true })
+  if (kind === 'image' || kind === 'art') {
+    const src = kind === 'art' && !/[/:]/.test(value) ? `/${value}.webp` : value
+    return [...root.querySelectorAll('img')].find((el) => el.getAttribute('src')?.includes(src) && visible(el))
+  }
+  if (kind === 'link') return [...root.querySelectorAll('a')].find((el) => [value, `/${value}`].includes(el.getAttribute('href')) && visible(el))
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+  while (walker.nextNode()) {
+    const el = walker.currentNode.parentElement
+    if (walker.currentNode.nodeValue.trim() === value && visible(el)) return el
+  }
+  return undefined
+}
+
+let marked = null
+function mark(el) {
+  if (marked) { marked.style.outline = ''; marked.style.outlineOffset = '' }
+  marked = el
+  if (el) { el.style.outline = '2px dashed #2563eb'; el.style.outlineOffset = '4px' }
+}
+
+/** Brings the edited field into view and outlines it. False when it has something to show and the page does not show it. */
+function reveal(at, jump) {
+  const root = document.querySelector(`[data-sec="${CSS.escape(at.sec)}"]`)
+  const el = root && at.value ? findShown(at, root) : null
+  mark(el || null)
+  if (el?.closest('.ao-nav')) el.scrollIntoView({ block: 'nearest' }) // the header stays in place; its phone menu can scroll
+  else if (el) {
+    const box = el.getBoundingClientRect()
+    if (box.top < 90 || box.bottom > window.innerHeight - 20) window.scrollTo(0, Math.max(0, window.scrollY + box.top - window.innerHeight * 0.35))
+  } else if (root && jump && at.sec !== 'nav') window.scrollTo(0, Math.max(0, root.getBoundingClientRect().top + window.scrollY - 70))
+  return Boolean(el) || !at.value || at.kind === 'link'
+}
+
 function listenForPreview() {
   const { origin } = window.location
   const tell = (msg) => window.parent.postMessage({ apz: 'preview', ...msg }, origin)
+  let timer
   window.addEventListener('message', (e) => {
     if (e.origin !== origin || e.source !== window.parent || e.data?.apz !== 'editor') return
-    if (isObject(e.data.pages)) {
-      current = { ...current, ...e.data.pages }
-      emit()
-    }
-    if (e.data.show) {
-      // after React has drawn the new content
-      setTimeout(() => {
-        const el = document.querySelector(`[data-sec="${CSS.escape(String(e.data.show))}"]`)
-        if (el) window.scrollTo(0, Math.max(0, el.getBoundingClientRect().top + window.scrollY - 70))
-      }, 60)
-    }
+    const { pages, at, jump } = e.data
+    if (isObject(pages)) current = { ...current, ...pages }
+    if (at && jump) editing = [...at.path]
+    emit()
+    clearTimeout(timer)
+    if (!at) return
+    // after React has drawn the new content; once more after a menu or an answer has opened
+    timer = setTimeout(() => {
+      if (reveal(at, jump)) { tell({ shown: true }); return }
+      timer = setTimeout(() => tell({ shown: reveal(at, false) }), 350)
+    }, 60)
   })
   // in the preview a click picks the section to edit; links and buttons do not leave the page
   document.addEventListener('click', (e) => {

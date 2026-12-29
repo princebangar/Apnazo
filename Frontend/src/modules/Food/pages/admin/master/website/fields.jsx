@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react"
 import { ChevronDown, ChevronUp, GripVertical, ImagePlus, Loader2, Plus, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { uploadAPI } from "@food/api"
+import { confirmDialog } from "@/core/components/confirm/confirmDialog"
 import { ART, iconSrc, pic } from "@/modules/landing/services"
 import { SITE_ICONS, SiteIcon } from "@/modules/landing/siteIcons"
 import { SIZES, getAt, setAt } from "./siteSchema"
@@ -144,12 +145,12 @@ export function Order({ i, n, onMove, onRemove }) {
   )
 }
 
-function StringsField({ x, value, onChange }) {
+function StringsField({ x, value, onChange, path }) {
   const items = value || []
   return (
     <div className="space-y-1.5">
       {items.map((s, i) => (
-        <div key={i} className="flex items-center gap-1">
+        <div key={i} className="flex items-center gap-1" data-at={[...path, i].join(".")} data-kind="text">
           <input className={inputCls} value={s} aria-label={`${x.label} ${i + 1}`} onChange={(e) => onChange(setAt(items, [i], e.target.value))} />
           <Order i={i} n={items.length} onMove={(to) => onChange(move(items, i, to))} onRemove={() => onChange(items.filter((_, j) => j !== i))} />
         </div>
@@ -161,16 +162,12 @@ function StringsField({ x, value, onChange }) {
 
 const TAG = { Live: "bg-emerald-100 text-emerald-800", "Coming soon": "bg-amber-100 text-amber-800" }
 
-function ListField({ x, value, onChange, onFocusItem }) {
+function ListField({ x, value, onChange, path }) {
   const items = value || []
   const [open, setOpen] = useState(-1)
-  const toggle = (i) => {
-    setOpen(open === i ? -1 : i)
-    if (open !== i && x.focus) onFocusItem?.(x.focus(items[i]))
-  }
   const add = () => { onChange([...items, x.blank()]); setOpen(items.length) }
-  const remove = (i) => {
-    if (!window.confirm(`Remove "${x.name(items[i]) || "this entry"}"? It goes from the website when you save.`)) return
+  const remove = async (i) => {
+    if (!(await confirmDialog({ title: `Remove "${x.name(items[i]) || "this entry"}"?`, message: "It goes from the website when you save.", confirmText: "Yes, remove", tone: "danger", icon: "trash" }))) return
     onChange(items.filter((_, j) => j !== i))
     setOpen(-1)
   }
@@ -182,9 +179,9 @@ function ListField({ x, value, onChange, onFocusItem }) {
         {items.map((item, i) => {
           const tag = x.tag?.(item)
           return (
-            <li key={item?.key || i}>
+            <li key={item?.key || i} data-at={[...path, i].join(".")} data-kind="entry" data-name={x.name(item)}>
               <div className="flex items-center gap-1 pr-1">
-                <button type="button" aria-expanded={open === i} onClick={() => toggle(i)} className="flex min-w-0 flex-1 items-center gap-2 px-3 py-2.5 text-left text-sm font-medium text-neutral-900">
+                <button type="button" aria-expanded={open === i} onClick={() => setOpen(open === i ? -1 : i)} className="flex min-w-0 flex-1 items-center gap-2 px-3 py-2.5 text-left text-sm font-medium text-neutral-900">
                   {item?.art !== undefined ? <img src={iconSrc(item.art)} alt="" className="h-6 w-6 object-contain" /> : <GripVertical className="h-4 w-4 text-neutral-300" />}
                   <span className="truncate">{x.name(item) || "No name"}</span>
                   {tag && <span className={`ml-auto shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${TAG[tag] || "bg-neutral-200 text-neutral-700"}`}>{tag}</span>}
@@ -193,7 +190,7 @@ function ListField({ x, value, onChange, onFocusItem }) {
               </div>
               {open === i && (
                 <div className="border-t border-neutral-100 bg-neutral-50 p-3">
-                  <Fields fields={x.fields} value={item} onChange={(next) => onChange(setAt(items, [i], next))} onFocusItem={onFocusItem} />
+                  <Fields fields={x.fields} value={item} onChange={(next) => onChange(setAt(items, [i], next))} path={[...path, i]} />
                 </div>
               )}
             </li>
@@ -206,8 +203,8 @@ function ListField({ x, value, onChange, onFocusItem }) {
   )
 }
 
-function Field({ x, value, onChange, onFocusItem }) {
-  if (x.type === "list") return <ListField x={x} value={value} onChange={onChange} onFocusItem={onFocusItem} />
+function Field({ x, value, onChange, path }) {
+  if (x.type === "list") return <ListField x={x} value={value} onChange={onChange} path={path} />
   if (x.type === "toggle") {
     const stored = value === undefined ? Boolean(x.missing) : Boolean(value)
     return (
@@ -225,7 +222,7 @@ function Field({ x, value, onChange, onFocusItem }) {
     return <Labelled x={{ ...x, hint: x.hint || (x.type === "art" ? SIZES.icon : x.size) }}><Control value={value} onChange={onChange} /></Labelled>
   }
   if (x.type === "icon") return <Labelled x={x}><IconField value={value} onChange={onChange} /></Labelled>
-  if (x.type === "strings") return <Labelled x={x}><StringsField x={x} value={value} onChange={onChange} /></Labelled>
+  if (x.type === "strings") return <Labelled x={x}><StringsField x={x} value={value} onChange={onChange} path={path} /></Labelled>
   return (
     <label className="block">
       <span className="text-sm font-medium text-neutral-800">{x.label}</span>
@@ -239,11 +236,14 @@ function Field({ x, value, onChange, onFocusItem }) {
   )
 }
 
-export function Fields({ fields, value, onChange, onFocusItem }) {
+/** `path` is where `value` sits in the page's content. Each control carries its own path (data-at), so the preview can follow the one in use. */
+export function Fields({ fields, value, onChange, path = [] }) {
   return (
     <div className="space-y-4">
       {fields.filter((x) => !x.when || x.when(value)).map((x) => (
-        <Field key={x.at.join(".")} x={x} value={getAt(value, x.at)} onChange={(v) => onChange(setAt(value, x.at, v))} onFocusItem={onFocusItem} />
+        <div key={x.at.join(".")} data-at={[...path, ...x.at].join(".")} data-kind={x.type} data-seen={x.seen}>
+          <Field x={x} value={getAt(value, x.at)} onChange={(v) => onChange(setAt(value, x.at, v))} path={[...path, ...x.at]} />
+        </div>
       ))}
     </div>
   )

@@ -12,9 +12,10 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { adminAPI } from '../../../../../services/api';
-import { TAXI_PERMISSION_RESOURCES, isTaxiResource, servicesOfAccount, taxiLevelsFrom } from '../../../constants/foodAdminAccess';
+import { ADMIN_LEVEL_LABELS, TAXI_PERMISSION_RESOURCES, isTaxiResource, servicesOfAccount, taxiLevelsFrom } from '../../../constants/foodAdminAccess';
+import { getCurrentUser } from '@food/utils/auth';
 import { confirmDialog } from "@/core/components/confirm/confirmDialog"
 
 const inputClass =
@@ -40,11 +41,11 @@ const ScopeBadgeList = ({ items = [], emptyLabel }) => {
 };
 
 const LEVEL_META = {
-  platform_superadmin: { label: 'Platform Superadmin', tone: 'bg-amber-50 text-amber-700' },
-  food_superadmin: { label: 'Food Superadmin', tone: 'bg-amber-50 text-amber-700' },
-  taxi_superadmin: { label: 'Taxi Superadmin', tone: 'bg-orange-50 text-orange-700' },
+  platform_superadmin: { label: ADMIN_LEVEL_LABELS.platform_superadmin, tone: 'bg-amber-50 text-amber-700' },
+  food_superadmin: { label: ADMIN_LEVEL_LABELS.food_superadmin, tone: 'bg-amber-50 text-amber-700' },
+  taxi_superadmin: { label: ADMIN_LEVEL_LABELS.taxi_superadmin, tone: 'bg-orange-50 text-orange-700' },
 };
-const SERVICE_LABELS = { food: 'Food', taxi: 'Taxi' };
+const SERVICE_LABELS = { food: 'Food', quickCommerce: 'Quick Commerce', taxi: 'Taxi', serviceProvider: 'Services' };
 const TAXI_LABELS = Object.fromEntries(TAXI_PERMISSION_RESOURCES.map((r) => [r.key, r.label]));
 const isSuperAccount = (item) => Boolean(LEVEL_META[item.adminLevel]);
 
@@ -55,18 +56,24 @@ const taxiBadges = (permissions = []) =>
 export default function FoodSubadmins() {
   const flags = useFeatureFlags();
   const navigate = useNavigate();
+  const me = getCurrentUser('admin');
+  const myId = String(me?.id || me?._id || '');
   const [admins, setAdmins] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [deletingId, setDeletingId] = useState('');
 
   const loadAdmins = async () => {
     setLoading(true);
+    setLoadError('');
     try {
       const response = await adminAPI.getFoodAdmins();
       setAdmins(Array.isArray(response?.data?.results) ? response.data.results : response?.data?.data?.results || []);
     } catch (error) {
-      toast.error(error?.response?.data?.message || error?.message || 'Unable to load administrators.');
+      const text = error?.response?.data?.message || error?.message || 'Unable to load administrators.';
+      setLoadError(text);
+      toast.error(text);
     } finally {
       setLoading(false);
     }
@@ -87,7 +94,7 @@ export default function FoodSubadmins() {
         item.name,
         item.email,
         item.phone,
-        item.adminLevel,
+        ADMIN_LEVEL_LABELS[item.adminLevel],
         item.role,
         ...servicesOfAccount(item.adminLevel, item.permissions).map((service) => SERVICE_LABELS[service]),
         ...taxiBadges(item.permissions),
@@ -97,11 +104,11 @@ export default function FoodSubadmins() {
   }, [admins, searchTerm]);
 
   const stats = useMemo(() => {
-    const superadmins = admins.filter(isSuperAccount).length;
+    const fullAdmins = admins.filter(isSuperAccount).length;
     const subadmins = admins.filter((item) => item.adminLevel === 'subadmin').length;
     const activeAdmins = admins.filter((item) => item.isActive !== false).length;
 
-    return { superadmins, subadmins, activeAdmins };
+    return { fullAdmins, subadmins, activeAdmins };
   }, [admins]);
 
   const handleDelete = async (admin) => {
@@ -133,6 +140,21 @@ export default function FoodSubadmins() {
     );
   }
 
+  // Not loaded is not the same as empty: say so instead of showing 0 admins.
+  if (loadError) {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center p-6 text-center">
+        <div role="alert" className="max-w-md">
+          <h1 className="text-lg font-black text-slate-900">Admin accounts could not be loaded</h1>
+          <p className="mt-2 text-sm font-semibold text-slate-500">{loadError}</p>
+          <button type="button" onClick={loadAdmins} className="mt-5 rounded-2xl bg-blue-600 px-5 py-3 text-sm font-black text-white hover:bg-blue-700">
+            Try again
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[linear-gradient(180deg,_#EFF6FF_0%,_#F8FAFC_32%)] p-6 lg:p-8">
       <div className="mx-auto max-w-7xl space-y-6">
@@ -146,7 +168,7 @@ export default function FoodSubadmins() {
             </div>
             <h1 className="text-3xl font-black tracking-tight text-slate-950">Administrators</h1>
             <p className="mt-1 text-sm font-semibold text-slate-500">
-              Manage Food and Taxi admins, assign Food zones, and control what each can open.
+              Add subadmins, assign their zones, and control what each can open.
             </p>
           </div>
 
@@ -163,9 +185,9 @@ export default function FoodSubadmins() {
         {/* Stats Blocks */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
-            <span className="text-xs font-black uppercase tracking-[0.16em] text-slate-400">Superadmins</span>
+            <span className="text-xs font-black uppercase tracking-[0.16em] text-slate-400">Admins</span>
             <div className="mt-2 flex items-baseline gap-2">
-              <span className="text-3xl font-black text-slate-900">{stats.superadmins}</span>
+              <span className="text-3xl font-black text-slate-900">{stats.fullAdmins}</span>
               <span className="text-xs font-bold text-slate-400">accounts</span>
             </div>
           </div>
@@ -308,13 +330,18 @@ export default function FoodSubadmins() {
                         </td>
                         <td className="px-6 py-4 text-right">
                           <div className="flex items-center justify-end gap-2">
-                            <button
-                              type="button"
-                              onClick={() => navigate(`/admin/food/management/admins/edit/${id}`)}
-                              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition-all hover:bg-slate-50 hover:text-slate-900"
-                            >
-                              <Pencil size={15} />
-                            </button>
+                            {/* Your own details are changed on the profile page; the server refuses edits of a main admin here. */}
+                            {(String(id) === myId || item.adminLevel !== 'platform_superadmin') && (
+                              <button
+                                type="button"
+                                title={String(id) === myId ? 'Edit your profile' : 'Edit'}
+                                aria-label={String(id) === myId ? 'Edit your profile' : `Edit ${item.name || 'admin'}`}
+                                onClick={() => navigate(String(id) === myId ? '/admin/food/profile' : `/admin/food/management/admins/edit/${id}`)}
+                                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition-all hover:bg-slate-50 hover:text-slate-900"
+                              >
+                                <Pencil size={15} />
+                              </button>
+                            )}
 
                             {!isSuper && (
                               <button

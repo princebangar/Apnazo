@@ -2,9 +2,10 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useFeatureFlags, moduleOn } from '@/config/featureFlags';
 import { ArrowLeft, Car, Check, ChevronRight, Loader2, LockKeyhole, MapPinned, Shield, UserRound } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { adminAPI } from '../../../../../services/api';
 import {
+  ADMIN_LEVEL_LABELS,
   FOOD_PERMISSION_RESOURCES,
   TAXI_PERMISSION_RESOURCES,
   getCreatableAdminTypes,
@@ -35,9 +36,9 @@ const initialForm = {
   active: true,
 };
 
-const SUPER_TITLES = { food_superadmin: 'Food Superadmin', taxi_superadmin: 'Taxi Superadmin' };
+const SUPER_TITLES = { food_superadmin: ADMIN_LEVEL_LABELS.food_superadmin, taxi_superadmin: ADMIN_LEVEL_LABELS.taxi_superadmin };
 const isSuperLevel = (level) => Boolean(SUPER_TITLES[level]);
-const SERVICE_LABELS = { food: 'Food', taxi: 'Taxi' };
+const SERVICE_LABELS = { food: 'Food', quickCommerce: 'Quick Commerce', taxi: 'Taxi', serviceProvider: 'Services' };
 
 const PermissionCheckbox = ({ checked, label, onChange }) => (
   <button
@@ -110,8 +111,9 @@ export default function FoodSubadminCreate() {
   const currentUser = normalizeFoodAdminProfile(currentUserRaw);
 
   const creatableTypes = useMemo(() => {
-    return getCreatableAdminTypes(currentUser);
-  }, [currentUser]);
+    // A Taxi Admin is offered only while the Taxi module is on.
+    return getCreatableAdminTypes(currentUser).filter((type) => type.value !== 'taxi_superadmin' || moduleOn(flags, 'taxi'));
+  }, [currentUser, flags]);
 
   const setField = (key, value) => setForm((current) => ({ ...current, [key]: value }));
 
@@ -236,7 +238,7 @@ export default function FoodSubadminCreate() {
   const accountPermissions = form.adminLevel === 'subadmin'
     ? [...form.permissions.map((resource) => `${resource}.read`), ...taxiPermissionsFrom(form.taxiLevels)]
     : [];
-  const services = servicesOfAccount(form.adminLevel, accountPermissions);
+  const services = servicesOfAccount(form.adminLevel, accountPermissions).filter((service) => moduleOn(flags, service));
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -293,11 +295,11 @@ export default function FoodSubadminCreate() {
         toast.success('Admin account updated.');
       } else {
         await adminAPI.createFoodAdminAccount(payload);
-        toast.success(isSuperLevel(form.adminLevel) ? 'Superadmin created successfully.' : 'Subadmin created successfully.');
+        toast.success(isSuperLevel(form.adminLevel) ? `${SUPER_TITLES[form.adminLevel]} created successfully.` : 'Subadmin created successfully.');
       }
       navigate('/admin/food/management/admins');
     } catch (error) {
-      toast.error(error?.message || error?.response?.data?.message || 'Unable to save admin.');
+      toast.error(error?.response?.data?.message || error?.message || 'Unable to save admin.');
     } finally {
       setSaving(false);
     }
@@ -309,6 +311,36 @@ export default function FoodSubadminCreate() {
         <div className="flex flex-col items-center gap-3">
           <Loader2 size={30} className="animate-spin text-blue-600" />
           <p className="text-xs font-black uppercase tracking-[0.24em] text-slate-400">Preparing setup form</p>
+        </div>
+      </div>
+    );
+  }
+
+  // The main admin is not edited here (the server refuses it): they change their own details on the profile page.
+  if (isEdit && form.adminLevel === 'platform_superadmin') {
+    const isMe = String(currentUserRaw?.id || currentUserRaw?._id || '') === String(id);
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center p-6">
+        <div className="w-full max-w-md rounded-3xl border border-slate-100 bg-white p-8 text-center shadow-sm">
+          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 text-amber-600">
+            <Shield size={22} />
+          </div>
+          <h1 className="text-xl font-black text-slate-950">{form.name}</h1>
+          <p className="mt-1 text-sm font-bold text-amber-700">{ADMIN_LEVEL_LABELS.platform_superadmin}</p>
+          <p className="mt-3 text-sm font-semibold text-slate-500">
+            This is the main admin account. It has access to every panel and creates the subadmins, so there are no permissions to set.
+            {isMe ? ' Change your name, phone or password in your profile.' : ' Only they can change their details, in their own profile.'}
+          </p>
+          <div className="mt-6 flex flex-wrap justify-center gap-2">
+            {isMe && (
+              <button type="button" onClick={() => navigate('/admin/food/profile')} className="rounded-2xl bg-blue-600 px-4 py-3 text-sm font-black text-white hover:bg-blue-700">
+                Open my profile
+              </button>
+            )}
+            <button type="button" onClick={() => navigate('/admin/food/management/admins')} className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black text-slate-700 hover:bg-slate-50">
+              Back to Admins
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -326,7 +358,7 @@ export default function FoodSubadminCreate() {
               <span className="text-slate-700">{isEdit ? 'Edit Admin' : 'Create Subadmin'}</span>
             </div>
             <h1 className="text-3xl font-black tracking-tight text-slate-950">
-              {isEdit ? 'Update Scoped Access' : isSuperLevel(form.adminLevel) ? 'Create Superadmin' : 'Create Scoped Subadmin'}
+              {isEdit ? 'Update Scoped Access' : isSuperLevel(form.adminLevel) ? `Create ${SUPER_TITLES[form.adminLevel]}` : 'Create Scoped Subadmin'}
             </h1>
             <p className="mt-2 max-w-2xl text-sm font-semibold text-slate-500">
               Choose the panels and sections this account may use, then limit Food access to the right zones.
@@ -374,7 +406,7 @@ export default function FoodSubadminCreate() {
                     type="email"
                     required
                     disabled={isEdit}
-                    placeholder="e.g. rahul@appezeto.com"
+                    placeholder="e.g. rahul@example.com"
                     value={form.email}
                     onChange={(e) => setField('email', e.target.value)}
                     className={`${inputClass} disabled:bg-slate-50 disabled:text-slate-400`}
@@ -489,7 +521,11 @@ export default function FoodSubadminCreate() {
                 disabled={isEdit}
                 className="mb-6 w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-800 outline-none focus:border-[#1D4ED8] focus:ring-4 focus:ring-blue-100 disabled:bg-slate-50"
               >
-                {creatableTypes.map((type) => (
+                {/* the level of an account being edited may not be one this admin can create */}
+                {(creatableTypes.some((type) => type.value === form.adminLevel)
+                  ? creatableTypes
+                  : [{ value: form.adminLevel, label: ADMIN_LEVEL_LABELS[form.adminLevel] || form.adminLevel }, ...creatableTypes]
+                ).map((type) => (
                   <option key={type.value} value={type.value}>
                     {type.label}
                   </option>

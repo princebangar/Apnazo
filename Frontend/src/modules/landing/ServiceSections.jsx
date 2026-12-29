@@ -27,7 +27,7 @@ export function ServiceIndex() {
     <section id="services" data-sec="index" className="ao-section az-index" aria-labelledby="az-index-h">
       <div className="ao-wrap">
         <div className="ao-sec-head ao-sec-head--center" data-reveal>
-          <h2 id="az-index-h" className="az-ruled"><span>{site.index.title}</span></h2>
+          {site.index.title && <h2 id="az-index-h" className="az-ruled"><span>{site.index.title}</span></h2>}
           <p className="ao-lead">{site.index.lead}</p>
         </div>
         <ul className="az-tiles" data-reveal>
@@ -67,7 +67,7 @@ function Widget({ w }) {
       </div>
       {w.steps && (
         <ol className="az-w__steps">
-          {w.steps.map((s, i) => <li key={i} className={i <= w.at ? 'is-done' : ''}><i>{i <= w.at && <Check size={10} strokeWidth={4} />}</i>{s}</li>)}
+          {w.steps.filter(Boolean).map((s, i) => <li key={i} className={i <= w.at ? 'is-done' : ''}><i>{i <= w.at && <Check size={10} strokeWidth={4} />}</i>{s}</li>)}
         </ol>
       )}
       {w.items && (
@@ -82,7 +82,7 @@ function Widget({ w }) {
       )}
       {w.chips && (
         <ul className="az-w__chips">
-          {w.chips.map((c, i) => <li key={i} className={i === w.on ? 'is-on' : ''}>{c}</li>)}
+          {w.chips.filter(Boolean).map((c, i) => <li key={i} className={i === w.on ? 'is-on' : ''}>{c}</li>)}
         </ul>
       )}
     </div>
@@ -103,7 +103,7 @@ function ServiceSection({ s, flip }) {
           </div>
           <div className="az-svc__copy" data-reveal>
             <p className="az-svc__name"><img src={iconSrc(s.art)} width="200" height="200" loading="lazy" alt="" />{s.name}{s.soon && <em className="az-soon">Coming soon</em>}</p>
-            <h2 id={`${s.key}-h`}>{s.title || s.line || s.name}</h2>
+            <h2 id={`${s.key}-h`}>{s.title}</h2>
             <p className="az-svc__body">{s.body}</p>
             <ul className="az-covers">
               {(s.covers || []).map(([icon, label], i) => <li key={i}><SiteIcon name={icon} size={19} />{label}</li>)}

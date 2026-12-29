@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { ArrowLeft, Boxes, Check, Pencil, Plus, Trash2, X } from "lucide-react"
-import toast from "react-hot-toast"
+import { toast } from "sonner"
 
 import { restaurantAPI, uploadAPI } from "@food/api"
 import useRestaurantBackNavigation from "@food/hooks/useRestaurantBackNavigation"

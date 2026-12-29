@@ -7,7 +7,7 @@ import { pic } from './services'
 import { SiteIcon } from './siteIcons'
 import { sectionOn, useSite } from './siteContent'
 import { ArrowButton, BrandMark, Faq, HeroWave, SiteFooter, SiteNav, StoreButton, useReveal, useSitePage } from './chrome'
-import { Steps, Things } from './sections'
+import { MapPlace, Rider, Steps, Things, Town } from './sections'
 
 const EASE = [0.22, 1, 0.36, 1]
 const TILES = ['food', 'quick', 'taxi', 'hotel'] // the four places of the banner (landing.css, .ao-svc__tile--*)
@@ -25,7 +25,7 @@ function RestaurantVisual({ c }) {
         <div className="ao-svc__grid">
           {c.tiles.slice(0, 4).map(({ img, icon, name, note }, i) => (
             <figure key={i} className={`ao-svc__tile ao-svc__tile--${TILES[i]}`}>
-              <img src={pic(img, 600)} alt="" loading="lazy" />
+              {img && <img src={pic(img, 600)} alt="" loading="lazy" />}
               <figcaption>
                 <span className={`ao-svc__ic ao-svc__ic--${TILES[i]}`}><SiteIcon name={icon} /></span>
                 <span className="ao-svc__name"><strong>{name}</strong><small>{note}</small></span>
@@ -39,25 +39,30 @@ function RestaurantVisual({ c }) {
   )
 }
 
-const RIDE_ROUTE = 'M 70 300 L 200 300 Q 220 300 220 280 L 220 140 Q 220 120 240 120 L 310 120'
+// The map in the rider's phone, drawn like the one on the home page (sections.jsx, same shape of data).
+const RIDE_ROUTE = 'M 92 300 L 184 300 Q 220 300 220 264 L 220 156 Q 220 120 256 120 L 268 120'
+const RIDE_BLOCKS = [[-10, -10, 60, 110, 'park'], [90, -10, 110, 110, 'sand'], [240, -10, 130, 110, 'lawn'], [-10, 140, 60, 140, 'sand'], [90, 140, 110, 140, 'park'], [240, 140, 130, 140, 'sand'],
+  [-10, 320, 60, 250, 'lawn'], [90, 320, 110, 250, 'sand'], [240, 320, 130, 250, 'park']]
+const RIDE_HOUSES = [[100, 8, 42, 40, 0], [150, 8, 42, 40, 1], [100, 58, 50, 34, 2], [158, 58, 34, 34, 0], [250, 54, 46, 38, 1], [102, 152, 44, 50, 0], [250, 152, 36, 52, 2], [294, 152, 40, 52, 0], [250, 214, 50, 54, 1],
+  [100, 330, 42, 44, 1], [150, 330, 42, 44, 2], [-4, 152, 46, 50, 1], [-4, 214, 46, 54, 0]]
+const RIDE_TREES = [[312, 72, 12], [168, 164, 11], [180, 188, 9], [112, 256, 12], [176, 252, 14], [312, 226, 9], [312, 252, 11], [260, 340, 12], [300, 346, 15], [38, 338, 9], [40, 78, 9]]
 
 function RiderVisual() {
   return (
     <div className="ao-phone" role="img" aria-label="The rider app: a map with the route from pickup to drop, and a new delivery to accept">
       <div className="ao-phone__screen">
         <svg className="ao-phone__map" viewBox="0 0 360 560" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
-          <rect width="360" height="560" fill="#e9f3e4" />
-          <g fill="#ffffff">
-            {[[0, 0, 50, 100], [90, 0, 110, 100], [240, 0, 120, 100], [0, 140, 50, 140], [90, 140, 110, 140], [240, 140, 120, 140], [0, 320, 50, 240], [90, 320, 110, 240], [240, 320, 120, 240]].map(([x, y, w, h]) => (
-              <rect key={`${x}-${y}`} x={x + 4} y={y + 4} width={w - 8} height={h - 8} rx="10" />
-            ))}
-          </g>
-          <rect x="102" y="152" width="86" height="116" rx="12" fill="#cfe8c6" />
-          <path d={RIDE_ROUTE} stroke="#fbd9b2" strokeWidth="8" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-          <path d={RIDE_ROUTE} className="ao-phone__route" stroke="#f57c0b" strokeWidth="6" fill="none" strokeLinecap="round" strokeLinejoin="round" pathLength="1" />
-          <circle cx="70" cy="300" r="10" fill="#0b5a35" />
-          <circle cx="310" cy="120" r="16" fill="#f57c0b" opacity=".2" />
-          <circle cx="310" cy="120" r="9" fill="#f57c0b" />
+          <rect width="360" height="560" fill="#3b5c4c" />
+          <path d="M 70 0 V 560 M 220 0 V 560 M 0 120 H 360 M 0 300 H 360" stroke="#fff" strokeOpacity=".4" strokeWidth="1.5" strokeDasharray="9 9" fill="none" />
+          <Town blocks={RIDE_BLOCKS} houses={RIDE_HOUSES} trees={RIDE_TREES}>
+            <ellipse cx="145" cy="226" rx="28" ry="14" fill="#7cc8e8" />
+          </Town>
+          <path d={RIDE_ROUTE} stroke="#fff" strokeOpacity=".5" strokeWidth="8" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+          <path d={RIDE_ROUTE} className="ao-phone__route" stroke="#ff8a1c" strokeWidth="8" fill="none" strokeLinecap="round" strokeLinejoin="round" pathLength="1" />
+          <circle className="ao-map__ping" cx="294" cy="120" r="22" fill="#ff8a1c" opacity=".3" />
+          <MapPlace x={70} y={300} icon="pot_of_food" scale={0.8} />
+          <Rider route={RIDE_ROUTE} className="ao-phone__rider" />
+          <MapPlace x={294} y={120} icon="house_with_garden" scale={0.8} />
         </svg>
         <div className="ao-phone__top">
           <span><span className="ao-dot ao-dot--green" />You are online</span>
@@ -85,7 +90,7 @@ function PageHero({ c, kind }) {
     <section className="ao-hero ao-hero--partner" data-sec="hero">
       <div className="ao-wrap ao-hero__grid">
         <div className="ao-hero__copy">
-          <motion.p className="ao-eyebrow" {...rise(0)}><span className="ao-dot" />{c.kicker}</motion.p>
+          {c.kicker && <motion.p className="ao-eyebrow" {...rise(0)}><span className="ao-dot" />{c.kicker}</motion.p>}
           <motion.h1 className="ao-h1--sm" {...rise(1)}>{c.title}</motion.h1>
           <motion.p className="ao-hero__lead" {...rise(2)}>{c.lead}</motion.p>
           <motion.div className="ao-hero__actions" {...rise(3)}>
@@ -154,15 +159,15 @@ function Closing({ c, hero, kind }) {
             <h2>{c.title} <span>{c.accent}</span></h2>
             <p>{c.body}</p>
             <ul className="ao-close__chips">
-              {c.chips.map((t, i) => <li key={i}><Check size={14} strokeWidth={3} aria-hidden="true" />{t}</li>)}
+              {c.chips.filter(Boolean).map((t, i) => <li key={i}><Check size={14} strokeWidth={3} aria-hidden="true" />{t}</li>)}
             </ul>
             {hero.button[0]
               ? <ArrowButton to={hero.button[1]} tone="light">{hero.button[0]}</ArrowButton>
               : <StoreButton app={app} top="Get the rider app on" tone="light" />}
           </div>
           <div className="ao-close__art" aria-hidden="true">
-            <img className="ao-close__p ao-close__p--a" src={pic(c.image, 700)} alt="" loading="lazy" />
-            <img className="ao-close__p ao-close__p--b" src={pic(c.image2, 700)} alt="" loading="lazy" />
+            {c.image && <img className="ao-close__p ao-close__p--a" src={pic(c.image, 700)} alt="" loading="lazy" />}
+            {c.image2 && <img className="ao-close__p ao-close__p--b" src={pic(c.image2, 700)} alt="" loading="lazy" />}
             <span className="ao-close__logo"><BrandMark size={76} /></span>
           </div>
         </div>

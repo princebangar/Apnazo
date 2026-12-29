@@ -23,7 +23,7 @@ function Hero({ c, open }) {
       <div className="ao-wrap ao-hero__grid">
         <div className="ao-hero__copy">
           <p className="az-script az-hub__tag">{c.tag}</p>
-          <h1 className="ao-h1--sm">{c.title} <span className="ao-hl">{c.accent}</span></h1>
+          {(c.title || c.accent) && <h1 className="ao-h1--sm">{c.title} <span className="ao-hl">{c.accent}</span></h1>}
           <p className="ao-hero__lead">{c.lead}</p>
           {c.button && (
             <div className="ao-hero__actions">
@@ -38,7 +38,7 @@ function Hero({ c, open }) {
           )}
         </div>
         <div className={`az-svc__art az-hub__art ${c.image2 ? "has-two" : ""}`} aria-hidden="true">
-          <img className="az-svc__photo" src={pic(c.image, 1000)} alt="" />
+          {c.image && <img className="az-svc__photo" src={pic(c.image, 1000)} alt="" />}
           {c.image2 && <img className="az-svc__photo2" src={pic(c.image2, 500)} alt="" />}
           {c.card.on && (
             <div className="az-w">
@@ -61,7 +61,7 @@ function Choose({ c, open, soon }) {
     <section id="choose" data-sec="choose" className="ao-section az-hub__choose" aria-labelledby="hub-h">
       <div className="ao-wrap">
         <div className="ao-sec-head ao-sec-head--center" data-reveal>
-          <h2 id="hub-h" className="az-ruled"><span>{c.title}</span></h2>
+          {c.title && <h2 id="hub-h" className="az-ruled"><span>{c.title}</span></h2>}
           <p className="ao-lead">{c.lead}</p>
         </div>
         <div className="az-hub__live">
@@ -73,7 +73,7 @@ function Choose({ c, open, soon }) {
                 <strong>{o.name}</strong>
                 <span>{o.body}</span>
                 <span className="az-hub__free">{o.note && <><Check size={15} strokeWidth={3} aria-hidden="true" />{o.note}</>}</span>
-                <span className="ao-btn ao-btn--primary">{o.button || "Get started"} <ArrowRight size={17} strokeWidth={2.4} aria-hidden="true" /></span>
+                {o.button && <span className="ao-btn ao-btn--primary">{o.button} <ArrowRight size={17} strokeWidth={2.4} aria-hidden="true" /></span>}
               </span>
             </SiteLink>
           ))}

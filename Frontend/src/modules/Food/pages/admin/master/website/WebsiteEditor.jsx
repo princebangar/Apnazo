@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { NavLink, useParams } from "react-router-dom"
-import { ChevronRight, ExternalLink, Loader2, Monitor, RotateCcw, Smartphone } from "lucide-react"
+import { ChevronRight, ExternalLink, Info, Loader2, Monitor, RotateCcw, Smartphone } from "lucide-react"
 import { toast } from "sonner"
 import { platformSettingsAPI } from "@food/api"
+import { confirmDialog } from "@/core/components/confirm/confirmDialog"
 import { DEFAULTS } from "@/modules/landing/content"
 import { changedOnly, pageContent, previewUrl, setSavedPage, useSite } from "@/modules/landing/siteContent"
 import { Fields, LinkOptions, Order, Switch } from "./fields"
-import { SCHEMA, problems } from "./siteSchema"
+import { SCHEMA, getAt, problems } from "./siteSchema"
 
 /**
  * Master > Website: the public pages, edited beside a live preview. The preview is the real page in an iframe, given the unsaved
@@ -28,20 +29,37 @@ const kept = {}
 
 const VIEW = { desktop: 1280, phone: 390 }
 
-function Preview({ page, draft, show, onPick }) {
+/**
+ * Where the admin is in the form, for the preview: the section, the path, and what the page should be showing there.
+ * `at` is { group, path, kind, seen, name } (see focusField), or only { group } when a section was opened.
+ */
+function placeOf(draft, { group, path = [], kind = "", seen, name }) {
+  let sec = seen || group
+  if (group === "services") {
+    const s = path[1] !== undefined ? draft.services[path[1]] : draft.services.find((x) => x.on !== false && x.detail !== false)
+    sec = s ? `service-${s.key}` : group
+  }
+  const value = kind === "entry" ? name : ["text", "area", "link", "image", "art"].includes(kind) ? getAt(draft, path) : ""
+  return { sec, kind, path: path.length ? path : [group], value: String(value ?? "").trim() }
+}
+
+function Preview({ page, draft, at, off, onPick }) {
   const frame = useRef(null)
   const box = useRef(null)
   const landing = useSite("landing")
   const [view, setView] = useState("desktop")
   const [size, setSize] = useState({ w: 0, h: 0 })
-  const [ready, setReady] = useState(false)
+  const [ready, setReady] = useState(0) // counts the loads of the page in the frame: each one needs the draft again
+  const [shown, setShown] = useState(true)
+  const last = useRef({})
 
   const send = useCallback((msg) => frame.current?.contentWindow?.postMessage({ apz: "editor", ...msg }, window.location.origin), [])
 
   useEffect(() => {
     const on = (e) => {
       if (e.origin !== window.location.origin || e.source !== frame.current?.contentWindow || e.data?.apz !== "preview") return
-      if (e.data.ready) setReady(true)
+      if (e.data.ready) setReady((n) => n + 1)
+      if (e.data.shown !== undefined) setShown(e.data.shown)
       if (e.data.pick) onPick(String(e.data.pick))
     }
     window.addEventListener("message", on)
@@ -50,12 +68,18 @@ function Preview({ page, draft, show, onPick }) {
 
   useEffect(() => {
     if (!ready) return undefined
-    const t = setTimeout(() => send({ pages: { landing, [page]: draft } }), 80)
+    const t = setTimeout(() => {
+      // go to the section when the admin moves to another field, or the view changes; typing must not move the page around
+      const jump = last.current.at !== at || last.current.view !== view || last.current.ready !== ready
+      last.current = { at, view, ready }
+      send({ pages: { landing, [page]: draft }, at: at ? placeOf(draft, at) : null, jump })
+    }, 80)
     return () => clearTimeout(t)
-  }, [ready, draft, landing, page, send])
+  }, [ready, draft, landing, page, at, view, send])
 
-  // again after a switch between computer and phone: the section has moved
-  useEffect(() => { if (ready && show) send({ show: show.id }) }, [ready, show, view, send])
+  const inTab = at?.seen === "tab"
+  const note = !at || inTab || (shown && !off) ? "" : off ? "This section is hidden. Switch it on to see it here."
+    : view === "phone" ? "This does not show on a phone. Look in the Computer view." : "This is not on the page right now. It is switched off, or shows only on a phone."
 
   useLayoutEffect(() => {
     const ro = new ResizeObserver(([e]) => setSize({ w: e.contentRect.width, h: e.contentRect.height }))
@@ -76,6 +100,15 @@ function Preview({ page, draft, show, onPick }) {
           ))}
         </div>
       </div>
+      {/* the browser tab, so the page's title can be seen too */}
+      <div className="flex items-center gap-2 border-b border-neutral-200 bg-neutral-100 px-3 pt-1.5">
+        <p className={`flex min-w-0 max-w-[280px] items-center gap-2 rounded-t-lg bg-white px-3 py-1.5 text-xs text-neutral-800 ${inTab ? "outline-dashed outline-2 outline-blue-600" : ""}`} title="Browser tab title">
+          <img src="/super-app-logo.png" alt="" className="h-3.5 w-3.5 shrink-0" />
+          <span className="truncate">{draft.title || "No title"}</span>
+        </p>
+        <span className="hidden truncate text-xs text-neutral-500 sm:block">Browser tab</span>
+      </div>
+      {note && <p role="status" className="flex items-center gap-1.5 border-b border-amber-200 bg-amber-50 px-3 py-1.5 text-xs text-amber-900"><Info className="h-3.5 w-3.5 shrink-0" />{note}</p>}
       <div ref={box} className="relative min-h-0 flex-1 overflow-hidden bg-neutral-200">
         {!ready && <Loader2 className="absolute left-1/2 top-1/2 h-6 w-6 -translate-x-1/2 -translate-y-1/2 animate-spin text-neutral-500" />}
         <iframe
@@ -93,9 +126,10 @@ function Editor({ page }) {
   const [saved, setSaved] = useState(null) // { content (complete), rev }
   const [draft, setDraft] = useState(null)
   const [failed, setFailed] = useState("")
+  const [offline, setOffline] = useState(false) // no answer at all: the server is restarting or the internet is down
   const [busy, setBusy] = useState(false)
   const [open, setOpen] = useState("hero")
-  const [show, setShow] = useState(null)
+  const [at, setAt] = useState(null) // where the admin is in the form; the preview follows it
   const [tab, setTab] = useState("edit") // small screens: one of the two at a time
 
   const load = useCallback(async () => {
@@ -108,10 +142,16 @@ function Editor({ page }) {
       setDraft(kept[page]?.rev === rev ? kept[page].draft : full)
       if (kept[page] && kept[page].rev !== rev) { delete kept[page]; toast.info("This page was changed by someone else. You are seeing the latest version.") }
     } catch (err) {
-      setFailed(err?.response?.data?.message || "Could not load this page's content.")
+      setOffline(!err?.response)
+      setFailed(err?.response?.data?.message || (err?.response ? "Could not load this page's content." : "The server is not answering. Trying again by itself..."))
     }
   }, [page])
   useEffect(() => { load() }, [load])
+  useEffect(() => {
+    if (!failed || !offline) return undefined
+    const t = setTimeout(load, 4000)
+    return () => clearTimeout(t)
+  }, [failed, offline, load])
 
   const dirty = Boolean(draft) && !same(draft, saved.content)
   useEffect(() => {
@@ -128,6 +168,7 @@ function Editor({ page }) {
 
   const save = async () => {
     if (issues.length) { setOpen(issues[0].group); toast.error(issues[0].text); return }
+    if (!(await confirmDialog({ title: "Save changes?", message: `"${PAGES[page].label}" changes on the website at once, for every visitor.`, confirmText: "Yes, save", cancelText: "Not now", tone: "default", icon: "help" }))) return
     setBusy(true)
     try {
       const content = changedOnly(page, draft)
@@ -143,7 +184,9 @@ function Editor({ page }) {
       setBusy(false)
     }
   }
-  const cancel = () => { if (window.confirm("Throw away the changes you have not saved?")) setDraft(saved.content) }
+  const cancel = async () => {
+    if (await confirmDialog({ title: "Discard changes?", message: "Everything you changed since the last save goes back to how it was.", confirmText: "Yes, discard", cancelText: "Keep editing", tone: "danger", icon: "alert" })) setDraft(saved.content)
+  }
 
   // a section picked in the preview opens in the form
   const pick = useCallback((id) => {
@@ -165,11 +208,14 @@ function Editor({ page }) {
     const next = open === g.id ? "" : g.id
     setOpen(next)
     if (!next) return
-    const first = g.id === "services" ? draft.services.find((s) => s.on !== false && s.detail !== false) : null
-    setShow({ id: first ? `service-${first.key}` : g.id })
+    setAt({ group: g.id })
   }
-  const reset = (g) => {
-    if (!window.confirm(`Put the original content back in "${g.label}"? Nothing changes on the website until you save.`)) return
+  const focusField = (g, e) => {
+    const el = e.target.closest("[data-at]")
+    if (el) setAt({ group: g.id, path: el.dataset.at.split("."), kind: el.dataset.kind, seen: el.dataset.seen, name: el.dataset.name })
+  }
+  const reset = async (g) => {
+    if (!(await confirmDialog({ title: "Reset this section?", message: `The original content goes back into "${g.label}". Nothing changes on the website until you save.`, confirmText: "Yes, reset", tone: "danger", icon: "alert" }))) return
     setDraft({ ...draft, ...Object.fromEntries(g.keys.map((k) => [k, DEFAULTS[page][k]])) })
   }
 
@@ -192,8 +238,8 @@ function Editor({ page }) {
           <LinkOptions />
           <ul className="divide-y divide-neutral-200">
             {rows.map((g) => {
-              const at = g.fixed ? -1 : sections.findIndex((s) => s.id === g.id)
-              const on = at < 0 || sections[at].on !== false
+              const pos = g.fixed ? -1 : sections.findIndex((s) => s.id === g.id)
+              const on = pos < 0 || sections[pos].on !== false
               const bad = issues.some((p) => p.group === g.id)
               return (
                 <li key={g.id} id={`site-group-${g.id}`}>
@@ -204,17 +250,17 @@ function Editor({ page }) {
                       {!on && <span className="shrink-0 rounded-full bg-neutral-200 px-2 py-0.5 text-xs text-neutral-700">Hidden</span>}
                       {bad && <span className="h-2 w-2 shrink-0 rounded-full bg-red-500" title="Something here needs fixing" />}
                     </button>
-                    {at >= 0 && (
+                    {pos >= 0 && (
                       <>
-                        <Order i={at} n={sections.length} onMove={(to) => { const next = [...sections]; next.splice(to, 0, ...next.splice(at, 1)); setSections(next) }} />
-                        <Switch label={`Show ${g.label}`} on={on} onChange={(v) => setSections(sections.map((s, i) => (i === at ? { ...s, on: v } : s)))} />
+                        <Order i={pos} n={sections.length} onMove={(to) => { const next = [...sections]; next.splice(to, 0, ...next.splice(pos, 1)); setSections(next); setAt({ group: g.id }) }} />
+                        <Switch label={`Show ${g.label}`} on={on} onChange={(v) => { setSections(sections.map((s, i) => (i === pos ? { ...s, on: v } : s))); if (v) setAt({ group: g.id }) }} />
                       </>
                     )}
                   </div>
                   {open === g.id && (
-                    <div className="border-t border-neutral-100 px-3 pb-4 pt-3">
+                    <div className="border-t border-neutral-100 px-3 pb-4 pt-3" onFocus={(e) => focusField(g, e)}>
                       {issues.filter((p) => p.group === g.id).map((p, i) => <p key={i} className="mb-2 rounded-md bg-red-50 px-2.5 py-1.5 text-xs text-red-700">{p.text}</p>)}
-                      <Fields fields={g.fields} value={draft} onChange={setDraft} onFocusItem={(key) => setShow({ id: g.id === "services" ? `service-${key}` : g.id })} />
+                      <Fields fields={g.fields} value={draft} onChange={setDraft} />
                       {g.keys.some((k) => !same(draft[k], DEFAULTS[page][k])) && <button type="button" className="mt-4 inline-flex items-center gap-1.5 text-xs text-neutral-600 hover:text-neutral-900" onClick={() => reset(g)}><RotateCcw className="h-3.5 w-3.5" />Reset this section to the original</button>}
                     </div>
                   )}
@@ -224,7 +270,7 @@ function Editor({ page }) {
           </ul>
         </div>
         <div className={`min-h-0 ${tab === "preview" ? "" : "hidden"} lg:block`}>
-          <Preview page={page} draft={draft} show={show} onPick={pick} />
+          <Preview page={page} draft={draft} at={at} off={Boolean(at) && sections.some((s) => s.id === at.group && s.on === false)} onPick={pick} />
         </div>
       </div>
     </>

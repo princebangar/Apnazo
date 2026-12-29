@@ -236,63 +236,64 @@ html:has(.ao) { scroll-behavior: auto; }
 .ao-timeline__d { font-size: 13.5px; color: rgba(255, 255, 255, 0.74); }
 .ao-track .ao-timeline li { opacity: 0.55; }
 
-/* one ride every 9 s while the section is on screen: steps light up, the route draws, the rider rides it, "Delivered", again */
+/* one ride every 6 s while the map is on screen: the rider is there from the first frame and sets off at once, the route draws
+   behind it, "Delivered", again. The ride itself takes 2.5 s. */
 .ao-timeline li, .ao-timeline__dot, .ao-map__route, .ao-map__rider, .ao-map__done, .ao-map__eta-a, .ao-map__eta-b {
-  animation-duration: 9s; animation-iteration-count: infinite; animation-timing-function: linear; animation-play-state: paused; animation-fill-mode: both;
+  animation-duration: 6s; animation-iteration-count: infinite; animation-timing-function: linear; animation-play-state: paused; animation-fill-mode: both;
 }
 .is-live :is(.ao-timeline li, .ao-timeline__dot, .ao-map__route, .ao-map__rider, .ao-map__done, .ao-map__eta-a, .ao-map__eta-b) { animation-play-state: running; }
-@keyframes ao-tl-0 { 0%, 2% { background: transparent; border-color: rgba(255, 255, 255, 0.5); color: transparent; transform: scale(0.85); } 5% { transform: scale(1.18); } 7%, 92% { background: var(--orange); border-color: var(--orange); color: #fff; transform: scale(1); } 97%, 100% { background: transparent; border-color: rgba(255, 255, 255, 0.5); color: transparent; transform: scale(0.85); } }
-@keyframes ao-tlt-0 { 0%, 2% { opacity: 0.55; } 5%, 92% { opacity: 1; } 97%, 100% { opacity: 0.55; } }
+@keyframes ao-tl-0 { 0%, 0% { background: transparent; border-color: rgba(255, 255, 255, 0.5); color: transparent; transform: scale(0.85); } 3% { transform: scale(1.18); } 6%, 90% { background: var(--orange); border-color: var(--orange); color: #fff; transform: scale(1); } 95%, 100% { background: transparent; border-color: rgba(255, 255, 255, 0.5); color: transparent; transform: scale(0.85); } }
+@keyframes ao-tlt-0 { 0%, 0% { opacity: 0.55; } 3%, 90% { opacity: 1; } 95%, 100% { opacity: 0.55; } }
 .ao-tl--0 .ao-timeline__dot { animation-name: ao-tl-0; }
 .ao-tl--0 { animation-name: ao-tlt-0; }
-@keyframes ao-tl-1 { 0%, 11% { background: transparent; border-color: rgba(255, 255, 255, 0.5); color: transparent; transform: scale(0.85); } 14% { transform: scale(1.18); } 16%, 92% { background: var(--orange); border-color: var(--orange); color: #fff; transform: scale(1); } 97%, 100% { background: transparent; border-color: rgba(255, 255, 255, 0.5); color: transparent; transform: scale(0.85); } }
-@keyframes ao-tlt-1 { 0%, 11% { opacity: 0.55; } 14%, 92% { opacity: 1; } 97%, 100% { opacity: 0.55; } }
+@keyframes ao-tl-1 { 0%, 3% { background: transparent; border-color: rgba(255, 255, 255, 0.5); color: transparent; transform: scale(0.85); } 6% { transform: scale(1.18); } 9%, 90% { background: var(--orange); border-color: var(--orange); color: #fff; transform: scale(1); } 95%, 100% { background: transparent; border-color: rgba(255, 255, 255, 0.5); color: transparent; transform: scale(0.85); } }
+@keyframes ao-tlt-1 { 0%, 3% { opacity: 0.55; } 6%, 90% { opacity: 1; } 95%, 100% { opacity: 0.55; } }
 .ao-tl--1 .ao-timeline__dot { animation-name: ao-tl-1; }
 .ao-tl--1 { animation-name: ao-tlt-1; }
-@keyframes ao-tl-2 { 0%, 21% { background: transparent; border-color: rgba(255, 255, 255, 0.5); color: transparent; transform: scale(0.85); } 24% { transform: scale(1.18); } 26%, 92% { background: var(--orange); border-color: var(--orange); color: #fff; transform: scale(1); } 97%, 100% { background: transparent; border-color: rgba(255, 255, 255, 0.5); color: transparent; transform: scale(0.85); } }
-@keyframes ao-tlt-2 { 0%, 21% { opacity: 0.55; } 24%, 92% { opacity: 1; } 97%, 100% { opacity: 0.55; } }
+@keyframes ao-tl-2 { 0%, 6% { background: transparent; border-color: rgba(255, 255, 255, 0.5); color: transparent; transform: scale(0.85); } 9% { transform: scale(1.18); } 12%, 90% { background: var(--orange); border-color: var(--orange); color: #fff; transform: scale(1); } 95%, 100% { background: transparent; border-color: rgba(255, 255, 255, 0.5); color: transparent; transform: scale(0.85); } }
+@keyframes ao-tlt-2 { 0%, 6% { opacity: 0.55; } 9%, 90% { opacity: 1; } 95%, 100% { opacity: 0.55; } }
 .ao-tl--2 .ao-timeline__dot { animation-name: ao-tl-2; }
 .ao-tl--2 { animation-name: ao-tlt-2; }
-@keyframes ao-tl-3 { 0%, 33% { background: transparent; border-color: rgba(255, 255, 255, 0.5); color: transparent; transform: scale(0.85); } 36% { transform: scale(1.18); } 38%, 92% { background: var(--orange); border-color: var(--orange); color: #fff; transform: scale(1); } 97%, 100% { background: transparent; border-color: rgba(255, 255, 255, 0.5); color: transparent; transform: scale(0.85); } }
-@keyframes ao-tlt-3 { 0%, 33% { opacity: 0.55; } 36%, 92% { opacity: 1; } 97%, 100% { opacity: 0.55; } }
+@keyframes ao-tl-3 { 0%, 10% { background: transparent; border-color: rgba(255, 255, 255, 0.5); color: transparent; transform: scale(0.85); } 13% { transform: scale(1.18); } 16%, 90% { background: var(--orange); border-color: var(--orange); color: #fff; transform: scale(1); } 95%, 100% { background: transparent; border-color: rgba(255, 255, 255, 0.5); color: transparent; transform: scale(0.85); } }
+@keyframes ao-tlt-3 { 0%, 10% { opacity: 0.55; } 13%, 90% { opacity: 1; } 95%, 100% { opacity: 0.55; } }
 .ao-tl--3 .ao-timeline__dot { animation-name: ao-tl-3; }
 .ao-tl--3 { animation-name: ao-tlt-3; }
-@keyframes ao-tl-4 { 0%, 62% { background: transparent; border-color: rgba(255, 255, 255, 0.5); color: transparent; transform: scale(0.85); } 65% { transform: scale(1.18); } 67%, 92% { background: var(--orange); border-color: var(--orange); color: #fff; transform: scale(1); } 97%, 100% { background: transparent; border-color: rgba(255, 255, 255, 0.5); color: transparent; transform: scale(0.85); } }
-@keyframes ao-tlt-4 { 0%, 62% { opacity: 0.55; } 65%, 92% { opacity: 1; } 97%, 100% { opacity: 0.55; } }
+@keyframes ao-tl-4 { 0%, 34% { background: transparent; border-color: rgba(255, 255, 255, 0.5); color: transparent; transform: scale(0.85); } 37% { transform: scale(1.18); } 40%, 90% { background: var(--orange); border-color: var(--orange); color: #fff; transform: scale(1); } 95%, 100% { background: transparent; border-color: rgba(255, 255, 255, 0.5); color: transparent; transform: scale(0.85); } }
+@keyframes ao-tlt-4 { 0%, 34% { opacity: 0.55; } 37%, 90% { opacity: 1; } 95%, 100% { opacity: 0.55; } }
 .ao-tl--4 .ao-timeline__dot { animation-name: ao-tl-4; }
 .ao-tl--4 { animation-name: ao-tlt-4; }
-@keyframes ao-tl-5 { 0%, 77% { background: transparent; border-color: rgba(255, 255, 255, 0.5); color: transparent; transform: scale(0.85); } 80% { transform: scale(1.18); } 82%, 92% { background: var(--orange); border-color: var(--orange); color: #fff; transform: scale(1); } 97%, 100% { background: transparent; border-color: rgba(255, 255, 255, 0.5); color: transparent; transform: scale(0.85); } }
-@keyframes ao-tlt-5 { 0%, 77% { opacity: 0.55; } 80%, 92% { opacity: 1; } 97%, 100% { opacity: 0.55; } }
+@keyframes ao-tl-5 { 0%, 47% { background: transparent; border-color: rgba(255, 255, 255, 0.5); color: transparent; transform: scale(0.85); } 50% { transform: scale(1.18); } 53%, 90% { background: var(--orange); border-color: var(--orange); color: #fff; transform: scale(1); } 95%, 100% { background: transparent; border-color: rgba(255, 255, 255, 0.5); color: transparent; transform: scale(0.85); } }
+@keyframes ao-tlt-5 { 0%, 47% { opacity: 0.55; } 50%, 90% { opacity: 1; } 95%, 100% { opacity: 0.55; } }
 .ao-tl--5 .ao-timeline__dot { animation-name: ao-tl-5; }
 .ao-tl--5 { animation-name: ao-tlt-5; }
 
 .ao-map { position: relative; border-radius: 28px; overflow: hidden; background: #fff; box-shadow: 0 40px 70px -30px rgba(0, 0, 0, 0.6); }
 .ao-map > svg { display: block; width: 100%; height: auto; aspect-ratio: 560 / 400; }
 .ao-map__route { stroke-dasharray: 1; stroke-dashoffset: 1; animation-name: ao-route; }
-.ao-map__rider { offset-distance: 0%; offset-rotate: auto; opacity: 0; animation-name: ao-rider; }
+.ao-map__rider { offset-distance: 0%; offset-rotate: auto; animation-name: ao-rider; }
 .ao-map__done { animation-name: ao-done; }
 .ao-map__eta-a { animation-name: ao-eta-a; }
 .ao-map__eta-b { animation-name: ao-eta-b; }
 @keyframes ao-route {
-  0%, 34% { stroke-dashoffset: 1; opacity: 1; animation-timing-function: cubic-bezier(0.4, 0.1, 0.5, 1); }
-  78% { stroke-dashoffset: 0; opacity: 1; }
-  90% { stroke-dashoffset: 0; opacity: 1; }
-  97%, 100% { stroke-dashoffset: 0; opacity: 0; }
+  0%, 2% { stroke-dashoffset: 1; opacity: 1; animation-timing-function: cubic-bezier(0.3, 0.2, 0.5, 1); }
+  44%, 90% { stroke-dashoffset: 0; opacity: 1; }
+  95% { stroke-dashoffset: 0; opacity: 0; }
+  95.01%, 100% { stroke-dashoffset: 1; opacity: 0; }
 }
 @keyframes ao-rider {
-  0%, 30% { offset-distance: 0%; opacity: 0; }
-  34% { offset-distance: 0%; opacity: 1; animation-timing-function: cubic-bezier(0.4, 0.1, 0.5, 1); }
-  78% { offset-distance: 100%; opacity: 1; }
-  90% { offset-distance: 100%; opacity: 1; }
-  97%, 100% { offset-distance: 100%; opacity: 0; }
+  0%, 2% { offset-distance: 0%; opacity: 1; animation-timing-function: cubic-bezier(0.3, 0.2, 0.5, 1); }
+  44%, 90% { offset-distance: 100%; opacity: 1; }
+  95% { offset-distance: 100%; opacity: 0; }
+  95.01% { offset-distance: 0%; opacity: 0; }
+  100% { offset-distance: 0%; opacity: 1; }
 }
 @keyframes ao-done {
-  0%, 77% { opacity: 0; transform: translateY(8px) scale(0.9); }
-  80%, 90% { opacity: 1; transform: none; }
-  96%, 100% { opacity: 0; transform: translateY(-6px); }
+  0%, 46% { opacity: 0; transform: translateY(8px) scale(0.9); }
+  49%, 90% { opacity: 1; transform: none; }
+  95%, 100% { opacity: 0; transform: translateY(-6px); }
 }
-@keyframes ao-eta-a { 0%, 76% { opacity: 1; transform: none; } 79%, 94% { opacity: 0; transform: translateY(-6px); } 100% { opacity: 1; transform: none; } }
-@keyframes ao-eta-b { 0%, 77% { opacity: 0; transform: translateY(6px); } 80%, 92% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; } }
+@keyframes ao-eta-a { 0%, 45% { opacity: 1; transform: none; } 48%, 94% { opacity: 0; transform: translateY(-6px); } 100% { opacity: 1; transform: none; } }
+@keyframes ao-eta-b { 0%, 46% { opacity: 0; transform: translateY(6px); } 49%, 90% { opacity: 1; transform: none; } 95%, 100% { opacity: 0; } }
 @supports not (offset-path: path('M0 0')) { .ao-map__rider { display: none; } }
 .ao-map__done {
   position: absolute; top: 14px; left: 14px; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px;
@@ -477,10 +478,10 @@ html:has(.ao) { scroll-behavior: auto; }
 .ao-kot__chip--b { left: -36px; bottom: -4px; animation-delay: -3s; }
 
 .ao-phone { width: 300px; padding: 10px; border-radius: 44px; background: #1d1a16; box-shadow: var(--shadow-lg); }
-.ao-phone__screen { position: relative; height: 560px; border-radius: 36px; overflow: hidden; background: #e9f3e4; }
+.ao-phone__screen { position: relative; height: 560px; border-radius: 36px; overflow: hidden; background: #3b5c4c; }
 .ao-phone__map { position: absolute; inset: 0; width: 100%; height: 100%; }
-.ao-phone__route { stroke-dasharray: 1; stroke-dashoffset: 1; animation: ao-draw 2.2s 0.6s cubic-bezier(0.45, 0, 0.25, 1) forwards; }
-@keyframes ao-draw { to { stroke-dashoffset: 0; } }
+.ao-phone__route { stroke-dasharray: 1; stroke-dashoffset: 1; animation: ao-route 4.6s linear 0.3s infinite both; }
+.ao-phone__rider { animation: ao-rider 4.6s linear 0.3s infinite both; }
 .ao-phone__top { position: absolute; top: 16px; left: 14px; right: 14px; display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: #fff; border-radius: 14px; box-shadow: var(--shadow-md); font-size: 13.5px; font-weight: 700; }
 .ao-phone__top > span:first-child { display: inline-flex; align-items: center; gap: 8px; }
 .ao-switch { width: 38px; height: 22px; border-radius: 999px; background: var(--line-2); padding: 3px; }
@@ -609,3 +610,6 @@ html:has(.ao) { scroll-behavior: auto; }
   .ao-svc__ic { width: 32px; height: 32px; border-radius: 10px; }
   .ao-svc__chip { display: none; }
 }
+
+/* words an admin has cleared in Master > Website leave no gap behind */
+.ao :is(h1, h2, h3, h4, p, small, strong):empty { display: none; }

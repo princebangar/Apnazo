@@ -9,7 +9,7 @@ import { FONT_HREF, reducedMotion } from './content'
 import { BrandMark, Logo } from '@/shared/components/ApnazoLogo'
 import { iconSrc } from './services'
 import { SiteIcon } from './siteIcons'
-import { IS_PREVIEW, linkLeads, serviceDetail, shownServices, useSite } from './siteContent'
+import { IS_PREVIEW, linkLeads, serviceDetail, shownServices, usePreviewAt, useSite } from './siteContent'
 
 export { BrandMark, Logo }
 
@@ -236,6 +236,9 @@ export function ArrowButton({ to, tone = 'link', children }) {
 export function Faq({ items }) {
   const [open, setOpen] = useState(0)
   const base = useId()
+  // the question being edited in Master > Website opens in the preview
+  const at = usePreviewAt()
+  useEffect(() => { if (at?.[0] === 'faq' && at[1] === 'items' && at[2] !== undefined) setOpen(Number(at[2])) }, [at])
   return (
     <div className="ao-faq">
       {items.map(([q, a], i) => {
@@ -302,6 +305,17 @@ export function SiteNav() {
     return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', esc) }
   }, [partnersOpen, servicesOpen])
 
+  // while the menu is edited in Master > Website, the preview keeps the part being edited open
+  const at = usePreviewAt()
+  useEffect(() => {
+    if (!at) return
+    const inNav = at[0] === 'nav'
+    const phone = window.matchMedia('(max-width: 960px)').matches
+    setMenuOpen(inNav && phone)
+    setPartnersOpen(inNav && !phone && (at[1] === 'links' || at[1] === 'signin'))
+    setServicesOpen(false)
+  }, [at])
+
   const close = () => { setMenuOpen(false); setServicesOpen(false) }
   const target = (s) => (serviceDetail(site, s) ? `/#${s.key}` : '/#services')
   const links = [['/#how', nav.how], ['/#why', nav.why]].filter(([to, label]) => label && linkLeads(site, to))
@@ -315,7 +329,7 @@ export function SiteNav() {
         </Link>
 
         <nav className="ao-nav__links" aria-label="Main">
-          {services.length > 0 && <div className="ao-dd" ref={svcRef}>
+          {services.length > 0 && nav.services && <div className="ao-dd" ref={svcRef}>
             <button type="button" aria-expanded={servicesOpen} aria-haspopup="true" onClick={() => setServicesOpen((v) => !v)}>
               {nav.services} <ChevronDown size={15} strokeWidth={2} aria-hidden="true" className="ao-dd__chev" />
             </button>
@@ -339,7 +353,7 @@ export function SiteNav() {
             </AnimatePresence>
           </div>}
           {links.map(([to, label]) => <SiteLink key={to} to={to} onClick={close}>{label}</SiteLink>)}
-          <div className="ao-dd" ref={ddRef}>
+          {nav.partner && <div className="ao-dd" ref={ddRef}>
             <button type="button" aria-expanded={partnersOpen} aria-haspopup="true" onClick={() => setPartnersOpen((v) => !v)}>
               {nav.partner} <ChevronDown size={15} strokeWidth={2} aria-hidden="true" className="ao-dd__chev" />
             </button>
@@ -359,18 +373,18 @@ export function SiteNav() {
                       <ArrowUpRight className="ao-dd__go" size={18} strokeWidth={2} aria-hidden="true" />
                     </SiteLink>
                   ))}
-                  <Link to="/partner" className="ao-dd__foot" {...NEW_TAB}>{nav.signin} <ArrowUpRight size={15} strokeWidth={2.25} aria-hidden="true" /></Link>
+                  {nav.signin && <Link to="/partner" className="ao-dd__foot" {...NEW_TAB}>{nav.signin} <ArrowUpRight size={15} strokeWidth={2.25} aria-hidden="true" /></Link>}
                 </motion.div>
               )}
             </AnimatePresence>
-          </div>
+          </div>}
         </nav>
 
         <div className="ao-nav__cta">
-          <Link to="/partner" className="ao-btn ao-btn--ghost ao-btn--sm" {...NEW_TAB}><Users size={16} strokeWidth={2.2} aria-hidden="true" />{nav.login}</Link>
+          {nav.login && <Link to="/partner" className="ao-btn ao-btn--ghost ao-btn--sm" {...NEW_TAB}><Users size={16} strokeWidth={2.2} aria-hidden="true" />{nav.login}</Link>}
           {app.live
             ? <a className="ao-btn ao-btn--primary ao-btn--sm" href={app.user} target="_blank" rel="noreferrer">Get the app</a>
-            : <SiteLink className="ao-btn ao-btn--primary ao-btn--sm" to={partnersTo}>{nav.join}</SiteLink>}
+            : nav.join && <SiteLink className="ao-btn ao-btn--primary ao-btn--sm" to={partnersTo}>{nav.join}</SiteLink>}
         </div>
         <button
           type="button"
@@ -395,14 +409,14 @@ export function SiteNav() {
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.2, ease: EASE }}
           >
-            {services.length > 0 && <p className="ao-nav__group">{nav.services}</p>}
+            {services.length > 0 && nav.services && <p className="ao-nav__group">{nav.services}</p>}
             <div className="ao-nav__svcs">
               {services.map((s) => <SiteLink key={s.key} to={target(s)} onClick={close}><img src={iconSrc(s.art)} width="200" height="200" alt="" />{s.nav || s.name}</SiteLink>)}
             </div>
             {links.map(([to, label]) => <SiteLink key={to} to={to} onClick={close}>{label}</SiteLink>)}
-            <p className="ao-nav__group">{nav.partner}</p>
+            {nav.partner && <p className="ao-nav__group">{nav.partner}</p>}
             {nav.links.map(({ to, title }, i) => <SiteLink key={i} to={to}>{title}</SiteLink>)}
-            <Link to="/partner" {...NEW_TAB}>{nav.login}</Link>
+            {nav.login && <Link to="/partner" {...NEW_TAB}>{nav.login}</Link>}
             <StoreButton />
           </motion.nav>
         )}

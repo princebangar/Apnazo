@@ -1782,7 +1782,7 @@ const AdminLayout = () => {
                     {adminProfile?.name || 'Admin'}
                   </span>
                   <span className="block text-xs font-medium text-slate-400 dark:text-slate-500">
-                    {adminProfile?.admin_type === 'subadmin' ? adminProfile?.role || 'Subadmin' : 'Superadmin'}
+                    {adminProfile?.admin_type === 'subadmin' ? adminProfile?.role || 'Subadmin' : 'Admin'}
                   </span>
                 </div>
                 <ChevronDown size={14} className="text-gray-300" />

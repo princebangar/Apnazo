@@ -42,11 +42,11 @@ function Hero({ revealed, delay }) {
       <Skyline />
       <div className="ao-wrap az-hero__grid">
         <div className="az-hero__copy">
-          <motion.h1 {...rise(0)}>
-            {c.title} <span className="az-hero__simple">{c.accent}
+          {(c.title || c.accent) && <motion.h1 {...rise(0)}>
+            {c.title} {c.accent && <span className="az-hero__simple">{c.accent}
               <svg viewBox="0 0 300 20" preserveAspectRatio="none" aria-hidden="true"><path d="M4 15C80 5 190 1 296 7 210 7 120 10 40 18z" fill="currentColor" /></svg>
-            </span>
-          </motion.h1>
+            </span>}
+          </motion.h1>}
           <motion.p className="az-hero__sub" {...rise(1)}>{c.sub}</motion.p>
           <motion.p className="az-hero__lead" {...rise(2)}>{c.lead}</motion.p>
           {!app.live && c.launch.on && (
@@ -80,7 +80,7 @@ function Hero({ revealed, delay }) {
               ))}
             </ul>
           )}
-          <img className="az-hero__family" src={pic(c.image, 1100)} width="1061" height="932" alt="" fetchPriority="high" />
+          {c.image && <img className="az-hero__family" src={pic(c.image, 1100)} width="1061" height="932" alt="" fetchPriority="high" />}
         </motion.div>
       </div>
       <HeroWave />
@@ -98,7 +98,7 @@ function WhyVision({ c }) {
           <div className="az-why__copy" data-reveal>
             <h2 id="az-why-h">{c.title}</h2>
             <p className="az-why__sub">{c.sub}</p>
-            <ul>{c.points.map((t, i) => <li key={i}><Check size={13} strokeWidth={4} aria-hidden="true" />{t}</li>)}</ul>
+            <ul>{c.points.filter(Boolean).map((t, i) => <li key={i}><Check size={13} strokeWidth={4} aria-hidden="true" />{t}</li>)}</ul>
           </div>
           <div className="az-why__phone" aria-hidden="true" data-reveal>
             <div className="az-why__screen">
@@ -113,7 +113,7 @@ function WhyVision({ c }) {
         </div>
         <ul className="az-values" style={{ '--n': c.values.length }} data-reveal>
           {c.values.map(([icon, t], i) => <li key={i}><SiteIcon name={icon} size={24} strokeWidth={1.9} />{t}</li>)}
-          <li className="az-values__end"><span className="az-script">{c.tagline}</span></li>
+          {c.tagline && <li className="az-values__end"><span className="az-script">{c.tagline}</span></li>}
         </ul>
       </div>
     </section>
@@ -147,7 +147,7 @@ function Closing({ c }) {
             <p>{c.body}</p>
             <StoreButton tone="light" />
           </div>
-          <img src={pic(c.image, 1000)} width="1000" height="750" alt="" loading="lazy" />
+          {c.image && <img src={pic(c.image, 1000)} width="1000" height="750" alt="" loading="lazy" />}
         </div>
       </div>
     </section>
