@@ -3,6 +3,7 @@ import { Linking, Modal, ScrollView, StyleSheet, TouchableOpacity, View } from '
 import PickupCodeCard from './PickupCodeCard';
 import AppText from '../../components/AppText';
 import { Bike, Check, CircleAlert, CreditCard, Phone, Printer, Receipt, ShoppingBag, StickyNote, User, UtensilsCrossed } from 'lucide-react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme';
 import { FormBar, FormHeader } from '../../components/FormKit';
 import { Thumb, VegMark, useMint, useTone } from '../../components/InvKit';
@@ -46,6 +47,7 @@ const Row = ({ label, value, bold, tone, colors }) => {
  */
 export default function OrderDetail({ visible, ord, qc, vegControls, readOnly, busy, opening, onClose, onPrint, onAccept, onReject, onReady, onResend, onOpenOutlet }) {
   const { colors, isDark } = useTheme();
+  const insets = useSafeAreaInsets();
   const MINT = useMint();
   const tone = useTone();
   const s = useMemo(() => mk(colors, MINT, isDark), [colors, MINT, isDark]);
@@ -64,7 +66,7 @@ export default function OrderDetail({ visible, ord, qc, vegControls, readOnly, b
     <Modal visible={visible} animationType="slide" statusBarTranslucent onRequestClose={onClose}>
       <View style={[s.screen, { backgroundColor: colors.bg }]}>
         <FormHeader title={`Order #${ord.id}`} onBack={onClose} />
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.content}>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[s.content, { paddingBottom: 110 + insets.bottom }]}>
           {/* Stage and the steps so far */}
           <View style={[s.block, { backgroundColor: colors.cardBg }]}>
             <View style={s.heroTop}>
@@ -188,7 +190,7 @@ export default function OrderDetail({ visible, ord, qc, vegControls, readOnly, b
         </ScrollView>
 
         {showActions && stage !== 'delivered' && (
-          <FormBar>
+          <FormBar bottom={insets.bottom}>
             <OrderActions ord={ord} stage={stage} qc={qc} readOnly={readOnly} busy={busy} opening={opening} onAccept={onAccept} onReject={onReject} onReady={onReady} onResend={onResend} onOpenOutlet={onOpenOutlet} />
           </FormBar>
         )}

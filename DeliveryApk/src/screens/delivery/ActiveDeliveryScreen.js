@@ -65,10 +65,11 @@ export default function ActiveDeliveryScreen({ navigation }) {
   const [mapFull, setMapFull] = useState(false); // the handle on the sheet: tall map with a short sheet, or the usual split
   // The pins must stay clear of the floating header (top) and the sheet that overlaps the map's bottom edge when the map zooms to fit them.
   const fitPadding = useMemo(() => ({ top: insets.top + 112, bottom: 60, left: 50, right: 50 }), [insets.top]);
-  const [kbd, setKbd] = useState(0); // keyboard height; the window does not resize on this Android, so the screen pads itself // while the keyboard is up the map folds away so the field being typed in stays visible
+  const codeY = useRef(0); // where the code block starts in the list
+  const [kbd, setKbd] = useState(0); // keyboard height, without the phone's button bar under it; the window does not resize on this Android, so the screen pads itself // while the keyboard is up the map folds away so the field being typed in stays visible
   useEffect(() => {
-    const a = Keyboard.addListener('keyboardDidShow', e => { setKbd(e?.endCoordinates?.height || 1); setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 150); });
-    const b = Keyboard.addListener('keyboardDidHide', () => setKbd(0));
+    const a = Keyboard.addListener('keyboardDidShow', e => { setKbd(e?.endCoordinates?.height || 1); setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, codeY.current - 12), animated: true }), 150); });
+    const b = Keyboard.addListener('keyboardDidHide', () => { setKbd(0); scrollRef.current?.scrollTo({ y: 0, animated: true }); });
     return () => { a.remove(); b.remove(); };
   }, []);
 
@@ -77,9 +78,17 @@ export default function ActiveDeliveryScreen({ navigation }) {
     if (!active) { if (navigation.canGoBack()) navigation.goBack(); else navigation.navigate('Tabs'); }
   }, [active, navigation]);
 
-  // A validation message sits below the fold of the bottom sheet: bring it into view, or a tap on the button looks like it did nothing.
-  useEffect(() => { if (noError || otpError) setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 60); }, [noError, otpError]);
+  // The message is under the code boxes: bring them into view if the rider had scrolled down to the address.
+  useEffect(() => { if (noError || otpError) setTimeout(() => scrollRef.current?.scrollTo({ y: 0, animated: true }), 60); }, [noError, otpError]);
   useEffect(() => { setNoError(''); setBill({ uri: '', url: '', uploading: false }); setOtp(''); setOtpError(''); }, [active?.key]);
+  // A new step starts from the top of the list, with the usual split.
+  const step = active?.step;
+  useEffect(() => {
+    if (!step) return undefined;
+    setMapFull(false);
+    const t = setTimeout(() => scrollRef.current?.scrollTo({ y: 0, animated: true }), 250);
+    return () => clearTimeout(t);
+  }, [step]);
 
   const bucket = position ? `${position.lat.toFixed(3)},${position.lng.toFixed(3)}` : '';
   const leg = active && (active.step === 'to_drop' || active.step === 'at_drop') ? 'customer' : 'restaurant';
@@ -105,6 +114,7 @@ export default function ActiveDeliveryScreen({ navigation }) {
 
   const vc = verticalColor(colors, active.vertical);
   const isQc = active.vertical === 'qc';
+  const arrived = active.step === 'at_pickup' || active.step === 'at_drop'; // the road is behind: a smaller map leaves room for the code
   const placeWord = isQc ? 'store' : 'restaurant';
   const idx = stepIndex(active.step);
   const toDrop = active.step === 'to_drop' || active.step === 'at_drop';
@@ -133,12 +143,12 @@ export default function ActiveDeliveryScreen({ navigation }) {
   };
 
   const pickupErrorText = e => ({
-    WRONG_PICKUP_OTP: 'Wrong code. Ask the restaurant to read it again.',
+    WRONG_PICKUP_OTP: `Wrong code. Ask the ${placeWord} to read it again.`,
     WRONG_PICKUP_QR: e.message || 'That QR code does not match this order.',
     PICKUP_PHOTO_REQUIRED: 'Take a photo of the order to continue.',
-    PICKUP_CODE_EXPIRED: 'This code has expired. Ask the restaurant to show a new one.',
-    PICKUP_LOCKED: 'Too many wrong tries. Ask the restaurant for a new code, or contact support.',
-    ORDER_NOT_READY: `The ${isQc ? 'store' : 'restaurant'} has not marked this order Ready yet. Ask them to tap Ready in their app, then confirm again.`,
+    PICKUP_CODE_EXPIRED: `This code has expired. Ask the ${placeWord} to show a new one.`,
+    PICKUP_LOCKED: `Too many wrong tries. Ask the ${placeWord} for a new code, or contact support.`,
+    ORDER_NOT_READY: `The ${placeWord} has not marked this order Ready yet. Ask them to tap Ready in their app, then confirm again.`,
   }[e.code] || errorText(e, 'Could not confirm the pickup. Try again.'));
 
   // What goes to the server depends on how THIS order's pickup is verified; the server checks it again and decides.
@@ -191,9 +201,9 @@ export default function ActiveDeliveryScreen({ navigation }) {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg, paddingBottom: kbd }}>
+    <View style={{ flex: 1, backgroundColor: colors.bg, paddingBottom: kbd ? kbd + insets.bottom : 0 }}>
       <FocusedStatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-      <View style={kbd ? { height: 0, overflow: 'hidden' } : { height: mapFull ? '66%' : '46%', minHeight: 200 }}>
+      <View style={kbd ? { height: 0, overflow: 'hidden' } : { height: mapFull ? '66%' : arrived ? '30%' : '46%', minHeight: 200 }}>
         <LiveMap style={{ flex: 1 }} rider={position} markers={markers} route={drawRoute} routeDashed={route.length <= 1} fitPadding={fitPadding} />
         <View pointerEvents="box-none" style={{ position: 'absolute', top: insets.top + space.sm, left: space.lg, right: space.lg, flexDirection: 'row', alignItems: 'center' }}>
           <Pressable accessibilityLabel="Back to home" onPress={() => navigation.navigate('Tabs')} style={[{ width: 46, height: 46, borderRadius: 23, backgroundColor: colors.cardBg, alignItems: 'center', justifyContent: 'center' }, shadows.float]}>
@@ -219,7 +229,7 @@ export default function ActiveDeliveryScreen({ navigation }) {
           <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: space.lg }}>
             <View style={{ flex: 1 }}>
               <AppText variant="h2">{{ to_pickup: `Go to the ${placeWord}`, at_pickup: 'Collect the order', to_drop: 'Deliver to the customer', at_drop: 'Hand over to the customer' }[active.step]}</AppText>
-              <AppText variant="small" color="textSecondary">{preparing ? 'The order is being prepared' : active.status === 'ready_for_pickup' && active.step === 'to_pickup' ? 'Ready for pickup' : ' '}</AppText>
+              {preparing || (active.status === 'ready_for_pickup' && active.step === 'to_pickup') ? <AppText variant="small" color="textSecondary">{preparing ? 'The order is being prepared' : 'Ready for pickup'}</AppText> : null}
             </View>
             <View style={{ alignItems: 'flex-end' }}>
               <AppText variant="h3" color={vc.fg}>{rupees(active.earning)}</AppText>
@@ -227,50 +237,26 @@ export default function ActiveDeliveryScreen({ navigation }) {
             </View>
           </View>
 
-          <PlaceCard icon={toDrop ? User : isQc ? Package : Store} tint={toDrop ? colors.success : vc.fg} tintBg={toDrop ? colors.successLight : vc.bg} title={target.name} address={target.address} phone={target.phone}
-            onChat={toDrop ? openChat : undefined}
-            meta={`${distText}${mins != null ? ` · ${mins} min` : ''}`} instructions={toDrop ? [...active.instructions, ...(active.note ? [active.note] : [])] : []}
-            onNavigate={() => openDirections(target.point, target.name).then(ok => { if (!ok) toast({ type: 'warning', title: 'No maps app', message: 'Could not open navigation on this phone.' }); })} />
-
-          <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: space.sm, paddingHorizontal: space.xs }}>
-            {toDrop ? <Store size={14} color={colors.textMuted} /> : <User size={14} color={colors.textMuted} />}
-            <AppText variant="small" color="textSecondary" numberOfLines={1} style={{ flex: 1, marginLeft: space.xs }}>
-              {toDrop ? `Picked up from ${active.pickup.name}` : `Then deliver to ${active.drop.name || 'the customer'}${active.drop.address ? ` · ${active.drop.address}` : ''}`}
-            </AppText>
-          </View>
-
-          {active.payment.isCod && !toDrop ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.warningLight, borderRadius: radius.lg, padding: space.md, marginTop: space.md }}>
-              <Banknote size={20} color={colors.warning} />
-              <AppText variant="smallStrong" style={{ flex: 1, marginLeft: space.sm }}>Cash on delivery. Collect {rupees(active.payment.collect || active.total)} from the customer.</AppText>
-            </View>
-          ) : null}
-
-          {active.payment.isCod && toDrop ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: active.payment.paid ? colors.successLight : colors.warningLight, borderRadius: radius.lg, padding: space.lg, marginTop: space.md }}>
-              <Banknote size={26} color={active.payment.paid ? colors.success : colors.warning} />
-              <View style={{ flex: 1, marginLeft: space.md }}>
-                <AppText variant="bodyStrong">{active.payment.paid ? 'Cash collected' : `Collect ${rupees(active.payment.collect || active.total)} in cash`}</AppText>
-                <AppText variant="small" color="textSecondary">Cash on delivery. Count it before you hand over.</AppText>
+          {/* at the shop and at the door the money and the code come first, in full view; the address is only needed on the road */}
+          {toDrop && active.payment.isCod && !active.payment.paid ? (
+            <View accessible style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.warningLight, borderRadius: radius.lg, paddingVertical: space.md, paddingHorizontal: space.lg, marginTop: space.md }}>
+              <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.cardBg, alignItems: 'center', justifyContent: 'center' }}><Banknote size={20} color={colors.warning} /></View>
+              <View style={{ flex: 1, marginHorizontal: space.md }}>
+                <AppText variant="bodyStrong">Collect cash</AppText>
+                <AppText variant="small" color="textSecondary">Count it before handing over</AppText>
               </View>
+              <AppText variant="h2">{rupees(active.payment.collect || active.total)}</AppText>
             </View>
           ) : toDrop ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.successLight, borderRadius: radius.lg, padding: space.md, marginTop: space.md }}>
-              <CreditCard size={20} color={colors.success} /><AppText variant="smallStrong" style={{ marginLeft: space.sm }}>Paid online. Do not collect money.</AppText>
+              <CreditCard size={20} color={colors.success} /><AppText variant="smallStrong" style={{ flex: 1, marginLeft: space.sm }}>Paid online. Do not collect money.</AppText>
             </View>
           ) : null}
 
-          <Pressable onPress={() => setSheet('items')} accessibilityLabel="View items" style={{ marginTop: space.md }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: space.md, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border }}>
-              <AppText variant="bodyStrong">{active.itemCount} {active.itemCount === 1 ? 'item' : 'items'} in this order</AppText>
-              <AppText variant="smallStrong" color="primary">View</AppText>
-            </View>
-          </Pressable>
-
           {active.step === 'at_pickup' ? (
-            <View style={{ marginTop: space.lg }}>
-              {method === 'otp' ? <PickupOtp value={pickupOtp} onChange={t => { setPickupOtp(t); setNoError(''); }} error={noError} /> : null}
-              {method === 'qr' ? <PickupQr onScan={() => { setNoError(''); setScan(true); }} error={noError} busy={Boolean(busy)} /> : null}
+            <View onLayout={e => { codeY.current = e.nativeEvent.layout.y; }} style={{ marginTop: space.lg }}>
+              {method === 'otp' ? <PickupOtp place={placeWord} value={pickupOtp} onChange={t => { setPickupOtp(t); setNoError(''); if (t.length === 4) Keyboard.dismiss(); }} error={noError} /> : null}
+              {method === 'qr' ? <PickupQr place={placeWord} onScan={() => { setNoError(''); setScan(true); }} error={noError} busy={Boolean(busy)} /> : null}
               {method === 'direct' || !method ? <PickupDirect error={noError} /> : null}
               {!method || method === 'image' ? (
               <Pressable onPress={takeBill} disabled={bill.uploading} accessibilityLabel={method === 'image' ? 'Photograph the order' : 'Photograph the bill'} style={{ marginBottom: space.lg }}>
@@ -289,13 +275,39 @@ export default function ActiveDeliveryScreen({ navigation }) {
           ) : null}
 
           {active.step === 'at_drop' ? (
-            <View style={{ marginTop: space.lg, alignItems: 'center' }}>
+            <View onLayout={e => { codeY.current = e.nativeEvent.layout.y; }} style={{ marginTop: space.lg, alignItems: 'center' }}>
               <AppText variant="h3">Customer's delivery code</AppText>
               <AppText variant="small" color="textSecondary" style={{ textAlign: 'center', marginTop: space.xs, marginBottom: space.lg }}>Ask the customer for the 4-digit code shown in their app.</AppText>
-              <CodeBoxes length={4} value={otp} onChange={t => { setOtp(t); setOtpError(''); }} error={Boolean(otpError)} label="Customer's 4-digit delivery code" />
-              <AppText variant="smallStrong" color={otpError ? 'danger' : 'textMuted'} style={{ textAlign: 'center', marginTop: space.md }}>{otpError || 'You cannot complete the delivery without it.'}</AppText>
+              <CodeBoxes length={4} value={otp} onChange={t => { setOtp(t); setOtpError(''); if (t.length === 4) Keyboard.dismiss(); }} error={Boolean(otpError)} label="Customer's 4-digit delivery code" />
+              <AppText variant="smallStrong" color={otpError ? 'danger' : 'textMuted'} style={{ textAlign: 'center', marginTop: space.md }}>{otpError || (otp.length === 4 ? 'Code entered' : 'You cannot complete the delivery without it.')}</AppText>
             </View>
           ) : null}
+
+          <PlaceCard icon={toDrop ? User : isQc ? Package : Store} tint={toDrop ? colors.success : vc.fg} tintBg={toDrop ? colors.successLight : vc.bg} title={target.name} address={target.address} phone={target.phone}
+            onChat={toDrop ? openChat : undefined}
+            meta={/\d/.test(distText || '') ? `${distText}${mins != null ? ` · ${mins} min` : ''}` : ''} instructions={toDrop ? [...active.instructions, ...(active.note ? [active.note] : [])] : []}
+            onNavigate={() => openDirections(target.point, target.name).then(ok => { if (!ok) toast({ type: 'warning', title: 'No maps app', message: 'Could not open navigation on this phone.' }); })} />
+
+          <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: space.sm, paddingHorizontal: space.xs }}>
+            {toDrop ? <Store size={14} color={colors.textMuted} /> : <User size={14} color={colors.textMuted} />}
+            <AppText variant="small" color="textSecondary" numberOfLines={1} style={{ flex: 1, marginLeft: space.xs }}>
+              {toDrop ? `Picked up from ${active.pickup.name}` : `Then deliver to ${active.drop.name || 'the customer'}${active.drop.address ? ` · ${active.drop.address}` : ''}`}
+            </AppText>
+          </View>
+
+          {active.payment.isCod && !toDrop ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.warningLight, borderRadius: radius.lg, padding: space.md, marginTop: space.md }}>
+              <Banknote size={20} color={colors.warning} />
+              <AppText variant="smallStrong" style={{ flex: 1, marginLeft: space.sm }}>Cash on delivery. Collect {rupees(active.payment.collect || active.total)} from the customer.</AppText>
+            </View>
+          ) : null}
+
+          <Pressable onPress={() => setSheet('items')} accessibilityLabel="View items" style={{ marginTop: space.md }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: space.md, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border }}>
+              <AppText variant="bodyStrong">{active.itemCount} {active.itemCount === 1 ? 'item' : 'items'} in this order</AppText>
+              <AppText variant="smallStrong" color="primary">View</AppText>
+            </View>
+          </Pressable>
 
           <View style={{ flexDirection: 'row', marginTop: space.sm }}>
             {canRelease ? <LinkBtn icon={HelpCircle} label="Can't take this order" onPress={() => setSheet('release')} /> : null}
@@ -303,15 +315,15 @@ export default function ActiveDeliveryScreen({ navigation }) {
           </View>
         </ScrollView>
 
-        <View style={{ paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: (kbd ? 0 : insets.bottom) + space.md, borderTopWidth: 1, borderTopColor: colors.border }}>
+        <View style={{ paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: (kbd ? 0 : insets.bottom) + space.md, backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border }}>
           {active.step === 'to_pickup' ? <Button title={`I have reached the ${placeWord}`} tint={vc.fg} loadingTitle="Updating…" loading={busy === 'reachedPickup'} disabled={Boolean(busy)} onPress={() => advance('reachedPickup')} /> : null}
-          {active.step === 'at_pickup' ? <Button title={method === 'qr' ? 'Scan QR to confirm pickup' : 'Confirm pickup'} tint={vc.fg} loadingTitle="Confirming…" loading={busy === 'confirmPickup'} disabled={Boolean(busy) || bill.uploading || (method === 'otp' && pickupOtp.length !== 4) || (method === 'image' && !bill.url)} onPress={() => confirmPickup()} /> : null}
-          {active.step === 'to_drop' ? <Button title="I have reached the customer" tint={colors.success} loadingTitle="Updating…" loading={busy === 'reachedDrop'} disabled={Boolean(busy)} onPress={() => advance('reachedDrop')} /> : null}
-          {active.step === 'at_drop' ? <Button title={active.payment.collect > 0 ? `Collect ${rupees(active.payment.collect)} · Complete delivery` : 'Complete delivery'} tint={colors.success} loading={busy === 'deliver'} disabled={Boolean(busy) || otp.length !== 4} onPress={complete} /> : null}
+          {active.step === 'at_pickup' ? <Button title={method === 'qr' ? 'Scan QR to confirm pickup' : method === 'otp' && pickupOtp.length !== 4 ? 'Enter the OTP to confirm' : 'Confirm pickup'} tint={vc.fg} loadingTitle="Confirming…" loading={busy === 'confirmPickup'} disabled={Boolean(busy) || bill.uploading || (method === 'otp' && pickupOtp.length !== 4) || (method === 'image' && !bill.url)} onPress={() => confirmPickup()} /> : null}
+          {active.step === 'to_drop' ? <Button title="I have reached the customer" tint={vc.fg} loadingTitle="Updating…" loading={busy === 'reachedDrop'} disabled={Boolean(busy)} onPress={() => advance('reachedDrop')} /> : null}
+          {active.step === 'at_drop' ? <Button title={otp.length !== 4 ? 'Enter the code to finish' : active.payment.collect > 0 ? `Collect ${rupees(active.payment.collect)} and finish` : 'Complete delivery'} icon={otp.length === 4 ? Check : undefined} tint={vc.fg} loading={busy === 'deliver'} disabled={Boolean(busy) || otp.length !== 4} onPress={complete} /> : null}
         </View>
       </View>
 
-      <QrScanner visible={scan} onClose={() => setScan(false)} onCode={onScanned} />
+      <QrScanner place={placeWord} visible={scan} onClose={() => setScan(false)} onCode={onScanned} />
       <PayOnlineSheet visible={paySheet} order={active} onClose={() => setPaySheet(false)} onCash={finish} onPaid={reloadActive} />
       <Sheet visible={sheet === 'items'} onClose={() => setSheet('')} title="Order items" subtitle={`${active.pickup.name} · ${active.displayId}`}>
         {active.items.map((it, i) => (
@@ -385,7 +397,7 @@ function PlaceCard({ icon: Icon, tint, tintBg, title, address, phone, meta, inst
         <View style={{ flex: 1 }}>
           <AppText variant="h3" numberOfLines={1}>{title}</AppText>
           <AppText variant="small" color="textSecondary">{address || 'Address not available'}</AppText>
-          <AppText variant="smallStrong" color={tint} style={{ marginTop: space.xs }}>{meta}</AppText>
+          {meta ? <AppText variant="smallStrong" color={tint} style={{ marginTop: space.xs }}>{meta}</AppText> : null}
         </View>
       </View>
       {instructions.length ? (

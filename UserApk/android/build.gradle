@@ -19,6 +19,15 @@ buildscript {
     }
 }
 
+// Windows allows 260 characters in a path, and the 32-bit (armeabi-v7a) files of the native libraries are longer than that when they are
+// built inside node_modules ("build.ninja still dirty after 100 tries"). They are built in a short folder in the user's home instead.
+subprojects { p ->
+    p.afterEvaluate {
+        def cmake = p.plugins.hasPlugin("com.android.library") ? p.extensions.findByName("android")?.externalNativeBuild?.cmake : null
+        if (cmake?.path) cmake.buildStagingDirectory = new File(System.getProperty("user.home"), ".cxx/u/${p.name}")
+    }
+}
+
 apply plugin: "com.facebook.react.rootproject"
 
 

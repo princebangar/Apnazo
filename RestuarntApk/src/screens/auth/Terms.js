@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Modal, ScrollView, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Modal, ScrollView, StatusBar, TouchableOpacity, View } from 'react-native';
 import AppText from '../../components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Check, X } from 'lucide-react-native';
@@ -12,7 +12,7 @@ const TITLES = { terms: 'Terms & Conditions', privacy: 'Privacy Policy' };
 
 /** The admin's Terms or Privacy text, fetched when opened, in a full-screen sheet. */
 function LegalSheet({ kind, onClose }) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const [state, setState] = useState({ loading: true, text: '', failed: false });
 
@@ -28,6 +28,7 @@ function LegalSheet({ kind, onClose }) {
 
   return (
     <Modal visible={!!kind} animationType="slide" onRequestClose={onClose}>
+      {kind ? <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} /> : null}
       <View style={{ flex: 1, backgroundColor: colors.surface, paddingTop: insets.top }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', padding: 16 }}>
           <AppText style={{ flex: 1, color: colors.text, fontSize: fs.cardTitle, fontWeight: fw.semibold }}>{TITLES[kind]}</AppText>

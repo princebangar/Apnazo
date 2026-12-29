@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, useRef, useCallback } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useState, useRef, useCallback } from 'react';
 import { Animated, StyleSheet, TouchableOpacity, View, Platform } from 'react-native';
 import AppText from '../components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -6,12 +6,9 @@ import { AlertCircle, CheckCircle2, Info, AlertTriangle, X } from 'lucide-react-
 import { radius, useTheme } from '../theme';
 import { fs, lh, fw } from '../theme/typography';
 
-const ToastContext = createContext({
-  showToast: () => {},
-  hideToast: () => {},
-  registerOverlay: () => () => {},
-  view: null,
-});
+// Two contexts: the calls never change, so a toast coming or going redraws the toast only, not every screen that can raise one.
+const ToastContext = createContext({ showToast: () => {}, hideToast: () => {} });
+const ToastViewContext = createContext({ registerOverlay: () => () => {}, view: null });
 
 export const useToast = () => useContext(ToastContext);
 
@@ -102,7 +99,8 @@ function ToastCard({ toast, opacity, translateY, onHide }) {
 
 /** Put this inside a Modal that can raise a toast, so the toast shows above it. It renders nothing until a toast is showing. */
 export function ToastOverlay() {
-  const { view, hideToast, registerOverlay } = useContext(ToastContext);
+  const { hideToast } = useContext(ToastContext);
+  const { view, registerOverlay } = useContext(ToastViewContext);
   useEffect(() => registerOverlay(), [registerOverlay]);
   if (!view?.toast.visible) return null;
   return <ToastCard toast={view.toast} opacity={view.opacity} translateY={view.translateY} onHide={hideToast} />;
@@ -188,12 +186,16 @@ export function ToastProvider({ children }) {
     [hideToast, opacity, translateY]
   );
 
+  const calls = useMemo(() => ({ showToast, hideToast }), [showToast, hideToast]);
+  const view = useMemo(() => ({ registerOverlay, view: { toast, opacity, translateY } }), [registerOverlay, toast, opacity, translateY]);
   return (
-    <ToastContext.Provider value={{ showToast, hideToast, registerOverlay, view: { toast, opacity, translateY } }}>
-      <View style={styles.rootWrapper}>
-        {children}
-        {toast.visible && overlays === 0 && <ToastCard toast={toast} opacity={opacity} translateY={translateY} onHide={hideToast} />}
-      </View>
+    <ToastContext.Provider value={calls}>
+      <ToastViewContext.Provider value={view}>
+        <View style={styles.rootWrapper}>
+          {children}
+          {toast.visible && overlays === 0 && <ToastCard toast={toast} opacity={opacity} translateY={translateY} onHide={hideToast} />}
+        </View>
+      </ToastViewContext.Provider>
     </ToastContext.Provider>
   );
 }

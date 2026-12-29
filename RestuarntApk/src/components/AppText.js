@@ -1,6 +1,6 @@
 import React from 'react';
 import { Text as RNText, TextInput as RNTextInput, StyleSheet } from 'react-native';
-import { typography, textLock, fontFamily } from '../theme/typography';
+import { typography, textLock, fontFamily, faceFor } from '../theme/typography';
 
 /**
  * Variant defaults, then the caller's style on top. If the caller sets its own
@@ -8,11 +8,13 @@ import { typography, textLock, fontFamily } from '../theme/typography';
  * font is never clipped by a smaller inherited line height.
  */
 function withDefaults(base, style, keepLineHeight) {
-  const own = StyleSheet.flatten(style) || {};
-  const def = { fontFamily, ...base };
-  // Android picks a face by weight and some phones have no 500 / 600: they fall back to a thin regular. The medium face is always there.
-  const w = String(own.fontWeight || def.fontWeight || '');
-  if (fontFamily && (w === '500' || w === '600') && !own.fontFamily) { def.fontFamily = 'sans-serif-medium'; def.fontWeight = 'normal'; delete own.fontWeight; }
+  const own = { ...StyleSheet.flatten(style) };
+  const def = { ...base };
+  if (fontFamily && !own.fontFamily) {
+    def.fontFamily = faceFor(own.fontWeight || def.fontWeight);
+    def.fontWeight = 'normal';
+    delete own.fontWeight;
+  }
   if (!keepLineHeight || (own.fontSize != null && own.lineHeight == null)) delete def.lineHeight;
   return [def, own];
 }

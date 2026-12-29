@@ -249,11 +249,20 @@ describe('anyone can bring a new restaurant, store or rider, and is paid what th
         const mp = multipart(riderForm(phone, { ref: who.store.code, deliveryType: 'both' }), riderFiles);
         assert.equal((await app.call('POST', '/food/delivery/register', { raw: mp.body, headers: { 'content-type': mp.contentType } })).status, 201);
         const [f, q] = await Promise.all([FoodDeliveryPartner.findOne({ phone }).lean(), QCDeliveryPartner.findOne({ phone }).lean()]);
+        for (const [target, d] of [['foodRider', f], ['quickRider', q]]) { // both businesses' admins see who brought this rider
+            const list = (await app.call('GET', `${JOIN[target].admin}/join-requests`, { token: sa.token })).body.data.requests;
+            assert.equal(list.find((x) => String(x._id || x.id) === String(d._id))?.referrer?.name, 'Fresh Mart', target);
+        }
+        const joins = async (q2 = '') => (await app.call('GET', `/food/admin/referral-program/joins${q2}`, { token: sa.token })).body.data.joins;
+        assert.deepEqual((await joins()).map((x) => [x.phone, x.referrerName, x.referrerKind, x.status, x.rewardAmount]), [[phone, 'Fresh Mart', 'partner', 'waiting', 0]], 'one sign-up, one line');
+        assert.equal((await joins('?app=partner')).length, 0);
+        assert.equal((await joins('?app=rider&kind=customer')).length, 0);
         await approve('foodRider', f); await approve('quickRider', q);
         await deliver('quickRider', q, async () => (await who.store.balance()) > 0);
         assert.equal(await who.store.balance(), 300);
         await deliver('foodRider', f);
         assert.equal(await who.store.balance(), 300, 'one person, one reward');
+        assert.deepEqual((await joins('?app=rider&kind=partner')).map((x) => [x.status, x.rewardAmount]), [['credited', 300]]);
     });
 
     test('nobody is paid for inviting themselves; an unknown code is refused on every form; a blocked inviter is not paid', async () => {

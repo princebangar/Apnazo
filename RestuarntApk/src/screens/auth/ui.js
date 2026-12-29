@@ -6,7 +6,7 @@ import AppText, { AppTextInput } from '../../components/AppText';
 import LoadingDots, { busyBase } from '../../components/LoadingDots';
 import { radius, useTheme } from '../../theme';
 import { RULES, ruleMessage } from '../../utils/inputRules';
-import { fs, lh, fw, MAX_FONT_SCALE } from '../../theme/typography';
+import { fs, lh, fw, faceFor, MAX_FONT_SCALE } from '../../theme/typography';
 import { sameProps } from '../../utils/sameProps';
 
 export const useAuthStyles = () => {
@@ -296,7 +296,7 @@ export function Button({ title, loadingTitle, onPress, loading, noSpinner, disab
       onPress={loading ? undefined : onPress}
       style={[{ marginTop: 22, borderRadius: radius.md }, mode === 'outlined' && { borderColor: error ? REQUIRED_RED : undefined }, style]}
       contentStyle={{ paddingVertical: 6 }}
-      labelStyle={{ fontSize: fs.secondary, fontWeight: fw.semibold }}
+      labelStyle={{ fontSize: fs.secondary, fontFamily: faceFor(fw.semibold), fontWeight: 'normal' }}
       accessibilityState={{ busy: !!loading, disabled: !!disabled }}
     >
       {loading ? <>{busyBase(label)}<LoadingDots /></> : label}
@@ -306,7 +306,7 @@ export function Button({ title, loadingTitle, onPress, loading, noSpinner, disab
 
 export function GhostButton({ title, onPress, disabled }) {
   return (
-    <PaperButton mode="text" onPress={onPress} disabled={disabled} style={{ marginTop: 6 }} contentStyle={{ paddingVertical: 4 }} labelStyle={{ fontSize: fs.label, fontWeight: fw.semibold }}>
+    <PaperButton mode="text" onPress={onPress} disabled={disabled} style={{ marginTop: 6 }} contentStyle={{ paddingVertical: 4 }} labelStyle={{ fontSize: fs.label, fontFamily: faceFor(fw.semibold), fontWeight: 'normal' }}>
       {title}
     </PaperButton>
   );
@@ -324,7 +324,7 @@ export function Chip({ label, on, onPress, check = true }) {
       icon={on && check ? ({ color, size }) => <Check color={color} size={size} /> : undefined}
       onPress={onPress}
       style={{ marginRight: 8, marginBottom: 8, backgroundColor: on ? colors.primaryLight : colors.cardBg, borderColor: on ? colors.primary : colors.cardBorder }}
-      textStyle={{ color: on ? colors.primary : colors.text, fontSize: fs.meta, fontWeight: fw.semibold }}
+      textStyle={{ color: on ? colors.primary : colors.text, fontSize: fs.meta, fontFamily: faceFor(fw.semibold), fontWeight: 'normal' }}
       selectedColor={colors.primary}
       accessibilityRole="radio"
       accessibilityState={{ selected: !!on }}

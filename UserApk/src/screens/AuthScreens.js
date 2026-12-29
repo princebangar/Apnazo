@@ -647,7 +647,7 @@ function SignupBody() {
             value={name}
             onChangeText={edit('name', setName)}
             onBlur={() => setErr('name', name ? nameMsg(name) : '')}
-            placeholder="Aman Kuril"
+            placeholder="Prince Bangar"
             autoCapitalize="words"
             maxLength={60}
             error={errs.name}

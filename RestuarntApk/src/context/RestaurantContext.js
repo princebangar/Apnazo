@@ -71,6 +71,9 @@ const EMPTY_EARNINGS = {
 };
 
 const POLL_MS = 20000;
+const SLOW_EVERY = 3; // every 3rd poll (a minute): money, best sellers, the other outlets
+const RARE_EVERY = 9; // every 9th (three minutes): what the admin decides on (menu, categories, add-ons, outlets)
+const BACKGROUND_AFTER_MS = 1500; // sections that Home does not show wait until it has settled
 
 // A poll that brings back the same data must not touch state: a new array (even an equal one) re-renders every screen that reads this context.
 const same = (a, b) => { try { return JSON.stringify(a) === JSON.stringify(b); } catch { return false; } };
@@ -148,7 +151,7 @@ export const RestaurantProvider = ({ children }) => {
     commission.current = finance?.commission?.value || 0;
     if (alive.current) {
       keep(setEarnings)(mapEarnings({ finance, daily, withdrawals: w?.withdrawals, profile: prof }));
-      setProfile(p => ({ ...p, commissionRate: commission.current }));
+      setProfile(p => (p.commissionRate === commission.current ? p : { ...p, commissionRate: commission.current }));
     }
   }, []);
 
@@ -181,15 +184,27 @@ export const RestaurantProvider = ({ children }) => {
     if (alive.current) keep(setAddons)((d?.addons || []).map(mapAddon));
   }, []);
 
-  /** Run one section's load and keep its state: a failure shows a retry on that screen only, and never blocks the rest of the app. */
-  const section = useCallback(async (key, run) => {
-    setSections(s => ({ ...s, [key]: 'loading' }));
-    try {
-      await run();
-      if (alive.current) setSections(s => ({ ...s, [key]: 'ready' }));
-    } catch (e) {
-      if (alive.current) setSections(s => ({ ...s, [key]: 'error' }));
-    }
+  /**
+   * Run one section's load and keep its state: a failure shows a retry on that screen only, and never blocks the rest of the app.
+   * A section that is on screen already stays there while it is read again (no placeholder flash), and two reads at once are one.
+   */
+  const running = useRef({});
+  const section = useCallback((key, run) => {
+    if (running.current[key]) return running.current[key];
+    const put = next => { if (alive.current) setSections(s => (s[key] === next ? s : { ...s, [key]: next })); };
+    setSections(s => (s[key] === 'error' ? { ...s, [key]: 'loading' } : s));
+    const job = (async () => {
+      try {
+        await run();
+        put('ready');
+      } catch (e) {
+        setSections(s => (s[key] === 'ready' ? s : { ...s, [key]: 'error' })); // what was loaded before is still worth showing
+      } finally {
+        delete running.current[key];
+      }
+    })();
+    running.current[key] = job;
+    return job;
   }, []);
   const loadReviews = useCallback(() => section('reviews', async () => {
     const d = await fetchReviews(50);
@@ -239,11 +254,13 @@ export const RestaurantProvider = ({ children }) => {
     }
   }, []);
 
+  const loadRun = useRef(0);
   /** First load (and the Retry button): profile first, the rest alongside; a failed side-load never blocks the screen. */
   const loadAll = useCallback(async () => {
     setLoadStatus('loading');
     setLoadError('');
     setLoaded({ orders: false, menu: false, earnings: false, insights: false });
+    setSections({ reviews: 'loading', complaints: 'loading', invoices: 'loading', tickets: 'loading', promos: 'loading' }); // another outlet's must not show
     try {
       const { restaurant } = await fetchRestaurant();
       const prof = mapProfile(restaurant);
@@ -259,17 +276,21 @@ export const RestaurantProvider = ({ children }) => {
         loadMenu().finally(() => markLoaded('menu')),
         loadCategories(),
         loadAddons(),
-        loadReviews(),
-        loadComplaints(),
-        loadInvoices(),
-        loadTickets(),
-        loadPromos(),
         loadInsights().finally(() => markLoaded('insights')),
         loadOutletsSummary(),
         loadOutlet(),
         loadInbox(),
         loadOutlets(),
       ]);
+      // Home does not show these: they are read one after another once it has settled, so their screens open filled and the start is not
+      // held up by five more requests. A newer load (another outlet) drops the rest of an older one's queue.
+      const run = ++loadRun.current;
+      setTimeout(async () => {
+        for (const load of [loadReviews, loadPromos, loadComplaints, loadTickets, loadInvoices]) {
+          if (!alive.current || run !== loadRun.current) return;
+          await load();
+        }
+      }, BACKGROUND_AFTER_MS);
     } catch (e) {
       if (!alive.current) return;
       setLoadError(e?.message || 'Could not load your restaurant.');
@@ -287,7 +308,7 @@ export const RestaurantProvider = ({ children }) => {
     // A tick is skipped while the app is in the background (nobody is looking, and a request there only wastes battery and data) and while the
     // previous one is still running (a slow connection must not stack requests); coming back to the front refreshes at once.
     let busy = false;
-    const tick = (slow = false) => {
+    const tick = (slow = false, rare = false) => {
       if (AppState.currentState !== 'active' || busy || !isOnline()) return;
       busy = true;
       const calls = [loadOrders(), loadInbox()];
@@ -296,14 +317,14 @@ export const RestaurantProvider = ({ children }) => {
           loadEarnings(profileRef.current || {}),
           loadInsights(),
           loadOutletsSummary(),
-          // What the admin decides on (item, category and add-on approval, outlet changes, the outlet list) reaches the owner without a restart.
-          loadMenu(), loadCategories(), loadAddons(), loadOutlet(), loadOutlets(),
         );
       }
+      // What the admin decides on (item, category and add-on approval, outlet changes, the outlet list) reaches the owner without a restart.
+      if (rare) calls.push(loadMenu(), loadCategories(), loadAddons(), loadOutlet(), loadOutlets());
       Promise.allSettled(calls).finally(() => { busy = false; });
     };
-    const timer = setInterval(() => { n += 1; tick(n % 3 === 0); }, POLL_MS);
-    const sub = AppState.addEventListener('change', st => { if (st === 'active') tick(true); });
+    const timer = setInterval(() => { n += 1; tick(n % SLOW_EVERY === 0, n % RARE_EVERY === 0); }, POLL_MS);
+    const sub = AppState.addEventListener('change', st => { if (st === 'active') tick(true, true); });
     return () => { clearInterval(timer); sub.remove(); };
   }, [loadStatus, loadOrders, loadInbox, loadEarnings, loadInsights, loadOutletsSummary, loadMenu, loadCategories, loadAddons, loadOutlet, loadOutlets]);
 
@@ -430,7 +451,7 @@ export const RestaurantProvider = ({ children }) => {
       const r = await resendRiderRequest(order._id);
       try { await loadOrders(); } catch { /* the next refresh catches up */ }
       if (r?.noRidersNearby || !r?.notifiedCount) showToast?.({ type: 'warning', title: 'No delivery partner nearby', message: 'None are online close to you right now. We will keep looking, and you can ask again in a moment.', duration: 5000 });
-      else showToast?.({ type: 'success', title: 'Request sent again', message: `${r.notifiedCount} delivery partner${r.notifiedCount === 1 ? '' : 's'} near you were asked.`, duration: 4000 });
+      else showToast?.({ type: 'success', title: 'Request sent again', message: `${r.notifiedCount} delivery partner${r.notifiedCount === 1 ? '' : 's'} near you ${r.notifiedCount === 1 ? 'was' : 'were'} asked.`, duration: 4000 });
       return true;
     } catch (e) {
       fail('Could not ask delivery partners again', e);

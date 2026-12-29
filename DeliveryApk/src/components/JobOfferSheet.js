@@ -5,13 +5,14 @@ import { radius, space, useTheme, verticalColor } from '../theme';
 import { kmLabel } from '../utils/geo';
 import { rupees, durationLabel, dateTimeLabel } from '../utils/format';
 import AppText from './AppText';
+import { serverNow } from '../utils/serverClock';
 import Badge from './Badge';
 import Button from './Button';
 import Sheet from './Sheet';
 
 const OFFER_SECONDS_FALLBACK = 15;
 
-const secondsLeft = offer => (offer.expiresAt ? Math.max(0, Math.ceil((offer.expiresAt - Date.now()) / 1000)) : OFFER_SECONDS_FALLBACK);
+const secondsLeft = offer => (offer.expiresAt ? Math.max(0, Math.ceil((offer.expiresAt - serverNow()) / 1000)) : OFFER_SECONDS_FALLBACK);
 
 /**
  * "New ride / parcel request" for a driver. Shows what they need to decide: the fare, where from and to, how far the pickup is, what the
@@ -26,7 +27,8 @@ export default function JobOfferSheet({ offer, busy, onAccept, onReject, onCount
     const t = setInterval(() => setLeft(secondsLeft(offer)), 1000);
     return () => clearInterval(t);
   }, [offer]);
-  useEffect(() => { if (offer && left <= 0) onExpire?.(offer); }, [left, offer, onExpire]);
+  // Asked of THIS offer, not of `left`, which still holds the 0 of the one before
+  useEffect(() => { if (offer && left <= 0 && secondsLeft(offer) <= 0) onExpire?.(offer); }, [left, offer, onExpire]);
   if (!offer) return null;
 
   const isParcel = offer.kind === 'parcel';

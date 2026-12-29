@@ -106,7 +106,7 @@ export default function ResubmitDocumentsScreen({ grocery = false, token, applic
   };
 
   return (
-    <KeyboardAvoidingView style={[s.screen, { paddingBottom: kb ? kb + 24 : 0 }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={[s.screen, { paddingBottom: kb }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor="transparent" translucent />
       <View style={{ paddingTop: insets.top + 12, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center' }}>
         <TouchableOpacity onPress={onBack} hitSlop={12} style={{ padding: 8 }} accessibilityRole="button" accessibilityLabel="Back">

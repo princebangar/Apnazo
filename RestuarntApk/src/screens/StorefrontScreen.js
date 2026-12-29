@@ -80,7 +80,7 @@ export default function StorefrontScreen({ onNavigate }) {
           <AppText style={s.sectionTitle}>About</AppText>
           {[
             { Icon: MapPin, label: 'Address', value: profile.address },
-            { Icon: UtensilsCrossed, label: 'Cuisines', value: (profile.cuisine || []).join(', ') },
+            { Icon: UtensilsCrossed, label: isQc ? 'Sells' : 'Cuisines', value: (profile.cuisine || []).join(', ') },
             { Icon: Phone, label: 'Phone', value: profile.phone },
             { Icon: Clock, label: isQc ? 'Packing time' : 'Prep time', value: prep === '—' ? '' : prep },
           ].filter(r => r.value).map(({ Icon, label, value }) => (

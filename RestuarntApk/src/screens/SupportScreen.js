@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import AddFab from '../components/AddFab';
 import { useVocab } from '../utils/vertical';
 import { View, StyleSheet, ScrollView, TouchableOpacity, Modal, RefreshControl, KeyboardAvoidingView, Platform } from 'react-native';
@@ -52,6 +52,8 @@ export default function SupportScreen() {
   const descErr = issueDesc.trim().length < 10 ? 'Describe the issue in at least 10 characters.' : '';
 
   const retry = useCallback(() => reloadSection?.tickets?.(), [reloadSection]);
+  // read again on every open: an answer from support shows without a pull
+  useEffect(() => { reloadSection?.tickets?.(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
     try { await reloadSection?.tickets?.(); } finally { setRefreshing(false); }

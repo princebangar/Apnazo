@@ -18,6 +18,7 @@ import { useAuth } from '../context/AuthContext';
 import { fs, lh, fw } from '../theme/typography';
 import { orderAlert } from '../utils/orderAlert';
 import { OverlayRow } from '../components/OverlayPermission';
+import { appVersion } from '../utils/appVersion';
 
 export default function SettingsScreen() {
   const { colors } = useTheme();
@@ -95,7 +96,7 @@ export default function SettingsScreen() {
           <Info color={colors.textSecondary} size={18} />
           <View style={{ flex: 1, marginLeft: 10 }}>
             <AppText style={styles.infoTitle}>{isQc ? 'Apnazo Store Partner APK' : 'Apnazo Restaurant Partner APK'}</AppText>
-            <AppText style={styles.infoSub}>Version 1.0.0</AppText>
+            <AppText style={styles.infoSub}>Version {appVersion()}</AppText>
           </View>
         </View>
       </View>

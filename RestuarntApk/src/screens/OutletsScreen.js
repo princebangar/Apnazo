@@ -3,7 +3,7 @@ import { ActivityIndicator, Image, RefreshControl, ScrollView, StyleSheet, Touch
 import Switch from '../components/MaterialSwitch';
 import AppText from '../components/AppText';
 import LinearGradient from 'react-native-linear-gradient';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Defs, LinearGradient as SvgGradient, Path, Stop } from 'react-native-svg';
 import { ChefHat, CircleAlert, ClipboardList, Clock, Eye, IndianRupee, MapPin, Pencil, Plus, Store, Trash2 } from 'lucide-react-native';
 
 const HERO = 180;
@@ -120,7 +120,13 @@ export default function OutletsScreen({ onNavigate }) {
     <View style={[styles.screen, isDark && { backgroundColor: colors.bg }]}>
       {/* Decorative flowing organic curve on background */}
       <Svg style={StyleSheet.absoluteFill} pointerEvents="none" preserveAspectRatio="none" viewBox="0 0 100 100">
-        <Path d="M0,82 C30,78 55,90 75,78 C88,72 95,66 100,60 L100,100 L0,100 Z" fill={mint.softer} />
+        <Defs>
+          <SvgGradient id="outWave" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={mint.main} stopOpacity="0.1" />
+            <Stop offset="1" stopColor={mint.main} stopOpacity="0" />
+          </SvgGradient>
+        </Defs>
+        <Path d="M0,82 C30,78 55,90 75,78 C88,72 95,66 100,60 L100,100 L0,100 Z" fill="url(#outWave)" />
         <Path d="M0,86 C35,82 60,92 80,80 C92,73 97,68 100,62" stroke={mint.line} strokeWidth="0.8" fill="none" />
         <Path d="M0,22 C30,30 70,14 100,26" stroke={mint.softer} strokeWidth="0.8" fill="none" />
       </Svg>

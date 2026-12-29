@@ -38,7 +38,7 @@ export const TIMELINE = [
 /** Where the pickup stands, in words the kitchen can act on. The delivery partner marks each step on their own phone. */
 export const pickupLine = ord => {
   switch (ord.backendStatus) {
-    case 'reached_pickup': return 'Delivery partner is here. Hand over the order.';
+    case 'reached_pickup': return 'Delivery partner is here. Tell them the pickup OTP.';
     case 'picked_up': return 'Picked up. On the way to the customer.';
     case 'reached_drop': return 'Delivery partner has reached the customer.';
     default: return ord.rider ? 'Delivery partner assigned. Waiting for them to arrive.' : 'Waiting for a delivery partner to accept.';

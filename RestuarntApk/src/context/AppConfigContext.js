@@ -6,7 +6,8 @@ import { useTheme } from '../theme';
 import { orderAlert } from '../utils/orderAlert';
 
 const KEY = 'partner.appConfig';
-const EMPTY = { loginImageUrl: '', verifyImageUrl: '', welcomeImageUrl: '', primaryColor: '', headerColorFrom: '', headerColorTo: '', tagline: '', promo: { title: '', subtitle: '', button: '', imageUrl: '' }, brandName: '', sounds: { orderUrl: '', rideUrl: '' }, mapsApiKey: '', legal: { terms: false, privacy: false, refund: false, cancellation: false, shipping: false }, features: { food: true, taxi: true, qc: true, services: true }, ready: false };
+// features: until the first answer ever only the launch modules, so a module that is switched off never shows for a moment
+const EMPTY = { loginImageUrl: '', verifyImageUrl: '', welcomeImageUrl: '', primaryColor: '', headerColorFrom: '', headerColorTo: '', tagline: '', promo: { title: '', subtitle: '', button: '', imageUrl: '' }, brandName: '', sounds: { orderUrl: '', rideUrl: '' }, mapsApiKey: '', legal: { terms: false, privacy: false, refund: false, cancellation: false, shipping: false }, features: { food: true, taxi: false, qc: true, services: false }, ready: false };
 const Ctx = createContext({ ...EMPTY, refreshFeatures: async () => {} });
 // Master > Feature flags: which whole modules the platform offers (all on until switched off; an older server sends none)
 const toFeatures = f => ({ food: f?.food !== false, taxi: f?.taxi !== false, qc: f?.qc !== false, services: f?.services !== false });

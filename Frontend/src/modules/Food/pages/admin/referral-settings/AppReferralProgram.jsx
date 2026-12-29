@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { Loader2, Save, Users, Store, Bike, RefreshCw } from "lucide-react"
 import { toast } from "sonner"
 import { adminAPI } from "@food/api"
@@ -25,7 +25,18 @@ const toBody = (f) => ({
   ...Object.fromEntries(["partner", "rider"].map((k) => [k, { reward: Number(f[k].reward || 0), limit: whole(f[k].limit), orders: Math.min(100, Math.max(1, whole(f[k].orders))) }])),
 })
 const KIND_LABEL = { customer: "Customer", partner: "Restaurant / store", driver: "Delivery partner" }
-const STATUS_CLS = { credited: "bg-green-50 text-green-700", pending: "bg-amber-50 text-amber-800", rejected: "bg-slate-100 text-slate-600" }
+const STATUS_CLS = { credited: "bg-green-50 text-green-700", pending: "bg-amber-50 text-amber-800", waiting: "bg-blue-50 text-blue-700", rejected: "bg-slate-100 text-slate-600" }
+const JOINED = { customer: "Customer", RESTAURANT: "Restaurant", DELIVERY_PARTNER: "Delivery partner" }
+const moduleName = (v) => (v === "quickCommerce" ? "Quick" : v === "food" ? "Food" : v || "")
+const statusText = (l) => (l.status === "credited" ? "Paid" : l.status === "waiting" ? "Waiting for approval" : l.status === "pending" ? (l.app === "rider" ? "Waiting for first delivery" : "Waiting for first order") : "Not paid")
+const day = (d) => (d ? new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "—")
+// new customers and new partners come from two places on the server; the page shows them as one list
+const fromCustomer = (l) => ({ ...l, app: "customer", joined: JOINED.customer, name: l.customerName, phone: l.customerPhone, referrerKind: l.kind, referrerVertical: l.vertical })
+const fromJoin = (j) => ({
+  ...j, app: j.role === "RESTAURANT" ? "partner" : "rider",
+  joined: j.role === "RESTAURANT" && j.vertical === "quickCommerce" ? "Grocery store" : `${JOINED[j.role]}${j.role === "RESTAURANT" ? "" : ` · ${moduleName(j.vertical)}`}`,
+})
+const TABS = [{ key: "", label: "All" }, { key: "customer", label: "Customers" }, { key: "partner", label: "Restaurants / stores" }, { key: "rider", label: "Riders" }]
 const REASON = {
   program_off: "invites of this kind are off", phone_already_rewarded: "this phone was rewarded before", not_first_account: "had an account on this phone before", reward_disabled: "reward is 0",
   limit_disabled: "limit is 0", referrer_not_active: "inviter not active", limit_reached: "inviter reached the limit",
@@ -48,6 +59,9 @@ export default function AppReferralProgram() {
   const [saving, setSaving] = useState(false)
   const [logs, setLogs] = useState([])
   const [kind, setKind] = useState("")
+  const [app, setApp] = useState("")
+  const [logsFailed, setLogsFailed] = useState(false)
+  const lastAsk = useRef(0) // a slow answer for an older filter must not replace the newer one
   const [logsLoading, setLogsLoading] = useState(false)
 
   const load = useCallback(async () => {
@@ -62,15 +76,25 @@ export default function AppReferralProgram() {
     setLoading(false)
   }, [])
   const loadLogs = useCallback(async () => {
+    const ask = ++lastAsk.current
     setLogsLoading(true)
+    const params = kind ? { kind } : {}
     try {
-      const d = (await adminAPI.getReferralProgramLogs(kind ? { kind } : {}))?.data?.data
-      setLogs(d?.logs || [])
+      const [customers, joins] = await Promise.all([
+        !app || app === "customer" ? adminAPI.getReferralProgramLogs(params) : null,
+        app !== "customer" ? adminAPI.getReferralProgramJoins(app ? { ...params, app } : params) : null,
+      ])
+      if (ask !== lastAsk.current) return
+      const rows = [...(customers?.data?.data?.logs || []).map(fromCustomer), ...(joins?.data?.data?.joins || []).map(fromJoin)]
+      setLogs(rows.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)))
+      setLogsFailed(false)
     } catch {
+      if (ask !== lastAsk.current) return
       setLogs([])
+      setLogsFailed(true)
     }
     setLogsLoading(false)
-  }, [kind])
+  }, [kind, app])
 
   useEffect(() => { load() }, [load])
   useEffect(() => { loadLogs() }, [loadLogs])
@@ -144,46 +168,57 @@ export default function AppReferralProgram() {
 
         <div className="mt-8">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-            <h3 className="font-semibold text-slate-900">Recent customer referrals</h3>
+            <div>
+              <h3 className="font-semibold text-slate-900">Who referred whom</h3>
+              <p className="text-sm text-slate-500 mt-0.5">Every new customer, restaurant, store and rider who joined with a code.</p>
+            </div>
             <div className="flex items-center gap-2">
               <select value={kind} onChange={(e) => setKind(e.target.value)} className="border border-slate-200 rounded-lg px-3 py-2 text-sm bg-white" aria-label="Who invited">
-                <option value="">Everyone</option>
-                <option value="customer">Customers</option>
-                <option value="partner">Restaurants / stores</option>
-                <option value="driver">Delivery partners</option>
+                <option value="">Invited by anyone</option>
+                <option value="customer">Invited by customers</option>
+                <option value="partner">Invited by restaurants / stores</option>
+                <option value="driver">Invited by riders</option>
               </select>
               <button type="button" onClick={loadLogs} className="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50" aria-label="Refresh invites">
                 <RefreshCw className={`w-4 h-4 ${logsLoading ? "animate-spin" : ""}`} />
               </button>
             </div>
           </div>
+          <div className="flex flex-wrap gap-2 mb-3" role="tablist" aria-label="Who joined">
+            {TABS.map((t) => (
+              <button key={t.key} type="button" role="tab" aria-selected={app === t.key} onClick={() => setApp(t.key)}
+                className={`rounded-full px-3 py-1.5 text-sm border ${app === t.key ? "bg-slate-900 border-slate-900 text-white" : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"}`}>
+                {t.label}
+              </button>
+            ))}
+          </div>
           {logsLoading && !logs.length ? (
             <div className="flex justify-center py-6"><Loader2 className="w-5 h-5 animate-spin text-slate-400" /></div>
           ) : logs.length === 0 ? (
-            <p className="text-sm text-slate-500 py-6 text-center">No invites yet.</p>
+            <p className="text-sm text-slate-500 py-6 text-center">{logsFailed ? "Could not load the list. Press refresh to try again." : "Nobody has joined with a code yet."}</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="text-left text-slate-500 border-b border-slate-200">
                     <th className="py-2 pr-3 font-medium">When</th>
-                    <th className="py-2 pr-3 font-medium">Invited by</th>
-                    <th className="py-2 pr-3 font-medium">New customer</th>
+                    <th className="py-2 pr-3 font-medium">Referred by</th>
+                    <th className="py-2 pr-3 font-medium">Who joined</th>
                     <th className="py-2 pr-3 font-medium">Status</th>
                     <th className="py-2 font-medium text-right">Reward</th>
                   </tr>
                 </thead>
                 <tbody>
                   {logs.map((l) => (
-                    <tr key={l.id} className="border-b border-slate-100">
-                      <td className="py-2 pr-3 whitespace-nowrap text-slate-600">{new Date(l.createdAt).toLocaleDateString("en-IN")}</td>
+                    <tr key={`${l.app}-${l.id}`} className="border-b border-slate-100">
+                      <td className="py-2 pr-3 whitespace-nowrap text-slate-600">{day(l.createdAt)}</td>
                       <td className="py-2 pr-3">
-                        <span className="block text-slate-900">{l.referrerName || l.code}</span>
-                        <span className="block text-xs text-slate-500">{KIND_LABEL[l.kind]}{l.vertical ? ` · ${l.vertical === "quickCommerce" ? "Quick" : "Food"}` : ""}</span>
+                        <span className="block text-slate-900">{l.referrerName || l.code || "—"}</span>
+                        <span className="block text-xs text-slate-500">{KIND_LABEL[l.referrerKind]}{l.referrerVertical ? ` · ${moduleName(l.referrerVertical)}` : ""}{l.code && l.referrerName ? ` · ${l.code}` : ""}</span>
                       </td>
-                      <td className="py-2 pr-3"><span className="block text-slate-900">{l.customerName || "—"}</span><span className="block text-xs text-slate-500">{l.customerPhone}</span></td>
+                      <td className="py-2 pr-3"><span className="block text-slate-900">{l.name || "—"}</span><span className="block text-xs text-slate-500">{[l.joined, l.phone].filter(Boolean).join(" · ")}</span></td>
                       <td className="py-2 pr-3">
-                        <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_CLS[l.status]}`}>{l.status === "pending" ? "Waiting for first order" : l.status === "credited" ? "Paid" : "Not paid"}</span>
+                        <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_CLS[l.status]}`}>{statusText(l)}</span>
                         {l.reason ? <span className="block text-xs text-slate-500 mt-0.5">{REASON[l.reason] || l.reason}</span> : null}
                       </td>
                       <td className="py-2 text-right whitespace-nowrap">{l.status === "credited" ? rupees(l.rewardAmount) : "—"}{l.friendRewardAmount > 0 ? <span className="block text-xs text-slate-500">friend {rupees(l.friendRewardAmount)}</span> : null}</td>

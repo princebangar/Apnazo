@@ -98,7 +98,7 @@ export function SquarePhotos({ label, required, items = [], max = 10, sheetTitle
 /** The bottom bar that carries the main button. `bottom` lifts it above a tab bar or the keyboard. */
 export function FormBar({ bottom = 0, children }) {
   const { colors } = useTheme();
-  return <View style={{ position: 'absolute', left: 0, right: 0, bottom, paddingHorizontal: 16, paddingBottom: 12, paddingTop: 4, backgroundColor: colors.bg }}>{children}</View>;
+  return <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingBottom: 12 + bottom, paddingTop: 4, backgroundColor: colors.bg }}>{children}</View>;
 }
 
 const headerStyles = () =>

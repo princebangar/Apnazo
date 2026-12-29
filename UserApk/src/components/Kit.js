@@ -352,7 +352,7 @@ export function ToastProvider({ children }) {
   const accent = { success: colors.success, info: colors.blue, warning: colors.gold, error: colors.danger }[toast?.tone] || colors.blue;
   const tint = { success: colors.greenLight, info: `${colors.blue}1F`, warning: `${colors.gold}26`, error: colors.dangerLight }[toast?.tone];
   const layer = toast ? (
-        <View pointerEvents="box-none" style={[t.wrap, { bottom: kb > 0 ? kb + 12 : 100 + Math.max(0, insetB - 8) }]}>
+        <View pointerEvents="box-none" style={[t.wrap, { bottom: kb > 0 ? kb + insetB + 12 : 100 + Math.max(0, insetB - 8) }]}>
           <Animated.View
             style={{ width: '100%', alignItems: 'center', opacity: p, transform: [{ translateY: p.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) }] }}
           >

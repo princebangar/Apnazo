@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, AppState, Easing, Modal, StyleSheet, TouchableOpacity, View } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
-import { BellRing, ChefHat, Eye, VolumeX, X } from 'lucide-react-native';
+import { BellRing, Check, Eye, VolumeX, X } from 'lucide-react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AppText from './AppText';
 import { useRestaurant } from '../context/RestaurantContext';
 import { useToast, ToastOverlay } from '../context/ToastContext';
@@ -26,6 +27,7 @@ export default function OrderAlertOverlay({ onNavigate }) {
   const [muted, setMuted] = useState(false);
   const [busy, setBusy] = useState(false);
   const seen = useRef(new Set());
+  const insets = useSafeAreaInsets();
   const ringOn = useRef(isSoundAlertEnabled);
   ringOn.current = isSoundAlertEnabled;
   const synced = useRef(false);
@@ -145,7 +147,7 @@ export default function OrderAlertOverlay({ onNavigate }) {
 
   return (
     <Modal visible transparent={false} animationType="fade" statusBarTranslucent onRequestClose={close}>
-      <LinearGradient colors={[gradient[0], gradient[1]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.screen}>
+      <LinearGradient colors={[gradient[0], gradient[1]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[s.screen, { paddingBottom: insets.bottom + 20 }]}>
         <TouchableOpacity style={s.close} onPress={close} accessibilityRole="button" accessibilityLabel="Close alert" hitSlop={10}>
           <X color="#FFFFFF" size={22} />
         </TouchableOpacity>
@@ -176,7 +178,7 @@ export default function OrderAlertOverlay({ onNavigate }) {
         <View style={s.bottom}>
           {canAccept && (
             <TouchableOpacity style={[s.btn, s.accept, busy && { opacity: 0.7 }]} onPress={accept} disabled={busy} activeOpacity={0.9} accessibilityRole="button" accessibilityLabel="Accept order">
-              {busy ? <ActivityIndicator color={M.deep} /> : <ChefHat color={M.deep} size={20} />}
+              {busy ? <ActivityIndicator color={M.deep} /> : <Check color={M.deep} size={20} strokeWidth={2.6} />}
               <AppText style={[s.acceptText, { color: M.deep }]}>Accept order</AppText>
             </TouchableOpacity>
           )}

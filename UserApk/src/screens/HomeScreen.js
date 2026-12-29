@@ -46,7 +46,7 @@ import { listCatalog } from '../api/services';
 import ServicesHome from '../components/ServicesHome';
 import { useAppConfig } from '../navigation/AppConfigContext';
 import { listStoresNear, listStores, listPopularDishes, listItemBrands, get99Store, getQcCatalog, pointKey, getTopSellers, listBanners, matchesProduct } from '../api/commerce';
-import { useCartFor } from '../navigation/CartContext';
+import { useCart, useCartFor } from '../navigation/CartContext';
 import FoodBrands from '../components/FoodBrands';
 import SectionIcon from '../components/SectionIcon';
 import { BestDealsRail, BudgetRail } from '../components/FoodDeals';
@@ -60,6 +60,7 @@ import { useGrocerySearch } from '../hooks/useGrocerySearch';
 import { setPickedLocation } from '../utils/pickedLocation';
 import VoiceSearchSheet from '../components/VoiceSearchSheet';
 import LocationPicker from '../components/LocationPicker';
+import LocationSheet from '../components/LocationSheet';
 import { LocationGate, FoodSearchResults } from '../components/FoodDiscovery';
 import { listVehicleTypes } from '../api/taxi';
 import { useAsync, prefetch } from '../hooks/useAsync';
@@ -250,6 +251,12 @@ const BackToTopPill = React.memo(function BackToTopPill({ visible, service, tabT
   );
 });
 
+/** Room under the last line for the floating cart bar, only while there is one (its own component: a cart change re-renders nothing else). */
+function CartBarSpace() {
+  const { count } = useCart();
+  return count > 0 ? <View style={{ height: 78 }} /> : null;
+}
+
 function renderSectionHeading(s, colors, nav, service, title, route, mark, params) {
   const ink = colors.verticals[service].ink;
   return (
@@ -289,6 +296,7 @@ const HomeHeroHeader = React.memo(function HomeHeroHeader({
   insetsTop,
   heroSlideStyle,
   greetStyle,
+  topRowStyle,
   onHeroLayout,
 }) {
   const s = useThemedStyles(makeStyles);
@@ -298,7 +306,8 @@ const HomeHeroHeader = React.memo(function HomeHeroHeader({
   const heroActive = useHomeModule(st => st.hero);
   const activeModule = modules.find(m => m.key === activeModuleKey) || modules[0];
   const activeService = activeModule.service;
-  const wide = modules.length <= 2; // two services (e.g. Food + Dailyneeds): bigger art and labels
+  const wide = modules.length <= 2; // two services (e.g. Food + Dailyneeds): bigger art and labels, side by side
+  const stacked = !wide; // three or four: the picture above the name, so no name is squeezed or cut
   const [slots, setSlots] = useState({});
   const hx = useSharedValue(0);
   const hw = useSharedValue(0);
@@ -375,7 +384,7 @@ const HomeHeroHeader = React.memo(function HomeHeroHeader({
         <View pointerEvents="none" style={s.heroGlowB} />
         <HeroFloaters service={activeService} active={heroActive} />
 
-        <View style={s.topRow}>
+        <Animated.View style={[s.topRow, topRowStyle]}>
           <Press style={s.locPill} onPress={onOpenAddresses} accessibilityRole="button" accessibilityLabel={`Delivery location: ${addressTitle}. Change`}>
             <View style={s.locIconCircle}>
               <MapPin size={18} color="#FFFFFF" fill="rgba(255,255,255,0.28)" />
@@ -405,9 +414,9 @@ const HomeHeroHeader = React.memo(function HomeHeroHeader({
           <Press style={s.hdrIcon} onPress={onOpenNotifications} accessibilityRole="button" accessibilityLabel="Notifications">
             <Bell size={18} color="#FFFFFF" />
           </Press>
-        </View>
+        </Animated.View>
 
-        {/* greeting + the open service's headline; both fade away as the page scrolls */}
+        {/* greeting + the open service's headline; both fade once they reach the top of the screen */}
         <Animated.View style={[s.greetBlock, greetStyle]}>
           <Text style={s.greeting} accessibilityRole="header" numberOfLines={1}>
             {firstName ? `${greeting}, ${firstName}` : greeting}
@@ -421,13 +430,13 @@ const HomeHeroHeader = React.memo(function HomeHeroHeader({
 
         {/* module switcher (Hello Parth style): a dark pill track; a bright pill in the open service's colour slides under it;
             every service wears its own full-colour illustration */}
-        <View ref={modulesRef} collapsable={false} style={s.moduleGlassBar}>
+        <View ref={modulesRef} collapsable={false} style={[s.moduleGlassBar, stacked && s.moduleGlassBarStacked]}>
           {slot ? (
             <Animated.View
               pointerEvents="none"
-              style={[s.moduleLit, { backgroundColor: colors.verticals[activeService].pill || colors.verticals[activeService].color }, litStyle]}
+              style={[s.moduleLit, stacked && s.moduleLitStacked, { backgroundColor: colors.verticals[activeService].pill || colors.verticals[activeService].color }, litStyle]}
             >
-              <View style={s.moduleLitSheen} />
+              <LinearGradient colors={['rgba(255,255,255,0.22)', 'rgba(255,255,255,0)']} style={StyleSheet.absoluteFill} />
             </Animated.View>
           ) : null}
           {modules.map(m => {
@@ -445,14 +454,15 @@ const HomeHeroHeader = React.memo(function HomeHeroHeader({
                 accessibilityHint={m.disabled ? 'Coming soon' : undefined}
                 style={[
                   s.modulePillItem,
+                  stacked && s.modulePillItemStacked,
                   isActive && !slot && { backgroundColor: m.pill },
                   m.disabled && { opacity: 0.45 },
                 ]}
               >
-                {Art ? <Art size={wide ? 28 : 22} /> : <m.icon size={20} color="#FFFFFF" />}
+                {Art ? <Art size={wide ? 28 : 26} /> : <m.icon size={20} color="#FFFFFF" />}
                 <Text
                   numberOfLines={1}
-                  style={[s.moduleText, wide && s.moduleTextWide, isActive ? s.moduleTextActive : s.moduleTextInactive]}
+                  style={[s.moduleText, wide && s.moduleTextWide, stacked && s.moduleTextStacked, isActive ? s.moduleTextActive : s.moduleTextInactive]}
                 >
                   {m.title}
                 </Text>
@@ -787,7 +797,7 @@ const FoodTab = React.memo(function FoodTab({
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         stickyHeaderIndices={[0]}
-        contentContainerStyle={{ paddingTop: Math.max(heroH - stickyInset, 0), paddingBottom: tabTop + 130 }}
+        contentContainerStyle={{ paddingTop: Math.max(heroH - stickyInset, 0), paddingBottom: tabTop + 8 }}
         refreshControl={
           <AppRefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} progressViewOffset={heroH} />
         }
@@ -1083,6 +1093,7 @@ const FoodTab = React.memo(function FoodTab({
         </View>
         </DeferredTheme>
         <HomeFooter service="food" />
+        <CartBarSpace />
       </Animated.ScrollView>
 
       <BackToTopPill visible={showTop} service="food" tabTop={tabTop} onPress={backToTop} />
@@ -1214,6 +1225,8 @@ const DailyneedsTab = React.memo(function DailyneedsTab({
     for (const [cat, items] of by) out.push({ key: cat, title: cat, items: items.slice(0, 10), cat });
     return out;
   }, [products, topSold.data, qcSellers.data, qcStoreId]);
+  // brands and filters stand after the first shelf of products; with a single shelf they go above it, so they never close the page alone
+  const qcToolsAt = qcSections.length > 2 ? 1 : 0;
 
   const qcBrands = useMemo(() => {
     const by = new Map();
@@ -1285,7 +1298,7 @@ const DailyneedsTab = React.memo(function DailyneedsTab({
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         stickyHeaderIndices={[0]}
-        contentContainerStyle={{ paddingTop: Math.max(heroH - stickyInset, 0), paddingBottom: tabTop + 130 }}
+        contentContainerStyle={{ paddingTop: Math.max(heroH - stickyInset, 0), paddingBottom: tabTop + 8 }}
         refreshControl={
           <AppRefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} progressViewOffset={heroH} />
         }
@@ -1439,14 +1452,14 @@ const DailyneedsTab = React.memo(function DailyneedsTab({
                       />
                     </View>
                   </DeferIf>
-                  {i === Math.min(1, qcSections.length - 1) && qcBrands.length > 0 ? (
+                  {i === qcToolsAt && qcBrands.length > 0 ? (
                     <Later height={150} delay={260}>
                       <View style={{ marginTop: 14 }}>
                         <FoodBrands service="grocery" brands={qcBrands} loading={false} selectedId={qcBrand} onSelect={setQcBrand} />
                       </View>
                     </Later>
                   ) : null}
-                  {i === Math.min(1, qcSections.length - 1) ? <View style={{ marginBottom: -12 }}><GroceryFilters value={qcFlt} onChange={setQcFlt} /></View> : null}
+                  {i === qcToolsAt ? <View style={{ marginBottom: -12 }}><GroceryFilters value={qcFlt} onChange={setQcFlt} /></View> : null}
                 </React.Fragment>
               ))}
               {qcSections.length === 0 ? (
@@ -1528,6 +1541,7 @@ const DailyneedsTab = React.memo(function DailyneedsTab({
         </View>
         </DeferredTheme>
         <HomeFooter service="grocery" />
+        <CartBarSpace />
       </Animated.ScrollView>
 
       <BackToTopPill visible={showTop} service="grocery" tabTop={tabTop} onPress={backToTop} />
@@ -1622,7 +1636,7 @@ const RidesTab = React.memo(function RidesTab({
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         stickyHeaderIndices={[0]}
-        contentContainerStyle={{ paddingTop: Math.max(heroH - stickyInset, 0), paddingBottom: tabTop + 130 }}
+        contentContainerStyle={{ paddingTop: Math.max(heroH - stickyInset, 0), paddingBottom: tabTop + 8 }}
         refreshControl={
           <AppRefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} progressViewOffset={heroH} />
         }
@@ -1761,7 +1775,7 @@ const ServicesTab = React.memo(function ServicesTab({
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         stickyHeaderIndices={[0]}
-        contentContainerStyle={{ paddingTop: Math.max(heroH - stickyInset, 0), paddingBottom: tabTop + 130 }}
+        contentContainerStyle={{ paddingTop: Math.max(heroH - stickyInset, 0), paddingBottom: tabTop + 8 }}
         refreshControl={
           <AppRefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} progressViewOffset={heroH} />
         }
@@ -1826,6 +1840,7 @@ const ServicesTab = React.memo(function ServicesTab({
         />
 
         <HomeFooter service="services" />
+        <CartBarSpace />
       </Animated.ScrollView>
 
       <BackToTopPill visible={showTop} service="services" tabTop={tabTop} onPress={backToTop} />
@@ -1883,6 +1898,7 @@ export default function HomeScreen() {
   const [voiceOpen, setVoiceOpen] = useState(false);
   const voiceTargetRef = useRef(null);
   const [mapOpen, setMapOpen] = useState(false);
+  const [whereOpen, setWhereOpen] = useState(false);
   const [soon, setSoon] = useState(null);
   const { greeting, meal } = useGreeting();
 
@@ -1992,9 +2008,11 @@ export default function HomeScreen() {
     const y = Math.max(0, Math.min(activeScrollY.value, heroH));
     return { transform: [{ translateY: -y }] };
   }, [heroH]);
+  // the address and the icons are gone before they slide under the clock and the battery
+  const topRowStyle = useAnimatedStyle(() => ({ opacity: interpolate(activeScrollY.value, [4, 34], [1, 0], Extrapolation.CLAMP) }));
   const greetStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(activeScrollY.value, [0, 60], [1, 0], Extrapolation.CLAMP),
-    transform: [{ translateY: interpolate(activeScrollY.value, [0, 60], [0, -8], Extrapolation.CLAMP) }],
+    // the header moves up with the page, so the words stay readable until they reach the status bar (about 70 dp) and fade only there
+    opacity: interpolate(activeScrollY.value, [66, 116], [1, 0], Extrapolation.CLAMP),
   }));
   const statusFillStyle = useAnimatedStyle(() => {
     const edge = Math.max(40, heroH - insets.top);
@@ -2066,7 +2084,9 @@ export default function HomeScreen() {
     voiceTargetRef.current = setter;
     setVoiceOpen(true);
   }, []);
-  const onOpenAddresses = useCallback(() => nav.navigate('Addresses', { select: true }), [nav]);
+  // nothing saved to choose from (guest or new account): a sheet with GPS and map, not a page that only asks to log in
+  const noAddresses = !user || addresses.length === 0;
+  const onOpenAddresses = useCallback(() => (noAddresses ? setWhereOpen(true) : nav.navigate('Addresses', { select: true })), [nav, noAddresses]);
   const onOpenNotifications = useCallback(() => nav.navigate('Notifications'), [nav]);
 
   const usingPlace = !selected && where.point;
@@ -2204,6 +2224,7 @@ export default function HomeScreen() {
         insetsTop={insets.top}
         heroSlideStyle={heroSlideStyle}
         greetStyle={greetStyle}
+        topRowStyle={topRowStyle}
         onHeroLayout={onHeroLayout}
       />
 
@@ -2223,6 +2244,22 @@ export default function HomeScreen() {
         visible={voiceOpen}
         onClose={() => setVoiceOpen(false)}
         onText={t => voiceTargetRef.current?.(t)}
+      />
+
+      <LocationSheet
+        visible={whereOpen}
+        current={usingPlace ? addressTitle : ''}
+        onClose={() => setWhereOpen(false)}
+        onDetect={where.detect}
+        onUseDevice={() => setPickedLocation(null)}
+        onMap={() => {
+          setWhereOpen(false);
+          setMapOpen(true);
+        }}
+        onAddAddress={() => {
+          setWhereOpen(false);
+          nav.navigate('AddAddress');
+        }}
       />
 
       <LocationPicker
@@ -2442,13 +2479,15 @@ const makeStyles = colors => StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
     elevation: 6,
   },
-  // a soft highlight on the top half of the sliding pill
-  moduleLitSheen: { position: 'absolute', left: 0, right: 0, top: 0, height: '50%', backgroundColor: 'rgba(255, 255, 255, 0.14)' },
   moduleText: {
     fontSize: 13,
     lineHeight: 18,
     color: '#FFFFFF',
   },
+  moduleGlassBarStacked: { borderRadius: 24 },
+  modulePillItemStacked: { flexDirection: 'column', gap: 3, height: 66, borderRadius: 20 },
+  moduleLitStacked: { borderRadius: 20 },
+  moduleTextStacked: { fontSize: 12, lineHeight: 16 },
   moduleTextWide: {
     fontSize: 16,
     lineHeight: 20,

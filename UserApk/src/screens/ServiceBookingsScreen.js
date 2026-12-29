@@ -55,6 +55,7 @@ function ServiceBookingsBody({ asTab = false }) {
   if (asTab && !user) {
     return (
       <GuestPrompt
+        icon={CalendarClock}
         title="Log in to see your bookings"
         body="Track your service bookings in one place."
       />

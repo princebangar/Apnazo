@@ -9,9 +9,10 @@ import {
   Search,
   Plus,
   Minus,
-  Lock,
   Mic,
   X,
+  Check,
+  UserRound,
 } from 'lucide-react-native';
 import { radius, shadow, useTheme, useThemedStyles, useVertical } from '../theme';
 import Press from './Pressable';
@@ -146,36 +147,41 @@ export function AddButton({ item, color: colorProp }) {
     </View>
   );
 }
-/** Shown on tabs that need an account when browsing as a guest. */
-export function GuestPrompt({ title, body }) {
+/** Shown on tabs that need an account when browsing as a guest. `icon` names what the screen holds; `points` are up to three short reasons. */
+export function GuestPrompt({ title, body, icon: Icon = UserRound, points = GUEST_POINTS }) {
   const { colors } = useTheme();
   const s = useThemedStyles(makeStyles);
   const { requireAuth } = useAuth();
   const insets = useSafeAreaInsets();
   return (
-    <View
-      style={{
-        flex: 1,
-        backgroundColor: colors.bg,
-        paddingTop: insets.top + 16,
-        paddingHorizontal: 24,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <View style={s.lock}>
-        <Lock size={30} color={colors.blueBright} />
+    <View style={[s.prompt, { paddingTop: insets.top + 16 }]}>
+      <View style={s.ringOuter}>
+        <View style={s.ringInner}>
+          <LinearGradient colors={colors.primaryGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.lock}>
+            <Icon size={32} color={colors.onPrimary} strokeWidth={2} />
+          </LinearGradient>
+        </View>
       </View>
-      <Text style={s.promptTitle}>{title}</Text>
+      <Text style={s.promptTitle} accessibilityRole="header">{title}</Text>
       <Text style={s.promptBody}>{body}</Text>
+      <View style={s.points}>
+        {points.map(p => (
+          <View key={p} style={s.point}>
+            <Check size={13} color={colors.primary} strokeWidth={3} />
+            <Text style={s.pointText}>{p}</Text>
+          </View>
+        ))}
+      </View>
       <GoldButton
         title="Log in / Sign up"
         onPress={() => requireAuth(() => {})}
-        style={{ alignSelf: 'stretch', marginTop: 20 }}
+        style={{ alignSelf: 'stretch', marginTop: 24 }}
       />
+      <Text style={s.promptNote}>Just your mobile number and an OTP</Text>
     </View>
   );
 }
+const GUEST_POINTS = ['Faster checkout', 'Live tracking', 'Offers for you'];
 const makeStyles = colors => StyleSheet.create({
   goldBtn: {
     height: 52,
@@ -276,22 +282,31 @@ const makeStyles = colors => StyleSheet.create({
     minWidth: 16,
     textAlign: 'center',
   },
+  prompt: { flex: 1, backgroundColor: colors.bg, paddingHorizontal: 28, alignItems: 'center', justifyContent: 'center' },
+  ringOuter: { width: 136, height: 136, borderRadius: 68, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary + '10' },
+  ringInner: { width: 104, height: 104, borderRadius: 52, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary + '1C' },
+  points: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 18 },
+  point: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, height: 30, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.borderLight, backgroundColor: colors.surface },
+  pointText: { fontSize: 12, fontWeight: '600', color: colors.textSecondary },
+  promptNote: { marginTop: 12, fontSize: 12, color: colors.muted },
   lock: {
     width: 72,
     height: 72,
     borderRadius: 36,
-    backgroundColor: colors.blueBright + '22',
-    alignItems: 'center',
+        alignItems: 'center',
     justifyContent: 'center',
   },
   promptTitle: {
-    fontSize: 20,
-    fontWeight: '600',
+    fontSize: 21,
+    lineHeight: 28,
+    fontWeight: '700',
     color: colors.text,
-    marginTop: 16,
+    marginTop: 22,
+    textAlign: 'center',
   },
   promptBody: {
     fontSize: 14,
+    lineHeight: 20,
     color: colors.muted,
     textAlign: 'center',
     marginTop: 6,

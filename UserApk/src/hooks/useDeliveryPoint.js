@@ -165,6 +165,7 @@ export function useDeliveryPoint(enabled = true) {
       setDevice({ status: 'ready', point, message: '' });
       phoneAt?.(point);
       if (pickedEarlier()) setPickedLocation(null);
+      return { ok: true };
     } catch (e) {
       const kind = kindOfError(e.message || '');
       // a failed look keeps the remembered place; a refused or switched-off location does not (it would show a place the customer cannot confirm)
@@ -174,7 +175,9 @@ export function useDeliveryPoint(enabled = true) {
         setRemembered(null);
         savePref(LAST_KEY, null);
       }
-      setDevice({ status: kind, point: null, message: e.message || 'Could not get your location.' });
+      const message = e.message || 'Could not get your location.';
+      setDevice({ status: kind, point: null, message });
+      return { ok: false, kind, message };
     }
   }, [phoneAt]);
 

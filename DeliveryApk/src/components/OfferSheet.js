@@ -5,6 +5,7 @@ import { Banknote, Clock, CreditCard, MapPin, Navigation, Package, Store, Timer,
 import { radius, shadows, space, useTheme, verticalColor } from '../theme';
 import { etaMinutes, kmLabel } from '../utils/geo';
 import { rupees } from '../utils/format';
+import { serverNow } from '../utils/serverClock';
 import AppText from './AppText';
 import Badge from './Badge';
 import Pressable from './Pressable';
@@ -17,7 +18,7 @@ const OFFER_SECONDS = 60; // the server keeps an offer open this long
 const secondsLeft = offer => {
   const t = new Date(offer.offeredAt).getTime();
   if (!Number.isFinite(t)) return OFFER_SECONDS;
-  return Math.max(0, OFFER_SECONDS - Math.floor((Date.now() - t) / 1000));
+  return Math.max(0, OFFER_SECONDS - Math.floor((serverNow() - t) / 1000));
 };
 
 /**
@@ -46,7 +47,8 @@ export default function OfferSheet({ offer, busy, onAccept, onReject, onExpire, 
     const t = setInterval(() => setLeft(secondsLeft(offer)), 1000);
     return () => clearInterval(t);
   }, [offer]);
-  useEffect(() => { if (offer && left <= 0) onExpire?.(offer); }, [left, offer, onExpire]);
+  // Asked of THIS offer, not of `left`: that still holds the 0 of the one that ran out before, and would drop every new request on arrival.
+  useEffect(() => { if (offer && left <= 0 && secondsLeft(offer) <= 0) onExpire?.(offer); }, [left, offer, onExpire]);
 
   if (!offer) return null;
   const vc = verticalColor(colors, offer.vertical);

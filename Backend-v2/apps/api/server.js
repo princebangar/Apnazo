@@ -5,6 +5,7 @@ import { getFeatureFlags } from '../../src/core/settings/featureFlags.js';
 import { envSettings } from '../../src/core/envSettings/store.js';
 import { logger } from '../../src/platform/logger/logger.js';
 import { connectMongo, disconnectMongo } from '../../src/platform/db/mongo.js';
+import { ensureModuleCollections } from '../../src/platform/db/moduleCollections.js';
 import { connectRedis, closeRedis, getRedis } from '../../src/platform/redis/redis.js';
 import { createScheduler } from '../../src/platform/jobs/scheduler.js';
 import { modules } from '../../src/registry.js';
@@ -29,7 +30,8 @@ const main = async () => {
     }
     await connectMongo();
     await connectRedis();
-    await getFeatureFlags(); // known from the start, so a later database drop cannot bring back a module that is off
+    const flags = await getFeatureFlags(); // known from the start, so a later database drop cannot bring back a module that is off
+    ensureModuleCollections(flags); // in the background, as Mongoose does for the other models
 
     // Keys saved in the developer panel are laid over the environment before the app is built (rate limits are read here).
     await envSettings();

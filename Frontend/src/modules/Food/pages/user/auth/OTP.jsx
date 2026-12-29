@@ -457,7 +457,7 @@ export default function OTP() {
                           if (nameError) setNameError("")
                         }}
                         disabled={isLoading}
-                        placeholder="e.g. Aman Kuril"
+                        placeholder="e.g. Prince Bangar"
                         className="h-16 bg-transparent border-0 ring-0 focus-visible:ring-0 focus-visible:ring-offset-0 text-xl font-black placeholder:text-zinc-300 dark:placeholder:text-zinc-700 px-6"
                       />
                     </div>

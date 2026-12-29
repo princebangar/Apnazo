@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 /**
  * Feature flags: which whole modules this platform offers (Master > Feature flags), from GET /partner-app/delivery-config `features`.
- *   { food, taxi, qc, services }   all on until switched off
+ *   { food, taxi, qc, services }   Food and QC until the server has answered once
  *
  * A module that is off is gone from this app: its session is kept on the phone but not used (api/client.js hasSession), so its
  * orders, offers, tabs and sign-up choices disappear, and they come back when it is switched on again. The server answers 404 for it.
@@ -12,7 +12,10 @@ const KEY = 'delivery.features.v1';
 const ALL_ON = { food: true, taxi: true, qc: true, services: true };
 const shape = f => ({ food: f?.food !== false, taxi: f?.taxi !== false, qc: f?.qc !== false, services: f?.services !== false });
 
-let current = ALL_ON;
+// Before the very first answer on a new phone: only the launch modules, so Rides never shows for a moment while it is switched off.
+const FIRST = { food: true, taxi: false, qc: true, services: false };
+
+let current = FIRST;
 let loading = null;
 const listeners = new Set();
 
@@ -21,7 +24,7 @@ export function loadFeatures() {
   if (!loading) {
     loading = AsyncStorage.getItem(KEY)
       .then(raw => { if (raw) current = shape(JSON.parse(raw)); })
-      .catch(() => { /* a bad copy means all on */ });
+      .catch(() => { /* a bad copy: wait for the server's answer */ });
   }
   return loading;
 }

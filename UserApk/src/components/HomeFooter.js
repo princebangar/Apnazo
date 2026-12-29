@@ -36,7 +36,7 @@ export default function HomeFooter({ service }) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { alignItems: 'center', paddingHorizontal: 24, paddingTop: 44, paddingBottom: 20 },
+  wrap: { alignItems: 'center', paddingHorizontal: 24, paddingTop: 36, paddingBottom: 12 },
   brand: { fontSize: 46, fontWeight: '700', letterSpacing: -1.5, opacity: 0.13 },
   bar: { width: 28, height: 3, borderRadius: 2, marginTop: 6, opacity: 0.85 },
   tagline: { marginTop: 12, fontSize: 13, fontWeight: '500', textAlign: 'center', lineHeight: 19 },

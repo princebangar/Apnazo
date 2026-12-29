@@ -6,8 +6,18 @@
  */
 import { Platform, TextStyle } from 'react-native';
 
-/** System font (Roboto on Android), fixed for the whole app. No external font download. */
-export const fontFamily = Platform.select({ android: 'sans-serif', default: undefined });
+/**
+ * Plus Jakarta Sans, shipped inside the app (android/app/src/main/assets/fonts, SIL OFL licence next to it): the same letters on every phone.
+ * One file per weight, so a style asks for the file and leaves `fontWeight` at normal (Android would otherwise look for a "bold" file that
+ * does not exist and fall back to the phone's own font).
+ */
+// 600 also takes the Bold file: this font's SemiBold is too light for headings and buttons next to normal text.
+const FACES: Record<string, string> = { 400: 'Jakarta-Regular', 500: 'Jakarta-Medium', 600: 'Jakarta-Bold', 700: 'Jakarta-Bold' };
+export const fontFamily = Platform.select({ android: FACES[400], default: undefined });
+export const faceFor = (weight?: string | number | null): string => {
+  const w = weight === 'bold' ? 700 : Number(weight) || 400;
+  return FACES[w >= 700 ? 700 : w >= 600 ? 600 : w >= 500 ? 500 : 400];
+};
 
 /** Font sizes in sp/dp (scaling is locked, so they are equal). */
 export const fs = {

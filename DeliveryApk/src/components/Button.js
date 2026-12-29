@@ -12,18 +12,20 @@ export default function Button({ title, onPress, variant = 'primary', loading, l
   const { colors } = useTheme();
   const base = tint || (variant === 'danger' ? colors.danger : colors.primary);
   const filled = variant === 'primary' || variant === 'danger';
-  const bg = filled ? base : variant === 'secondary' ? colors.primaryLight : 'transparent';
-  const fg = filled ? colors.white : variant === 'ghost' ? colors.textSecondary : base;
+  // not usable yet: a plain grey button with readable words, not a washed-out version of the live one
+  const off = Boolean(disabled) && !loading && filled;
+  const bg = off ? colors.border : filled ? base : variant === 'secondary' ? colors.primaryLight : 'transparent';
+  const fg = off ? colors.textSecondary : filled ? colors.white : variant === 'ghost' ? colors.textSecondary : base;
   const h = size === 'sm' ? 40 : size === 'md' ? 44 : 52;
   return (
     <Pressable
       accessibilityLabel={title}
       disabled={disabled || loading}
+      disabledOpacity={loading ? 0.7 : off ? 1 : 0.45}
       onPress={onPress}
       style={[
         styles.btn,
         { minHeight: Math.max(h, size === 'sm' ? 40 : TOUCH), backgroundColor: bg, borderColor: variant === 'outline' ? base : 'transparent', borderWidth: variant === 'outline' ? 1.5 : 0, alignSelf: full ? 'stretch' : 'flex-start' },
-        (disabled || loading) ? { opacity: loading ? 0.7 : 0.5 } : null,
         style,
       ]}
     >
@@ -36,6 +38,6 @@ export default function Button({ title, onPress, variant = 'primary', loading, l
 }
 
 const styles = StyleSheet.create({
-  btn: { borderRadius: radius.md, paddingHorizontal: space.xl, alignItems: 'center', justifyContent: 'center' },
+  btn: { borderRadius: radius.pill, paddingHorizontal: space.xl, alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
 });

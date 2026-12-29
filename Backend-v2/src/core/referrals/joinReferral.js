@@ -78,6 +78,21 @@ export const withReferrers = async (rows, { Model, kind, vertical, nameField, ph
     });
 };
 
+/**
+ * A rider who asked for both businesses is one sign-up with a copy on the other business, and only the original keeps who brought them (so
+ * one reward can be paid, not two). For the copy's admin list the inviter is read from the original, found by phone.
+ */
+export const withOtherAccountReferrers = async (rows, { model, kind, vertical, nameField, phoneField }) => {
+    const missing = rows.filter((x) => !x.referrer && x[phoneField]).map((x) => x[phoneField]);
+    const Model = mongoose.models[model]; // by name: core never imports a vertical
+    if (!missing.length || !Model) return rows;
+    const originals = await Model.find({ [phoneField]: { $in: missing }, deletedAt: null, $or: [{ referredBy: { $ne: null } }, { 'invitedBy.id': { $exists: true } }] })
+        .select(`${phoneField} referredBy invitedBy`).lean();
+    if (!originals.length) return rows;
+    const by = new Map((await withReferrers(originals, { Model, kind, vertical, nameField, phoneField })).map((o) => [o[phoneField], o.referrer]));
+    return rows.map((x) => (!x.referrer && by.get(x[phoneField]) ? { ...x, referrer: by.get(x[phoneField]) } : x));
+};
+
 // ---------------------------------------------------------------------------------------------------------- what inviters see
 /**
  * What can be joined, registered by each module at start-up:
@@ -89,6 +104,38 @@ export const registerJoinTarget = (t) => {
     if (i >= 0) targets.splice(i, 1, t); else targets.push(t);
 };
 export const joinTargets = () => [...targets];
+
+/**
+ * For the Master panel's one list: every new restaurant, store and rider that came with a code, newest first, whichever module they joined
+ * and whoever brought them. `role` and `kind` (who invited) narrow it.
+ */
+export const joinReferralList = async ({ role = '', kind = '', limit = 200 } = {}) => {
+    const lists = await Promise.all(targets.filter((t) => !role || t.role === role).map(async (t) => {
+        const ownKind = t.role === 'RESTAURANT' ? 'partner' : 'driver';
+        const phoneField = t.role === 'RESTAURANT' ? 'ownerPhone' : 'phone';
+        const cameWith = [];
+        if (!kind || kind === ownKind) cameWith.push({ referredBy: { $ne: null } });
+        cameWith.push(kind ? { 'invitedBy.kind': kind } : { 'invitedBy.id': { $exists: true } });
+        const rows = await t.Model.find({ $or: cameWith }).select(`${t.nameField} ${phoneField} status createdAt referredBy invitedBy`).sort({ createdAt: -1 }).limit(limit).lean();
+        if (!rows.length) return [];
+        const [named, logs] = await Promise.all([
+            withReferrers(rows, { Model: t.Model, kind: ownKind, vertical: t.vertical, nameField: t.nameField, phoneField }),
+            t.Log.find({ role: t.role, refereeId: { $in: rows.map((x) => x._id) } }).select('refereeId status reason rewardAmount').lean(),
+        ]);
+        const by = new Map(logs.map((l) => [String(l.refereeId), l]));
+        return named.map((x) => {
+            const l = by.get(String(x._id));
+            return {
+                id: String(x._id), role: t.role, vertical: t.vertical, label: t.label, name: x[t.nameField] || '', phone: x[phoneField] || '',
+                referrerName: x.referrer?.name || '', referrerKind: x.referrer?.kind || ownKind, referrerVertical: x.referrer?.vertical || '', code: x.referrer?.code || '',
+                // waiting = not approved yet; pending = approved, the first orders are still to come
+                status: l?.status || (x.status === 'approved' ? 'pending' : 'waiting'), reason: l?.status === 'rejected' ? l.reason || '' : '',
+                rewardAmount: l?.status === 'credited' ? l.rewardAmount : 0, createdAt: x.createdAt,
+            };
+        });
+    }));
+    return lists.flat().sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, limit);
+};
 
 /**
  * For an inviter's referral screen: what each kind of new partner pays, and the partners they brought. `own` ({ role, vertical }) is

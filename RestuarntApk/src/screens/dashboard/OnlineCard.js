@@ -48,7 +48,7 @@ export default function OnlineCard() {
     if (!online || paused) { pulse.setValue(1); fade.setValue(0); return undefined; }
     const loop = Animated.loop(Animated.parallel([
       Animated.sequence([
-        Animated.timing(pulse, { toValue: 1.9, duration: 1200, useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 1.5, duration: 1200, useNativeDriver: true }),
         Animated.timing(pulse, { toValue: 1, duration: 0, useNativeDriver: true }),
       ]),
       Animated.sequence([

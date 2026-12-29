@@ -186,7 +186,7 @@ export default function WorkerRegisterScreen({ phone, mode = 'register', rejecte
   };
 
   return (
-    <KeyboardAvoidingView style={[s.screen, { backgroundColor: colors.bg, paddingBottom: kb ? kb + 24 : 0 }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={[s.screen, { backgroundColor: colors.bg, paddingBottom: kb }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor="transparent" translucent />
       <StepHeader title={resend ? 'Application Update' : 'Service Partner Sign-up'} steps={resend ? null : STEPS} step={step} onBack={back} />
 

@@ -2,7 +2,7 @@ import useKeyboardHeight from '../utils/useKeyboardHeight';
 import { onPushOpened } from '../utils/push';
 import { useOnline } from '../utils/network';
 import OfflineBanner from '../components/OfflineBanner';
-import React, { useState, useCallback, useEffect, useRef } from 'react';
+import React, { startTransition, useState, useCallback, useEffect, useRef } from 'react';
 import { View, StyleSheet, TouchableOpacity, StatusBar, BackHandler } from 'react-native';
 import AppText from '../components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -14,6 +14,7 @@ import OrderAlertOverlay from '../components/OrderAlertOverlay';
 import { OverlayPrompt } from '../components/OverlayPermission';
 import { inventoryNav } from '../utils/inventoryNav';
 import TabBar from '../components/TabBar';
+import KeepTab from '../components/KeepTab';
 
 // Screens
 import DashboardScreen from '../screens/DashboardScreen';
@@ -48,6 +49,9 @@ import DocumentsScreen from '../screens/DocumentsScreen';
 import { fs, fw } from '../theme/typography';
 
 const MAIN_TABS = ['dashboard', 'inventory', 'orders', 'outlet', 'hub'];
+// The screens draw again for their own data (useRestaurant), not because this navigator did.
+const [Dashboard, Inventory, Orders, StoreSetup, Outlets, Storefront] =
+  [DashboardScreen, InventoryScreen, OrdersScreen, OutletSetupScreen, OutletsScreen, StorefrontScreen].map(S => React.memo(S));
 
 export default function AppNavigator() {
   const [currentScreen, setCurrentScreen] = useState('dashboard');
@@ -87,7 +91,15 @@ export default function AppNavigator() {
     show(fallback || 'dashboard', null);
     return true;
   }, [show]);
-  const { activeOrdersCount, reloadDashboard } = useRestaurant();
+  const { activeOrdersCount, reloadDashboard, loaded } = useRestaurant();
+  // The other tabs are built one by one while Home is idle, so the first tap on each opens a page that is already there.
+  const homeReady = loaded.orders && loaded.menu;
+  useEffect(() => {
+    if (!homeReady) return undefined;
+    const timers = ['orders', 'inventory', 'outlet', 'hub'].map((key, i) =>
+      setTimeout(() => startTransition(() => setVisited(v => (v[key] ? v : { ...v, [key]: true }))), 700 + i * 450));
+    return () => timers.forEach(clearTimeout);
+  }, [homeReady]);
   const online = useOnline();
   const wasOffline = useRef(false);
   // When the connection comes back, everything on screen is read again at once instead of waiting for the next poll.
@@ -149,12 +161,12 @@ export default function AppNavigator() {
 
   const renderMainTab = key => {
     switch (key) {
-      case 'dashboard': return <DashboardScreen onNavigate={navigate} />;
-      case 'inventory': return <InventoryScreen />;
+      case 'dashboard': return <Dashboard onNavigate={navigate} />;
+      case 'inventory': return <Inventory />;
       // 'alert:<time>' comes from a new-order card's View: the list must show, not an order opened earlier
-      case 'orders': return <OrdersScreen alertAt={typeof screenArg === 'string' && screenArg.startsWith('alert:') ? screenArg : null} openOrder={typeof screenArg === 'string' && screenArg.startsWith('order:') ? screenArg : null} />;
-      case 'outlet': return vocab.isQc ? <OutletSetupScreen onNavigate={navigate} /> : <OutletsScreen onNavigate={navigate} />;
-      case 'hub': return <StorefrontScreen onNavigate={navigate} />;
+      case 'orders': return <Orders alertAt={typeof screenArg === 'string' && screenArg.startsWith('alert:') ? screenArg : null} openOrder={typeof screenArg === 'string' && screenArg.startsWith('order:') ? screenArg : null} />;
+      case 'outlet': return vocab.isQc ? <StoreSetup onNavigate={navigate} /> : <Outlets onNavigate={navigate} />;
+      case 'hub': return <Storefront onNavigate={navigate} />;
       default: return null;
     }
   };
@@ -245,12 +257,9 @@ export default function AppNavigator() {
       <View style={styles.body}>
         {MAIN_TABS.map(key =>
           visited[key] ? (
-            <View
-              key={key}
-              style={[styles.layer, currentScreen !== key && styles.hidden]}
-            >
+            <KeepTab key={key} active={currentScreen === key}>
               {renderMainTab(key)}
-            </View>
+            </KeepTab>
           ) : null,
         )}
         {isSubScreen && <View style={styles.layer}>{renderSubScreen()}</View>}
@@ -280,9 +289,6 @@ const styles = StyleSheet.create({
   },
   layer: {
     ...StyleSheet.absoluteFill,
-  },
-  hidden: {
-    display: 'none',
   },
   subHeader: {
     flexDirection: 'row',

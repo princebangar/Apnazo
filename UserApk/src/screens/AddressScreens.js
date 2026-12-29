@@ -63,6 +63,8 @@ export function AddressesScreen() {
       <View style={{ flex: 1, backgroundColor: colors.bg }}>
         <ScreenHeader title="My Addresses" />
         <GuestPrompt
+          icon={MapPin}
+          points={['Home, Work and more', 'One-tap checkout']}
           title="Log in to save addresses"
           body="Your saved addresses are kept on your account so checkout is one tap."
         />

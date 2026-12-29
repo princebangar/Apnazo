@@ -115,16 +115,7 @@ export default function HomeScreen({ navigation }) {
           <RidesCard navigation={navigation} />
           <ReturnPickupsCard navigation={navigation} />
 
-          <AppText variant="caption" color="textMuted" style={{ marginTop: space.md, marginBottom: space.xs }}>TODAY</AppText>
-          <View style={{ flexDirection: 'row' }}>
-            <MiniStat icon={Wallet} label="Earnings" value={today.loaded ? rupees(today.earnings) : null} amount={today.loaded ? today.earnings : null} style={{ marginRight: space.sm }} />
-            <MiniStat icon={Package} label="Orders" value={today.loaded ? String(today.orders) : null} />
-          </View>
-          {shown.length > 1 ? (
-            <View style={{ flexDirection: 'row', marginTop: space.sm }}>
-              {shown.map((v, i) => <VerticalTile key={v} vertical={v} stat={today.byVertical?.[v]} loaded={today.loaded} style={{ marginRight: i === 0 ? space.sm : 0 }} />)}
-            </View>
-          ) : null}
+          <TodayCard today={today} verticals={shown} onEarnings={() => navigation.navigate('Wallet')} onOrders={() => navigation.navigate('History')} />
 
           {open ? (
             <View>
@@ -142,7 +133,7 @@ export default function HomeScreen({ navigation }) {
                   <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}><Gift size={22} color={colors.white} /></View>
                   <View style={{ flex: 1, marginHorizontal: space.md }}>
                     <AppText variant="bodyStrong">Refer & Earn</AppText>
-                    <AppText variant="small" color="textSecondary">Invite riders and earn a reward for each one who joins.</AppText>
+                    <AppText variant="small" color="textSecondary">Bring customers, shops and riders to Apnazo and earn for each one.</AppText>
                   </View>
                   <ChevronRight size={20} color={colors.primary} />
                 </View>
@@ -216,7 +207,7 @@ function ActiveCard({ order, onPress }) {
   const label = { to_pickup: `Go to ${order.vertical === 'qc' ? 'store' : 'restaurant'}`, at_pickup: 'Pick up the order', to_drop: 'Deliver to customer', at_drop: 'Hand over to customer' }[order.step] || 'In progress';
   return (
     <Pressable onPress={onPress} accessibilityLabel="Open the delivery in progress">
-      <View style={{ backgroundColor: vc.bg, borderRadius: radius.lg, padding: space.lg, borderWidth: 1.5, borderColor: vc.fg }}>
+      <View style={{ backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.lg, borderWidth: 1.5, borderColor: vc.fg }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <Badge label={order.vertical === 'qc' ? 'Quick Commerce' : 'Food'} tone={order.vertical} icon={order.vertical === 'qc' ? Package : Store} />
           <AppText variant="smallStrong" color={vc.fg}>{order.displayId}</AppText>
@@ -251,38 +242,45 @@ function VerticalChip({ vertical, has, on, note, onPress, style }) {
   );
 }
 
-/** A compact number tile: icon, value and label on one row. */
-function MiniStat({ icon: Icon, label, value, amount, style }) {
+/** Today in one card in the brand colour: the money big, the deliveries beside it, and each business's share under them. Both halves open their page. */
+function TodayCard({ today, verticals, onEarnings, onOrders }) {
   const { colors } = useTheme();
+  const WHITE = '#FFFFFF';
+  const SOFT = 'rgba(255,255,255,0.8)';
   return (
-    <View style={[{ flex: 1, flexDirection: 'row', alignItems: 'center', backgroundColor: colors.bg, borderRadius: radius.lg, padding: space.md }, style]}>
-      <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center' }}><Icon size={17} color={colors.primary} /></View>
-      <View style={{ flex: 1, marginLeft: space.sm }}>
-        {value == null ? <Skeleton width={56} height={18} /> : amount != null ? <CountUp value={amount} format={rupees} variant="h3" numberOfLines={1} /> : <AppText variant="h3" numberOfLines={1}>{value}</AppText>}
-        <AppText variant="caption" color="textSecondary" numberOfLines={1}>{label}</AppText>
+    <LinearGradient colors={[colors.primary, colors.primaryDark]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: radius.lg, marginTop: space.lg, overflow: 'hidden' }}>
+      <View pointerEvents="none" style={{ position: 'absolute', width: 150, height: 150, borderRadius: 75, right: -40, top: -70, backgroundColor: 'rgba(255,255,255,0.08)' }} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', padding: space.lg }}>
+        <Pressable accessibilityLabel={`Today's earnings ${today.loaded ? rupees(today.earnings) : ''}. Open wallet`} onPress={onEarnings} style={{ flex: 1 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <Wallet size={14} color={SOFT} />
+            <AppText variant="smallStrong" color={SOFT} style={{ marginLeft: space.xs + 2 }}>Today’s earnings</AppText>
+          </View>
+          {today.loaded ? <CountUp value={today.earnings} format={rupees} variant="display" color={WHITE} numberOfLines={1} style={{ marginTop: space.xxs }} /> : <Skeleton width={96} height={30} style={{ marginTop: space.xs, opacity: 0.4 }} />}
+        </Pressable>
+        <Pressable accessibilityLabel={`${today.loaded ? today.orders : ''} deliveries today. Open history`} onPress={onOrders} style={{ minWidth: 84, alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.16)', borderRadius: radius.md, paddingVertical: space.sm + 2, paddingHorizontal: space.md }}>
+          <AppText variant="h1" color={WHITE}>{today.loaded ? String(today.orders) : '–'}</AppText>
+          <AppText variant="caption" color={SOFT}>{today.orders === 1 ? 'Delivery' : 'Deliveries'}</AppText>
+        </Pressable>
       </View>
-    </View>
-  );
-}
-
-/** Per-business tile: earnings and orders for today in the business colour. A business that did not answer shows a dash. */
-function VerticalTile({ vertical, stat, loaded, style }) {
-  const { colors } = useTheme();
-  const vc = verticalColor(colors, vertical);
-  const Icon = vertical === 'qc' ? Package : Store;
-  return (
-    <View style={[{ flex: 1, backgroundColor: vc.bg, borderRadius: radius.lg, padding: space.md }, style]}>
-      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <Icon size={14} color={vc.fg} />
-        <AppText variant="caption" color={vc.fg} style={{ marginLeft: space.xs }}>{vertical === 'qc' ? 'GROCERY / QC' : 'FOOD'}</AppText>
-      </View>
-      {!loaded ? <Skeleton width={64} height={16} style={{ marginTop: space.xs }} /> : (
-        <AppText variant="bodyStrong" numberOfLines={1} style={{ marginTop: space.xs }}>
-          {stat ? rupees(stat.earnings) : '—'}
-          <AppText variant="small" color="textSecondary">{stat ? `  ·  ${stat.orders} ${stat.orders === 1 ? 'order' : 'orders'}` : ''}</AppText>
-        </AppText>
-      )}
-    </View>
+      {verticals.length > 1 ? (
+        <View style={{ flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(255,255,255,0.28)' }}>
+          {verticals.map((v, i) => {
+            const stat = today.byVertical?.[v];
+            const Icon = v === 'qc' ? Package : Store;
+            return (
+              <View key={v} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', paddingVertical: space.sm + 2, paddingHorizontal: space.lg, borderLeftWidth: i ? StyleSheet.hairlineWidth : 0, borderLeftColor: 'rgba(255,255,255,0.28)' }}>
+                <Icon size={15} color={SOFT} />
+                <View style={{ flex: 1, marginLeft: space.sm }}>
+                  <AppText variant="caption" color={SOFT} numberOfLines={1}>{v === 'qc' ? 'Grocery' : 'Food'}</AppText>
+                  <AppText variant="smallStrong" color={WHITE} numberOfLines={1}>{stat ? `${rupees(stat.earnings)} · ${stat.orders} ${stat.orders === 1 ? 'order' : 'orders'}` : '—'}</AppText>
+                </View>
+              </View>
+            );
+          })}
+        </View>
+      ) : null}
+    </LinearGradient>
   );
 }
 

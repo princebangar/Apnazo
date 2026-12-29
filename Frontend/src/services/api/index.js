@@ -1283,6 +1283,9 @@ export const adminAPI = {
     apiClient.put("/food/admin/referral-program", body ?? {}, { contextModule: "admin" }),
   getReferralProgramLogs: (params = {}) =>
     apiClient.get("/food/admin/referral-program/logs", { params, contextModule: "admin" }),
+  /** New restaurants, stores and riders of every module that came with a referral code */
+  getReferralProgramJoins: (params = {}) =>
+    apiClient.get("/food/admin/referral-program/joins", { params, contextModule: "admin" }),
 
   /** Riders asking to be released from an accepted order ("Can't take this order") */
   getOrderEmergencyRequests: (params) =>

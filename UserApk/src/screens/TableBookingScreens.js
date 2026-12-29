@@ -328,7 +328,7 @@ export function TableBookingsScreen() {
     return (
       <View style={s.page}>
         <ScreenHeader title="Table bookings" />
-        <GuestPrompt title="Log in to see your bookings" body="Your table bookings show here once you log in." />
+        <GuestPrompt icon={CalendarDays} title="Log in to see your bookings" body="Your table bookings show here once you log in." />
       </View>
     );
   }

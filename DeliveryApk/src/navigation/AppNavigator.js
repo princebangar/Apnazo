@@ -50,7 +50,7 @@ const Tab = createBottomTabNavigator();
 function Tabs() {
   const { taxiOnly } = useAuth();
   return (
-    <Tab.Navigator tabBar={props => <TabBar {...props} />} backBehavior="history" screenOptions={{ headerShown: false }}>
+    <Tab.Navigator tabBar={props => <TabBar {...props} />} backBehavior="history" screenOptions={{ headerShown: false, freezeOnBlur: true }}>
       <Tab.Screen name="Home" component={taxiOnly ? TaxiHome : HomeScreen} />
       <Tab.Screen name="Wallet" component={taxiOnly ? TaxiWallet : WalletScreen} />
       <Tab.Screen name="History" component={taxiOnly ? TaxiHistory : HistoryScreen} />

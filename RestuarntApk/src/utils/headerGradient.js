@@ -12,3 +12,5 @@ export const mixHex = (a, b) => {
  * Master settings, else navy. Tab bar, hero cards and the promo banner reuse them so the whole app stays one look.
  */
 export const useHeaderGradient = () => useTheme().headerGradient;
+/** A lighter tint of a #RRGGBB colour: the brand colour as text on a dark surface. */
+export const lightenHex = (hex, k = 0.45) => (/^#[0-9a-fA-F]{6}$/.test(String(hex)) ? `#${channels(hex).map(c => Math.round(c + (255 - c) * k).toString(16).padStart(2, '0')).join('')}` : hex);

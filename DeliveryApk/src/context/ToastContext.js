@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AlertCircle, CheckCircle2, Info, AlertTriangle, X } from 'lucide-react-native';
@@ -7,12 +7,14 @@ import AppText from '../components/AppText';
 import Pressable from '../components/Pressable';
 import { errorText } from '../utils/errorText';
 
-const Ctx = createContext({ toast: () => {}, toastError: () => {}, hideToast: () => {}, layer: null, registerOverlay: () => () => {} });
+// Two contexts: the calls never change, so a toast coming or going redraws the toast only, not every screen that can raise one.
+const Ctx = createContext({ toast: () => {}, toastError: () => {}, hideToast: () => {} });
+const LayerCtx = createContext({ layer: null, registerOverlay: () => () => {} });
 export const useToast = () => useContext(Ctx);
 
 /** Put this inside a Modal that can raise a toast, so the toast shows above it. It draws nothing until a toast is showing. */
 export function ToastOverlay() {
-  const { layer, registerOverlay } = useContext(Ctx);
+  const { layer, registerOverlay } = useContext(LayerCtx);
   useEffect(() => registerOverlay(), [registerOverlay]);
   return layer;
 }
@@ -87,10 +89,13 @@ export function ToastProvider({ children }) {
           </Pressable>
         </Animated.View>
   ) : null;
+  const calls = useMemo(() => ({ toast, toastError, hideToast: hide }), [toast, toastError, hide]);
   return (
-    <Ctx.Provider value={{ toast, toastError, hideToast: hide, layer, registerOverlay }}>
-      {children}
-      {overlays === 0 ? layer : null}
+    <Ctx.Provider value={calls}>
+      <LayerCtx.Provider value={{ layer, registerOverlay }}>
+        {children}
+        {overlays === 0 ? layer : null}
+      </LayerCtx.Provider>
     </Ctx.Provider>
   );
 }

@@ -453,7 +453,7 @@ export default function AuthFlow({ kind = 'restaurant', onChangeType }) {
         ref={scroller}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ flexGrow: 1, paddingBottom: kbHeight }}
+        contentContainerStyle={{ flexGrow: 1, paddingBottom: kbHeight ? kbHeight + insets.bottom : 0 }}
         bounces={false}
       >
         <View>

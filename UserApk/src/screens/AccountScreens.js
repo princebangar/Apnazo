@@ -73,6 +73,7 @@ import { bogoLineNotes } from '../utils/bogo';
 import { couponError } from '../utils/pricing';
 import { useQuote } from '../hooks/useQuote';
 import UnavailableNotice from '../components/UnavailableNotice';
+import { appVersion } from '../utils/appVersion';
 export function CartScreen() {
   const s = useThemedStyles(makeStyles);
   const { colors } = useTheme();
@@ -377,7 +378,7 @@ export function CartScreen() {
             </Press>
           </View>
         ) : null}
-        <CheckoutBar total={bill.total} count={count} onPress={checkout} disabled={off} bottom={Math.max(insets.bottom, 12)} />
+        <CheckoutBar total={bill.total} count={count} onPress={checkout} disabled={off} bottom={insets.bottom + 10} />
       </View>
 
       {celebrate && !quote.couponError ? <CouponCelebration key={celebrate.key} code={celebrate.code} saving={!bill.estimate && bill.coupon === celebrate.code ? bill.discount : 0} onDone={endCelebrate} /> : null}
@@ -405,8 +406,9 @@ function OrdersTab({ title, only }) {
   if (!user)
     return (
       <GuestPrompt
+        icon={ShoppingBag}
         title={only ? 'Log in to see your bookings' : 'Log in to see your orders'}
-        body={only ? 'Track your rides in one place.' : 'Track food, rides and bookings in one place.'}
+        body={only ? 'Track your rides in one place.' : 'Follow every order live, from the shop to your door.'}
       />
     );
   return (
@@ -448,6 +450,8 @@ export function WalletScreen() {
   if (!user)
     return (
       <GuestPrompt
+        icon={WalletIcon}
+        points={['Quick refunds', 'One-tap pay']}
         title="Log in to use your wallet"
         body="Add money, get cashback and pay faster."
       />
@@ -633,7 +637,7 @@ export function ProfileScreen() {
           <Text style={s.deleteText}>{deleting ? 'Deleting...' : 'Delete account'}</Text>
         </Press>
         <Text style={s.deleteHint}>This permanently removes your account and saved details.</Text>
-        <Text style={s.version}>Version 1.0.0</Text>
+        <Text style={s.version}>Version {appVersion()}</Text>
       </View>
     </Animated.ScrollView>
     <StatusScrim scrollY={scrollY} />

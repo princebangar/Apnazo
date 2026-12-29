@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import AppText from '../components/AppText';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Defs, LinearGradient as SvgGradient, Path, Stop } from 'react-native-svg';
 import { useTheme } from '../theme';
 import { useRestaurant } from '../context/RestaurantContext';
 import CategoriesPanel from '../components/CategoriesPanel';
@@ -47,7 +47,14 @@ export default function InventoryScreen() {
     <View style={[styles.container, bg]}>
       {/* A soft green wave behind the lower part of every Inventory view. */}
       <Svg style={styles.wave} viewBox="0 0 100 40" preserveAspectRatio="none" pointerEvents="none">
-        <Path d="M0,18 C22,6 44,26 70,14 C84,8 94,6 100,8 L100,40 L0,40 Z" fill="rgba(18,128,90,0.07)" />
+        {/* fades out downwards, so it has no straight cut edge above the bottom bar */}
+        <Defs>
+          <SvgGradient id="invWave" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor="#12805A" stopOpacity="0.09" />
+            <Stop offset="1" stopColor="#12805A" stopOpacity="0" />
+          </SvgGradient>
+        </Defs>
+        <Path d="M0,18 C22,6 44,26 70,14 C84,8 94,6 100,8 L100,40 L0,40 Z" fill="url(#invWave)" />
         <Path d="M0,26 C26,14 50,34 78,22 C90,17 96,16 100,17" stroke="rgba(18,128,90,0.14)" strokeWidth="0.5" fill="none" />
       </Svg>
 

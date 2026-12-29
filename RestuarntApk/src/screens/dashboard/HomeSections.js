@@ -86,12 +86,15 @@ export function TodayGrid() {
   // "Completed" sits under "Today's business": only orders placed today (the list holds older days too)
   const midnight = new Date();
   midnight.setHours(0, 0, 0, 0);
-  const done = orders.filter(o => o.orderStatus === 'delivered' && o.createdAtIso && new Date(o.createdAtIso) >= midnight).length;
+  const placedToday = orders.filter(o => o.createdAtIso && new Date(o.createdAtIso) >= midnight);
+  const done = placedToday.filter(o => o.orderStatus === 'delivered').length;
+  // every order that came in today, the running ones too (the server's own figure counts only what is delivered; it wins on a day longer than the list)
+  const total = Math.max(e.todayOrders || 0, placedToday.filter(o => !/cancel|reject/.test(`${o.orderStatus} ${o.backendStatus || ''}`)).length);
   return (
     <View style={k.block}>
       <AppText style={[k.blockTitle, { color: isDark ? colors.text : mint.deep }]}>Today's business</AppText>
       <View style={k.grid}>
-        <Figure icon={ClipboardList} value={count0(e.todayOrders || 0)} label="Orders" pending={pendingMoney} />
+        <Figure icon={ClipboardList} value={count0(total)} label="Orders" pending={pendingOrders} />
         <Figure icon={IndianRupee} value={money(e.todayEarnings)} label="Earnings" pending={pendingMoney} />
         <Figure icon={Clock} tint="#B45309" bg="#FEF3C7" value={count0(waiting)} label="Pending" pending={pendingOrders} />
         <Figure icon={CheckCircle2} value={count0(done)} label="Completed" pending={pendingOrders} />

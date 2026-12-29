@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import { logger } from '../../platform/logger/logger.js';
 import { notFoundHandler } from '../../platform/errors/errorHandler.js';
+import { ensureModuleCollections } from '../../platform/db/moduleCollections.js';
 
 /**
  * Feature flags: which whole modules this deployment offers. One record (`_id: 'flags'`, collection `platform_feature_flags`).
@@ -68,6 +69,7 @@ export const setFeatureFlags = async (patch, { by = '' } = {}) => {
     const doc = await FeatureFlags.findOneAndUpdate({ _id: 'flags' }, { $set }, { upsert: true, new: true, setDefaultsOnInsert: true }).lean();
     cached = null;
     lastGood = shape(doc);
+    ensureModuleCollections(lastGood); // a module just switched on gets its collections and indexes (in the background)
     return { ...lastGood };
 };
 

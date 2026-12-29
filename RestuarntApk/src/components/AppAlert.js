@@ -57,6 +57,7 @@ export function AlertHost() {
   const Icon = danger ? AlertTriangle : Info;
   // Three or more buttons, or a long label, go one under the other (cancel last) so no label is cut short.
   const stacked = cur.buttons.length > 2 || cur.buttons.some(b => b.text.length > 12);
+  const reasons = cur.buttons.filter(b => b.style === 'destructive').length > 1; // a list of reasons to pick from: soft red, not a wall of solid red
   const ordered = stacked ? [...cur.buttons.filter(b => b.style !== 'cancel'), ...cur.buttons.filter(b => b.style === 'cancel')] : cur.buttons;
 
   return (
@@ -72,13 +73,13 @@ export function AlertHost() {
             {ordered.map((b, i) => {
               const isCancel = b.style === 'cancel';
               const isDanger = b.style === 'destructive';
-              const bg = isCancel ? 'transparent' : isDanger ? colors.danger : colors.primary;
+              const bg = isCancel ? 'transparent' : isDanger ? (reasons ? colors.dangerLight : colors.danger) : colors.primary;
               return (
                 <Pressable
                   key={`${i}:${b.text}`} onPress={() => close(cur, b)} accessibilityRole="button" accessibilityLabel={b.text}
                   style={({ pressed }) => [s.btn, stacked ? { marginBottom: i === ordered.length - 1 ? 0 : 8 } : { flex: 1 }, { backgroundColor: bg, borderColor: isCancel ? colors.cardBorder : bg, opacity: pressed ? 0.85 : 1 }]}
                 >
-                  <AppText style={[s.btnText, { color: isCancel ? colors.text : '#FFFFFF' }]} numberOfLines={1}>{b.text}</AppText>
+                  <AppText style={[s.btnText, { color: isCancel ? colors.text : isDanger && reasons ? colors.danger : '#FFFFFF' }]} numberOfLines={1}>{b.text}</AppText>
                 </Pressable>
               );
             })}

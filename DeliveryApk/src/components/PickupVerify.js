@@ -19,21 +19,21 @@ import { ToastOverlay } from '../context/ToastContext';
  * Orders placed before a method was configured keep the old "type the order number from the bill" check (in the screen).
  */
 
-export function PickupOtp({ value, onChange, error }) {
+export function PickupOtp({ value, onChange, error, place = 'restaurant' }) {
   return (
     <View style={{ alignItems: 'center', marginBottom: space.lg }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: space.xs }}>
         <ShieldCheck size={18} color="#6B7280" />
         <AppText variant="h3" style={{ marginLeft: space.sm }}>Pickup OTP</AppText>
       </View>
-      <AppText variant="small" color="textSecondary" style={{ textAlign: 'center', marginBottom: space.lg }}>Ask the restaurant for the 4-digit pickup code shown in their app.</AppText>
+      <AppText variant="small" color="textSecondary" style={{ textAlign: 'center', marginBottom: space.lg }}>{`Ask the ${place} for the 4-digit pickup code shown in their app.`}</AppText>
       <CodeBoxes length={4} value={value} onChange={onChange} error={Boolean(error)} label="Pickup OTP" />
       <AppText variant="smallStrong" color={error ? 'danger' : 'textMuted'} style={{ textAlign: 'center', marginTop: space.md }}>{error || 'You need this code to confirm the pickup.'}</AppText>
     </View>
   );
 }
 
-export function PickupQr({ onScan, error, busy }) {
+export function PickupQr({ onScan, error, busy, place = 'restaurant' }) {
   const { colors } = useTheme();
   return (
     <View style={{ alignItems: 'center', marginBottom: space.lg }}>
@@ -41,7 +41,7 @@ export function PickupQr({ onScan, error, busy }) {
         <QrCode size={30} color={colors.primary} />
       </View>
       <AppText variant="h3">Scan the order QR</AppText>
-      <AppText variant="small" color="textSecondary" style={{ textAlign: 'center', marginTop: space.xs, marginBottom: space.md }}>Ask the restaurant to open this order in their app, then scan the QR code shown there.</AppText>
+      <AppText variant="small" color="textSecondary" style={{ textAlign: 'center', marginTop: space.xs, marginBottom: space.md }}>{`Ask the ${place} to open this order in their app, then scan the QR code shown there.`}</AppText>
       <Button title="Scan QR code" icon={QrCode} onPress={onScan} disabled={busy} full={false} />
       {error ? <AppText variant="smallStrong" color="danger" style={{ textAlign: 'center', marginTop: space.md }}>{error}</AppText> : null}
     </View>
@@ -63,7 +63,7 @@ export function PickupDirect({ error }) {
 }
 
 /** A full-screen camera that reads one QR code and hands its text back. Asks for the camera permission first and says so if it is refused. */
-export function QrScanner({ visible, onClose, onCode }) {
+export function QrScanner({ visible, onClose, onCode, place = 'restaurant' }) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const [perm, setPerm] = useState('asking'); // 'asking' | 'granted' | 'denied' | 'blocked'
@@ -120,7 +120,7 @@ export function QrScanner({ visible, onClose, onCode }) {
         {perm === 'granted' ? (
           <View style={{ position: 'absolute', left: 0, right: 0, bottom: insets.bottom + space.xl, alignItems: 'center' }}>
             <View style={{ backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: radius.pill, paddingHorizontal: space.lg, paddingVertical: space.sm }}>
-              <AppText variant="small" color="#FFFFFF">Point the camera at the QR shown in the restaurant's app</AppText>
+              <AppText variant="small" color="#FFFFFF">{`Point the camera at the QR shown in the ${place}'s app`}</AppText>
             </View>
           </View>
         ) : null}

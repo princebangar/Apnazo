@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { Check, ChevronDown, ChevronUp, Eye, EyeOff, Info, X } from 'lucide-react-native';
-import { MD3DarkTheme, MD3LightTheme, PaperProvider } from 'react-native-paper';
-import { useTheme } from './index';
+import { MD3DarkTheme, MD3LightTheme, PaperProvider, configureFonts } from 'react-native-paper';
+import { faceFor, useTheme } from './index';
 
 // Paper draws a few built-in icons (clear, check, show-password eye) by Material icon NAME, which needs a font linked into the
 // native app. The app draws every icon with lucide, so the few names Paper asks for are mapped to it instead (no native font).
@@ -22,6 +22,7 @@ export function usePaperTheme() {
     return {
       ...base,
       roundness: 12,
+      fonts: configureFonts({ config: { fontFamily: faceFor('400') } }),
       colors: {
         ...base.colors,
         primary: colors.primary,

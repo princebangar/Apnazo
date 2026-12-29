@@ -18,6 +18,17 @@ const firstImage = (...c) => {
   return '';
 };
 
+const clock = t => {
+  const [h, m] = String(t).split(':').map(Number);
+  return Number.isFinite(h) && Number.isFinite(m) ? `${h % 12 || 12}${m ? `:${String(m).padStart(2, '0')}` : ''} ${h % 24 < 12 ? 'AM' : 'PM'}` : String(t);
+};
+/** "9 AM - 10:30 PM", "Open 24 hours", or '' when the shop has not set both times. */
+export const openHours = (from, to) => {
+  if (!from || !to) return '';
+  if (/^0?0:00/.test(from) && /^(23:59|24:00|0?0:00)/.test(to)) return 'Open 24 hours';
+  return `${clock(from)} - ${clock(to)}`;
+};
+
 /** A restaurant (Food) or the store (QC) in the shape the listing cards use. */
 export const mapStore = r => ({
   id: String(r._id || r.id),
@@ -35,7 +46,7 @@ export const mapStore = r => ({
   area: r.area || '',
   // the seller's full address line and daily hours (shown on the seller card of Dailyneeds)
   address: [r.addressLine1, r.addressLine2, r.area, r.city, r.pincode].filter(Boolean).join(', '),
-  hours: r.openingTime && r.closingTime ? `${r.openingTime} - ${r.closingTime}` : '',
+  hours: openHours(r.openingTime, r.closingTime),
   distanceKm: Number.isFinite(Number(r.distanceKm)) ? Number(r.distanceKm) : null,
   opensAt: r.opensAt || '',
   offer: typeof r.offer === 'string' ? r.offer.trim() : '', // the restaurant's own offer line, shown only when it has one
@@ -124,7 +135,7 @@ export const mapCoupon = o => ({
 
 /** A saved address as the address screens use it. */
 export const mapAddress = a => ({
-  id: String(a._id || a.id),
+  id: String(a._id || a.id || ''),
   label: a.label === 'Office' ? 'Work' : a.label || 'Home',
   line1: a.street || '',
   landmark: a.additionalDetails || '',
@@ -230,7 +241,7 @@ export const mapOrder = (o, vertical) => {
     paid: o.payment?.status === 'paid' || o.payment?.status === 'refunded' || o.payment?.status === 'partially_refunded',
     paymentStatus: o.payment?.status || '',
     refund: o.payment?.refund ? { status: String(o.payment.refund.status || ''), amount: Number(o.payment.refund.amount) || 0 } : null,
-    address: o.address || o.deliveryAddress || null,
+    address: o.address || o.deliveryAddress ? mapAddress(o.address || o.deliveryAddress) : null,
     note: o.note || '',
     stage,
     status: cancelled ? 'cancelled' : delivered ? 'completed' : 'active',

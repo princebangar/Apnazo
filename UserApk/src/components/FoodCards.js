@@ -10,6 +10,7 @@ import ImageCarousel from './ImageCarousel';
 import { SharedPhoto, openWithPhoto } from './SharedPhoto';
 import HomeAdd, { HomeHeart, dishWishItem, storeWishItem } from './HomeAdd';
 import { Badge, RatingChip, TimeBadge, Reveal } from './Premium';
+import { useCartFor } from '../navigation/CartContext';
 import { Skeleton } from './Kit';
 import { formatDistance } from '../utils/distance';
 import { formatMoney } from '../utils/money';
@@ -54,7 +55,7 @@ function DishCardImpl({ dish, store, time, onOpen, onChoose, width = 124, index 
             <VegMark veg={dish.veg} />
           </View>
           <HomeHeart style={s.tr} item={dishWishItem(dish, store)} />
-          {time && !unavailable ? <TimeBadge text={time} tone="dark" style={s.bl} compact /> : null}
+          {time && !unavailable ? <DishTime id={dish.id} text={time} tone="dark" style={s.bl} compact /> : null}
           {unavailable ? (
             <Badge text={dish.servingLabel ? `Not now · ${dish.servingLabel}` : 'Unavailable'} tone="dark" style={[s.bl, { maxWidth: width - 16 }]} />
           ) : (
@@ -199,6 +200,12 @@ function RestaurantRowCardImpl({ store, onOpen, index = 0 }) {
       </Press>
     </Reveal>
   );
+}
+
+/** The delivery time on a dish photo. Once the dish is in the cart the wide - 1 + control takes that corner, so the time makes room. */
+function DishTime({ id, ...badge }) {
+  const { qtyOfItem } = useCartFor('food');
+  return qtyOfItem(id) > 0 ? null : <TimeBadge {...badge} />;
 }
 
 export function RestaurantRowSkeleton() {

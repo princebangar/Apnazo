@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { View, StyleSheet, ScrollView, TouchableOpacity, RefreshControl } from 'react-native';
 import { fs, lh, fw } from '../theme/typography';
 import AppText from '../components/AppText';
@@ -24,6 +24,7 @@ export default function ComplaintsScreen() {
   const list = tab === 'written' ? written : tab === 'silent' ? silent : all;
 
   const retry = () => reloadSection?.complaints?.();
+  useEffect(() => { reloadSection?.complaints?.(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const onRefresh = async () => {
     setRefreshing(true);
     try {

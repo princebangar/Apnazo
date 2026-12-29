@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Keyboard, Platform } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 /**
  * How far the on-screen keyboard covers the bottom of the screen, on Android only.
@@ -8,6 +9,7 @@ import { Keyboard, Platform } from 'react-native';
  */
 export function useKeyboardInset() {
   const [height, setHeight] = useState(0);
+  const { bottom } = useSafeAreaInsets(); // React Native reports the keyboard without the phone's button bar under it
   useEffect(() => {
     if (Platform.OS !== 'android') return undefined;
     const show = Keyboard.addListener('keyboardDidShow', e => setHeight(Math.max(0, Math.round(e?.endCoordinates?.height || 0))));
@@ -17,5 +19,5 @@ export function useKeyboardInset() {
       hide.remove();
     };
   }, []);
-  return height;
+  return height ? height + bottom : 0;
 }

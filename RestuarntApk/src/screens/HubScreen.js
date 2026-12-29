@@ -449,7 +449,6 @@ export default function HubScreen({ onNavigate }) {
         </TouchableOpacity>
       </View>
 
-      <View style={{ height: 30 }} />
     </ScrollView>
   );
 }
@@ -494,7 +493,7 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: 16,
-    paddingBottom: 40,
+    paddingBottom: 12,
   },
   card: {
     borderRadius: radius.md,

@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { ActivityIndicator, Image, StyleSheet, TouchableOpacity, View } from 'react-native';
 import AppText from '../../components/AppText';
-import { Bike, CheckCircle2, ChefHat, ChevronRight, CircleAlert, PackageCheck, RefreshCw, Store, User, XCircle } from 'lucide-react-native';
+import { Bike, CheckCircle2, ChefHat, ChevronRight, CircleAlert, PackageCheck, PackageOpen, RefreshCw, Store, User, XCircle } from 'lucide-react-native';
 import { useTheme } from '../../theme';
 import { imageUri } from '../../utils/imageUri';
 import { useMint, useTone } from '../../components/InvKit';
@@ -31,7 +31,7 @@ export function OrderActions({ ord, stage, qc, readOnly, busy, onAccept, onRejec
           <AppText style={s.btnDeclineText}>Decline</AppText>
         </TouchableOpacity>
         <TouchableOpacity style={[s.btn, s.btnMain, { flex: 1.6 }, busy && s.dim]} onPress={onAccept} disabled={busy} activeOpacity={0.85} accessibilityRole="button" accessibilityLabel="Accept order">
-          {busy ? <ActivityIndicator color="#FFFFFF" size="small" /> : <ChefHat color="#FFFFFF" size={15} />}
+          {busy ? <ActivityIndicator color="#FFFFFF" size="small" /> : qc ? <PackageOpen color="#FFFFFF" size={15} /> : <ChefHat color="#FFFFFF" size={15} />}
           <AppText style={s.btnMainText}>{qc ? 'Accept & pack' : 'Accept & cook'}</AppText>
         </TouchableOpacity>
       </View>

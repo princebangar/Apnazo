@@ -3,6 +3,7 @@ import { API_URL, SERVICES, VERTICAL_KEYS } from '../config';
 import { isOnline, setOnline, checkInternet } from '../utils/network';
 import { featureOn, loadFeatures } from '../utils/features';
 import { deviceId } from '../utils/deviceId';
+import { noteServerTime } from '../utils/serverClock';
 
 /**
  * ONE app, TWO businesses. A rider is a separate account in Food and in Quick Commerce (QC), approved separately, so the app keeps
@@ -100,6 +101,7 @@ async function raw(url, { method = 'GET', body, token, form = false, headers: ex
     throw new ApiError(timedOut ? 'The server is not responding. Please try again in a moment.' : 'Server not connected. Please try again in a moment.', 0, { kind: 'server' });
   }
   clearTimeout(timer);
+  noteServerTime(res.headers?.get?.('date'));
   setOnline(true);
   let json = null;
   try { json = await res.json(); } catch { /* non-JSON body */ }

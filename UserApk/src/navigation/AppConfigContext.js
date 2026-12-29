@@ -24,13 +24,15 @@ const EMPTY_FOOTER = { enabled: true, brand: 'apnazo', food: 'Great food, delive
 const EMPTY_GROCERY = { searchHint: 'Search for products...', listHeading: 'Popular Products' };
 const EMPTY_RIDE_SERVICES = { bikeTaxi: true, parcel: true, outstation: true, rental: true };
 const EMPTY_ENABLED = { food: true, rides: true, dailyneeds: true, services: true };
-const ALL_FEATURES = { food: true, taxi: true, qc: true, services: true };
-const toFeatures = f => ({ food: f?.food !== false, taxi: f?.taxi !== false, qc: f?.qc !== false, services: f?.services !== false });
+// Before the very first answer on a new phone: only the launch modules. Showing Rides or Services for a moment and then taking them away is
+// the worse mistake; if one is on, it appears as soon as the server answers.
+const FIRST_FEATURES = { food: true, taxi: false, qc: true, services: false };
+const toFeatures = f => (!f ? FIRST_FEATURES : { food: f?.food !== false, taxi: f?.taxi !== false, qc: f?.qc !== false, services: f?.services !== false });
 // The last known flags, for code outside React (the order and saved-item loaders): a module that is off is not asked for.
-let liveFeatures = ALL_FEATURES;
+let liveFeatures = FIRST_FEATURES;
 /** Is this module on? key: food | taxi | qc | services */
 export const featureOn = key => liveFeatures[key] !== false;
-const DEFAULTS = { features: ALL_FEATURES, enabledServices: EMPTY_ENABLED, rideServices: EMPTY_RIDE_SERVICES, grocery: EMPTY_GROCERY, walletEnabled: false, heroImages: { food: '', rides: '', dailyneeds: '' }, auth: EMPTY_AUTH, legal: { terms: false, privacy: false }, footer: EMPTY_FOOTER };
+const DEFAULTS = { features: FIRST_FEATURES, enabledServices: EMPTY_ENABLED, rideServices: EMPTY_RIDE_SERVICES, grocery: EMPTY_GROCERY, walletEnabled: false, heroImages: { food: '', rides: '', dailyneeds: '' }, auth: EMPTY_AUTH, legal: { terms: false, privacy: false }, footer: EMPTY_FOOTER };
 
 const Ctx = createContext({ ...DEFAULTS, loaded: false, refresh: async () => {} });
 
@@ -87,7 +89,7 @@ export function AppConfigProvider({ children, initial }) {
     return () => sub.remove();
   }, [refresh, initial]);
 
-  liveFeatures = config.features || ALL_FEATURES;
+  liveFeatures = config.features || FIRST_FEATURES;
   const value = useMemo(() => ({ ...config, loaded, refresh }), [config, loaded, refresh]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
@@ -97,6 +99,6 @@ export const useAppConfig = () => useContext(Ctx);
 export const useWalletEnabled = () => useContext(Ctx).walletEnabled === true;
 /** Is every module switched off (Master > Feature flags)? Then the app has nothing to offer. */
 export const useAllModulesOff = () => {
-  const f = useContext(Ctx).features || ALL_FEATURES;
+  const f = useContext(Ctx).features || FIRST_FEATURES;
   return !f.food && !f.taxi && !f.qc && !f.services;
 };

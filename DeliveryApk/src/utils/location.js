@@ -7,11 +7,21 @@ const getPosition = options =>
     Geolocation.getCurrentPosition(resolve, reject, options);
   });
 
+// The first of several tries to succeed; fails (with the first try's error) only when all of them do.
+const firstOk = tries =>
+  new Promise((resolve, reject) => {
+    let left = tries.length;
+    const errors = [];
+    tries.forEach((t, i) => t.then(resolve, e => { errors[i] = e; left -= 1; if (!left) reject(errors[0]); }));
+  });
+
 /**
  * Current GPS fix as { latitude, longitude }. Throws an Error with a message the user can act on.
  * `purpose` fills the permission message, e.g. "place your restaurant on the map".
+ * `fast`: take whichever comes first, a recent / network position or a GPS one (indoors GPS alone took up to 12 s). For places where the
+ * exact fix follows by itself (`watchCoords`).
  */
-export async function getCurrentCoords(purpose = 'use your location') {
+export async function getCurrentCoords(purpose = 'use your location', { fast = false } = {}) {
   if (!Geolocation || typeof Geolocation.getCurrentPosition !== 'function') {
     throw new Error('Location module is not installed in this app build. Rebuild the app and try again.');
   }
@@ -28,7 +38,8 @@ export async function getCurrentCoords(purpose = 'use your location') {
 
   let pos;
   try {
-    pos = await getPosition({ enableHighAccuracy: true, timeout: 12000, maximumAge: 10000 });
+    const precise = getPosition({ enableHighAccuracy: true, timeout: 12000, maximumAge: 10000 });
+    pos = await (fast ? firstOk([precise, getPosition({ enableHighAccuracy: false, timeout: 12000, maximumAge: 120000 })]) : precise);
   } catch (first) {
     // Indoors / emulator: a precise GPS fix can time out, so retry with network location.
     try {

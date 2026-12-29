@@ -197,7 +197,7 @@ export default function PartnerRegisterForm({ noun = 'restaurant', phone, initia
   const last = step === STEPS.length - 1;
 
   return (
-    <KeyboardAvoidingView style={[s.screen, { backgroundColor: colors.bg, paddingBottom: kb ? kb + 24 : 0 }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={[s.screen, { backgroundColor: colors.bg, paddingBottom: kb }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor="transparent" translucent />
       <StepHeader title={`${Noun} Partner Sign-up`} steps={STEPS} step={step} onBack={step === 0 ? onBack : () => setStep(step - 1)} />
 

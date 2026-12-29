@@ -19,7 +19,7 @@ import { QCSeller } from '../restaurants/restaurant.model.js';
 import { ok, parse, oid, isId, qs, pageOf, metaOf, searchRe, rupeesToPaise, moneyInput } from './lib/kit.js';
 import { listPayouts, decidePayout } from './lib/payouts.js';
 import { tellAccount } from '../../../../core/notifications/accountNotice.js';
-import { withReferrers as addReferrers } from '../../../../core/referrals/joinReferral.js';
+import { withOtherAccountReferrers, withReferrers as addReferrers } from '../../../../core/referrals/joinReferral.js';
 import { rewardRiderReferral } from '../rider/riderReferral.js';
 import { DOC_KEYS, RIDER_DOCS, docLabel } from '../../../../core/riders/riderDocs.js';
 import { privateLink } from '../../../../core/files/storage.js';
@@ -75,7 +75,8 @@ export const createDeliveryAdminRouter = ({ Partner = QCDeliveryPartner, Order =
     };
 
     /** Who brought each rider, shown before approving. */
-    const withReferrers = (rows) => addReferrers(rows, { Model: Partner, kind: 'driver', vertical: 'quickCommerce', nameField: 'name', phoneField: 'phone' });
+    const RIDER = { kind: 'driver', nameField: 'name', phoneField: 'phone' };
+    const withReferrers = async (rows) => withOtherAccountReferrers(await addReferrers(rows, { ...RIDER, Model: Partner, vertical: 'quickCommerce' }), { ...RIDER, model: 'FoodDeliveryPartner', vertical: 'food' });
 
     // --------------------------------------------------------------------------------------------- lists
     const listBy = (statusFilter) => asyncHandler(async (req, res) => {

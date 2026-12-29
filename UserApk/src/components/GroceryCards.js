@@ -126,9 +126,10 @@ function CardMeta({ store, wide }) {
   if (!store) return null;
   const mt = wide ? s.metaTextWide : null;
   const rating = store.rating; // the seller's average; "New" until the seller's first rating
-  const time = store.time;
+  // the small rail card (104 wide) has room for "30-35m", not for "30-35 mins" (it was cut at the card's edge)
+  const time = wide ? store.time : (store.time || '').replace(/\s*min(ute)?s?$/i, 'm');
   return (
-    <View style={s.meta} accessibilityLabel={`${rating ? `Rated ${rating}. ` : 'New seller. '}${time ? `Delivery in ${time}` : ''}`}>
+    <View style={s.meta} accessibilityLabel={`${rating ? `Rated ${rating}. ` : 'New seller. '}${time ? `Delivery in ${store.time}` : ''}`}>
       <View style={s.metaItem}>
         <Star size={wide ? 12 : 10} color={colors.gold} fill={colors.gold} />
         <Text style={[s.metaText, mt]}>{rating || 'New'}</Text>
@@ -375,6 +376,6 @@ const makeStyles = colors =>
     meta: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     metaItem: { flexDirection: 'row', alignItems: 'center', gap: 2 },
     metaFlex: { flexShrink: 1 },
-    metaText: { fontSize: 9, fontWeight: '700', color: colors.textSecondary },
+    metaText: { fontSize: 9, fontWeight: '700', color: colors.textSecondary, flexShrink: 1 },
     mrp: { fontSize: 10, color: colors.muted, textDecorationLine: 'line-through' },
   });

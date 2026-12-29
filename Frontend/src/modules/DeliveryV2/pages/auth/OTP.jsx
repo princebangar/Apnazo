@@ -376,7 +376,7 @@ export default function DeliveryOTP() {
                         <div className="bg-[#F8F9FA] dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 rounded-xl focus-within:border-[#F38F24] focus-within:ring-1 focus-within:ring-[#F38F24] transition-all overflow-hidden">
                           <Input
                             type="text" value={name} onChange={(e) => { setName(e.target.value); setNameError(""); }}
-                            placeholder="e.g. Aman Kuril"
+                            placeholder="e.g. Prince Bangar"
                             className="h-14 bg-transparent border-0 ring-0 focus-visible:ring-0 focus-visible:ring-offset-0 text-lg font-bold placeholder:text-gray-400 px-4"
                           />
                         </div>

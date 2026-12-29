@@ -21,6 +21,17 @@ export const type = {
   smallStrong: { fontSize: 12, lineHeight: 17, fontWeight: '600' },
   caption: { fontSize: 11, lineHeight: 15, fontWeight: '600', letterSpacing: 0.3 },
 };
+/**
+ * Plus Jakarta Sans, shipped inside the app (android/app/src/main/assets/fonts, SIL OFL licence next to it): the same letters on every phone.
+ * One file per weight, so a style asks for the file and leaves `fontWeight` at normal (Android would otherwise look for a "bold" file that
+ * does not exist and fall back to the phone's own font).
+ */
+// 600 also takes the Bold file: this font's SemiBold is too light for headings and buttons next to normal text.
+const FACES = { 400: 'Jakarta-Regular', 500: 'Jakarta-Medium', 600: 'Jakarta-Bold', 700: 'Jakarta-Bold' };
+export const faceFor = weight => {
+  const w = weight === 'bold' ? 700 : Number(weight) || 400;
+  return FACES[w >= 700 ? 700 : w >= 600 ? 600 : w >= 500 ? 500 : 400];
+};
 export const shadows = {
   card: { shadowColor: '#0B1220', shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
   float: { shadowColor: '#0B1220', shadowOpacity: 0.16, shadowRadius: 20, shadowOffset: { width: 0, height: 10 }, elevation: 10 },

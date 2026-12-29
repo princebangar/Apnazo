@@ -311,7 +311,7 @@ function PartnerAppTab({ profile, onSaved }) {
               style={{ background: `linear-gradient(135deg, ${COLOR_RE.test(v.headerColorFrom || "") ? v.headerColorFrom : "#062C2B"}, ${COLOR_RE.test(v.headerColorTo || "") ? v.headerColorTo : "#0E5A52"})` }}
             >
               <span className="flex h-9 w-9 items-center justify-center rounded-xl text-sm font-semibold" style={{ background: COLOR_RE.test(v.primaryColor || "") ? v.primaryColor : "#0F8F7D" }}>RT</span>
-              <span className="text-sm font-semibold">Aman Kuril Test Dhaba</span>
+              <span className="text-sm font-semibold">Prince Bangar Test Dhaba</span>
             </div>
           </div>
         </div>

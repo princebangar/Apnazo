@@ -6,6 +6,7 @@ import * as T from '../api/taxi';
 import { mapJob, mapOffer } from '../api/jobMapper';
 import { getCurrentCoords, watchCoords } from '../utils/location';
 import { jobLock } from '../utils/jobLock';
+import { serverNow } from '../utils/serverClock';
 import { API_URL } from '../config';
 import { errorText } from '../utils/errorText';
 import { useOnline } from '../utils/network';
@@ -138,7 +139,7 @@ export function JobProvider({ children }) {
       if (!live.current) return;
       const fresh = (d?.results || []).map(mapOffer).filter(o => {
         const gone = dismissed.current.get(o.key);
-        return !(gone && gone >= o.expiresAt) && o.expiresAt > Date.now();
+        return !(gone && gone >= o.expiresAt) && o.expiresAt > serverNow();
       });
       setOffers(prev => {
         const same = prev.length === fresh.length && prev.every((p, i) => p.key === fresh[i].key);

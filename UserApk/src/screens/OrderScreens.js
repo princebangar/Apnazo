@@ -349,6 +349,9 @@ export function OrdersList({ only }) {
   const list = rides
     ? orders.filter(o => o.type === 'ride' && rideTest(o))
     : ofKind.filter(statusTest);
+  // A live order of the other service is shown here too: someone who ordered milk and reopens the app on Food must still find it
+  const other = kind === 'food' ? 'grocery' : 'food';
+  const elsewhere = rides || kind === 'all' || (status !== 'all' && status !== 'active') ? [] : orders.filter(o => o.type === other && o.status === 'active');
   return (
     <View style={{ flex: 1 }}>
       {rides ? (
@@ -381,6 +384,12 @@ export function OrdersList({ only }) {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: tabTop + 56 }}
       >
+        {elsewhere.length ? (
+          <View style={{ marginBottom: 6 }}>
+            <Text style={[s.muted, { marginTop: 12, marginBottom: 8, fontWeight: '600' }]}>{`Your ${KIND_FILTERS.find(f => f.id === other).label} ${elsewhere.length === 1 ? 'order' : 'orders'} in progress`}</Text>
+            {elsewhere.map(o => <OrderCard key={`${o.type}-${o.id}`} o={o} />)}
+          </View>
+        ) : null}
         {loading && !loaded && orders.length === 0 ? (
           <View
             accessibilityLabel="Loading your orders"
@@ -411,7 +420,7 @@ export function OrdersList({ only }) {
             <Text style={s.muted}>{rides ? 'Your rides show up here.' : 'Your orders and bookings show up here.'}</Text>
             <GoldButton
               title={rides ? 'Book a ride' : 'Order Now'}
-              onPress={() => (rides ? nav.navigate('Taxi') : nav.navigate('Food'))}
+              onPress={() => (rides ? nav.navigate('Taxi') : kind === 'grocery' ? goToTab('Home') : nav.navigate('Food'))}
               style={{ alignSelf: 'stretch', marginTop: 20 }}
             />
           </View>

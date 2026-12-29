@@ -166,8 +166,9 @@ export function NotificationsScreen() {
       <View style={{ flex: 1, backgroundColor: colors.bg }}>
         <ScreenHeader title="Notifications" />
         <GuestPrompt
+          icon={Bell}
           title="Log in to see notifications"
-          body="Updates about your orders, rides and offers show up here once you log in."
+          body="Updates about your orders and offers show up here once you log in."
         />
       </View>
     );
@@ -779,6 +780,8 @@ export function AddMoneyScreen() {
       <View style={{ flex: 1, backgroundColor: colors.bg }}>
         <ScreenHeader title="Add money" />
         <GuestPrompt
+          icon={WalletIcon}
+          points={['Quick refunds', 'One-tap pay']}
           title="Log in to add money"
           body="Your wallet belongs to your account."
         />
@@ -892,7 +895,7 @@ export function ReferScreen() {
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg }}>
         <ScreenHeader title="Refer & Earn" />
-        <GuestPrompt title="Log in to invite friends" body="Your invite code is created from your account once you log in." />
+        <GuestPrompt icon={Gift} points={['Your own code', 'Share anywhere']} title="Log in to invite friends" body="Your invite code is created from your account once you log in." />
       </View>
     );
   }

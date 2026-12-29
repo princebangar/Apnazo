@@ -2,6 +2,7 @@ import dns from 'node:dns';
 import mongoose from 'mongoose';
 import { config } from '../config/env.js';
 import { logger } from '../logger/logger.js';
+import { holdModuleCollections } from './moduleCollections.js';
 
 /**
  * Connects to MongoDB and returns the connection. Throws on failure; the caller decides
@@ -20,6 +21,7 @@ export const connectMongo = async (uri = config.mongo.uri) => {
         }
     }
 
+    holdModuleCollections(); // a module that is off must not leave its empty collections in the database
     const conn = await mongoose.connect(uri, {
         dbName,
         serverSelectionTimeoutMS: serverSelectionTimeoutMs,

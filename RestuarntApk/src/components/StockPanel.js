@@ -198,7 +198,7 @@ export default function StockPanel({ loading: menuLoading }) {
             <View style={[s.dot, { backgroundColor: c.color }]} />
             <View style={{ flex: 1 }}>
               {!compact && <AppText style={s.unitName} numberOfLines={1}>{label}  <AppText style={s.unitPrice}>₹{u.price}</AppText></AppText>}
-              <AppText style={compact ? s.unitName : s.unitQty} numberOfLines={1}>{tracked ? `${u.stockQty} in stock` : 'Tap to set stock'}</AppText>
+              <AppText style={compact ? s.unitName : s.unitQty} numberOfLines={1}>{tracked ? `${u.stockQty} in stock` : 'Set stock'}</AppText>
             </View>
             <View style={[s.chip, { backgroundColor: c.bg }]}><AppText style={[s.chipText, { color: c.color }]}>{c.label}</AppText></View>
           </TouchableOpacity>

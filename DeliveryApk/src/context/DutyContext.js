@@ -35,6 +35,9 @@ const LOCATION_PUSH_MS = 8000;
 // A rider waiting in one place gets no new GPS fixes (they come after 25 m of movement), and the server asks riders with a recent
 // position first: so the last known place is sent again now and then.
 const HEARTBEAT_MS = 60000;
+// A poll that brings back the same thing keeps the old object, so nothing on screen is drawn again for it.
+const same = (a, b) => { try { return JSON.stringify(a) === JSON.stringify(b); } catch { return false; } };
+const keep = next => prev => (same(prev, next) ? prev : next);
 
 /**
  * The server's answer to accept / reached-pickup / confirm-pickup carries the restaurant (or store) as a bare id, not its name,
@@ -109,7 +112,7 @@ export function DutyProvider({ children }) {
         if (r?.order) {
           const o = withDistances(mapOrder(r.order, v), posRef.current);
           if (live.current) {
-            setActive(prev => (prev && prev.key === o.key && prev.status === o.status ? { ...o, ...(prev.keepBill ? {} : {}) } : o));
+            setActive(keep(o));
             setCancelledNote(note => (note?.key === o.key ? null : note)); // still open: it was not called off
           }
           return o;
@@ -177,7 +180,7 @@ export function DutyProvider({ children }) {
     if (!enabledVerticals.length) { toast({ type: 'warning', title: 'No order type is on', message: 'Turn on Food or Quick Commerce in Profile > Order settings.' }); return; }
     setToggling(true);
     try {
-      const coords = await getCurrentCoords('go online and receive delivery requests');
+      const coords = await getCurrentCoords('go online and receive delivery requests', { fast: true });
       posRef.current = { lat: coords.latitude, lng: coords.longitude, accuracy: coords.accuracy, at: Date.now() }; setPosition(posRef.current); setGps('ok');
       await applyAvailability(true, coords);
       setIsOnline(true); onlineRef.current = true;
@@ -222,7 +225,7 @@ export function DutyProvider({ children }) {
       if (wasOnline || act) {
         setToggling(true); // the GPS fix can take a while: the switch says "Going online…" instead of showing OFFLINE
         try {
-          const coords = await getCurrentCoords('keep receiving delivery requests');
+          const coords = await getCurrentCoords('keep receiving delivery requests', { fast: true });
           posRef.current = { lat: coords.latitude, lng: coords.longitude, accuracy: coords.accuracy, at: Date.now() }; setPosition(posRef.current); setGps('ok');
           if (!act) await applyAvailability(true, coords);
           setIsOnline(true); onlineRef.current = true; startTracking();
@@ -252,7 +255,7 @@ export function DutyProvider({ children }) {
     merged.sort((a, b) => new Date(b.offeredAt) - new Date(a.offeredAt));
     if (merged.some(o => !seen.current.has(o.key))) { Vibration.vibrate([0, 400, 200, 400]); }
     merged.forEach(o => seen.current.add(o.key));
-    if (live.current) setOffers(merged);
+    if (live.current) setOffers(keep(merged));
     if (merged.length === 0) deliveryAlert.stopRingingUnlessRide(); // taken by someone else / withdrawn / timed out: nothing left to answer, stop the ring
     applyActionsRef.current?.(merged, lists.every(l => l !== null)); // "Accept" / "Reject" tapped outside the app
     return merged;

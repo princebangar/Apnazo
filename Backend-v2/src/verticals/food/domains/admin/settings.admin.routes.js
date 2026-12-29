@@ -8,6 +8,7 @@ import { recordAudit } from '../../../../core/audit/audit.js';
 import { Customer } from '../../../../core/customers/customer.model.js';
 import { ReferralProgramLog, readProgramSettings } from '../../../../core/referrals/program.js';
 import { appsBody, readApps, writeApps } from '../../../../core/referrals/apps.js';
+import { joinReferralList } from '../../../../core/referrals/joinReferral.js';
 import { PlatformProfile } from '../../../../core/settings/platformProfile.model.js';
 import { credentials, smsFingerprint } from '../../../../core/settings/credentials.js';
 import { renderTemplate, sendViaProvider, missingFields, templateProblem, DEFAULT_URL, DEFAULT_DLT_PARAM, DEFAULT_APP_NAME } from '../../../../core/otp/smsSender.js';
@@ -524,6 +525,13 @@ export const createPricingAdminRouter = () => {
                 createdAt: l.createdAt, decidedAt: l.decidedAt,
             })),
         });
+    }));
+
+    // New restaurants, stores and riders of every module that came with a code (the Master panel shows them beside the customers).
+    r.get('/referral-program/joins', need('referrals'), asyncHandler(async (req, res) => {
+        const role = { partner: 'RESTAURANT', rider: 'DELIVERY_PARTNER' }[req.query.app] || '';
+        const kind = ['customer', 'partner', 'driver'].includes(req.query.kind) ? req.query.kind : '';
+        ok(res, { joins: await joinReferralList({ role, kind }) });
     }));
 
     // The rider cash limit lives in the Master settings registry (finance.cashLimit); this is the food panel's view of it.
