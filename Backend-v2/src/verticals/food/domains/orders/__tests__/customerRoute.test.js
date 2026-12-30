@@ -17,13 +17,13 @@ const order = (over = {}) => ({
     ...over,
 });
 
-const build = (o, calls) => {
+const build = (o, calls, answer) => {
     const Order = { findOne: () => ({ select: () => ({ populate: () => ({ lean: async () => o }) }) }) };
     const Partner = { findById: () => ({ select: () => ({ lean: async () => null }) }) };
-    const fetchImpl = async (url) => {
-        calls.push(url);
-        return { json: async () => ({ status: 'OK', routes: [{ overview_polyline: { points: 'abc' }, legs: [{ duration: { value: 600 }, distance: { value: 2500 } }] }] }) };
-    };
+    const fetchImpl = answer || (async (url, init) => {
+        calls.push(JSON.parse(init.body));
+        return { json: async () => ({ routes: [{ polyline: { encodedPolyline: 'abc' }, duration: '600s', distanceMeters: 2500 }] }) };
+    });
     const routes = createOrderRoute({ fetchImpl, mapSettings: { getDistanceMatrixApiKey: async () => 'k' } });
     return createCustomerOrders({ Order, Partner, routes });
 };
@@ -37,7 +37,8 @@ describe('customer order route', () => {
         assert.equal(r.durationMins, null);
         assert.equal(r.polyline, 'abc');
         assert.equal(r.distanceKm, 2.5);
-        assert.match(calls[0], /origin=22\.72,75\.8&destination=22\.7,75\.9/);
+        assert.deepEqual(calls[0].origin.location.latLng, { latitude: 22.72, longitude: 75.8 });
+        assert.deepEqual(calls[0].destination.location.latLng, { latitude: 22.7, longitude: 75.9 });
     });
 
     test('a rider has accepted: the rider position and arrival time, not a preview', async () => {
@@ -46,6 +47,13 @@ describe('customer order route', () => {
         assert.equal(r.preview, undefined);
         assert.deepEqual(r.origin, { lat: 22.71, lng: 75.85 });
         assert.equal(r.durationMins, 10);
+    });
+
+    test('Google refuses: about how far and how long is still shown, never an empty answer', async () => {
+        const o = order({ dispatch: { status: 'accepted', deliveryPartnerId: rid }, lastRiderLocation: { coordinates: [75.85, 22.71] } });
+        const r = await build(o, [], async () => ({ json: async () => ({ error: { code: 403, status: 'PERMISSION_DENIED', message: 'x' } }) })).route(uid, oid, {});
+        assert.equal(r.polyline, '');
+        assert.ok(r.distanceKm > 0 && r.durationMins >= 1);
     });
 
     test('a finished order has no route preview', async () => {

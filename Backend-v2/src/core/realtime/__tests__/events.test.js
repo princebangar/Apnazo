@@ -4,8 +4,24 @@ import { createEventBus, EVENTS } from '../events.js';
 import { createSocketDispatcher } from '../dispatcher.js';
 import { roomsForIdentity, tokenFromHandshake } from '../socketAuth.js';
 import { rooms } from '../rooms.js';
+import { customerCopy } from '../orderCopy.js';
+import { orderIdentity } from '../../../engines/commerce/orders/orderEvents.js';
 
 const quiet = { error() {}, warn() {}, info() {}, debug() {} };
+
+describe('order texts', () => {
+    test('a grocery order never speaks of a kitchen, a meal or a restaurant', () => {
+        for (const status of ['confirmed', 'preparing', 'ready_for_pickup', 'reached_pickup', 'picked_up', 'reached_drop', 'delivered', 'cancelled_by_restaurant']) {
+            const c = customerCopy(status, { orderId: 'QCO-1', vertical: 'qc' });
+            assert.doesNotMatch(`${c.title} ${c.message}`, /kitchen|meal|food|restaurant/i, status);
+        }
+        assert.match(customerCopy('preparing', { orderId: 'FOD-1' }).message, /kitchen/);
+    });
+    test('an order event says which module it is from', () => {
+        assert.equal(orderIdentity({ _id: 'a', order_id: 'QCO-7' }).vertical, 'qc');
+        assert.equal(orderIdentity({ _id: 'a', order_id: 'FOD-7' }).vertical, 'food');
+    });
+});
 
 describe('event bus', () => {
     test('a subscriber sees events in the order they were published, one at a time, even when it is slow', async () => {

@@ -129,6 +129,11 @@ const bulkWaitNote = o => {
   const by = o.bulk?.deadline ? new Date(o.bulk.deadline).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) : '';
   return `This is a bulk order, so the store confirms it first${by ? ` (it answers by ${by})` : ''}. If it cannot, the order is cancelled and you are refunded.`;
 };
+/** The step names of an order. A grocery order is "Packing" until the store marks it ready, then "Packed". */
+const stepsOf = o =>
+  o.type === 'grocery' && o.status === 'active' && ['confirmed', 'preparing'].includes(o.serverStatus)
+    ? STAGES.grocery.map(x => (x === 'Packed' ? 'Packing' : x))
+    : STAGES[o.type];
 const statusText = o =>
   bulkWaiting(o)
     ? 'Awaiting store'
@@ -140,7 +145,7 @@ const statusText = o =>
     ? 'Cancelled'
     : o.status === 'completed'
     ? STAGES[o.type][STAGES[o.type].length - 1]
-    : STAGES[o.type][o.stage] ?? STAGES[o.type][0];
+    : stepsOf(o)[o.stage] ?? STAGES[o.type][0];
 const nounOf = o =>
   o.type === 'ride' ? 'ride' : o.type === 'service' ? 'booking' : 'order';
 const cashLabel = o =>
@@ -520,7 +525,7 @@ function useRideDriver(o) {
 function Timeline({ o }) {
   const s = useThemedStyles(makeStyles);
   const { colors } = useTheme();
-  const steps = STAGES[o.type];
+  const steps = stepsOf(o);
   const stage = o.status === 'completed' ? steps.length : o.stage;
   return (
     <View style={s.panel}>

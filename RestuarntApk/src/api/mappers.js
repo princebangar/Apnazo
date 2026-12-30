@@ -99,6 +99,8 @@ export const mapOrder = (o, commissionRate = 0) => {
     items: (o.items || []).map(i => ({
       name: i.name,
       variant: i.variantName || i.variant || '',
+      // name with its size, for the short lists that have no room for a second line
+      label: [i.name, i.variantName || i.variant].filter(Boolean).join(' · '),
       qty: num(i.quantity),
       price: num(i.price),
       isVeg: i.isVeg !== false,

@@ -1,13 +1,21 @@
 import { useEffect, useState } from 'react';
-import { searchGroceries, pointKey } from '../api/commerce';
+import { listStores, searchGroceries, pointKey } from '../api/commerce';
 import { useAsync } from './useAsync';
 
 const DEBOUNCE_MS = 350;
 const MIN_CHARS = 2;
+const NONE = [];
+
+/** The products and the stores whose name has every typed word. A store list that fails must not hide the products. */
+const search = async (q, point) => {
+  const [products, stores] = await Promise.all([searchGroceries({ q, point }), listStores('qc', { search: q, limit: 10, point }).catch(() => [])]);
+  const words = q.split(/\s+/);
+  return { products, stores: stores.filter(st => words.every(w => String(st.name || '').toLowerCase().includes(w))) };
+};
 
 /**
  * Products of every nearby store for the typed text, asked 350 ms after the last key and not at all under 2 letters.
- * Returns { rows, pending, error, retry }: `pending` stays true until the answer for the CURRENT text is here, so
+ * Returns { rows, stores, pending, error, retry }: `pending` stays true until the answer for the CURRENT text is here, so
  * "nothing found" is never shown too early.
  */
 export function useGrocerySearch(query, point) {
@@ -23,9 +31,10 @@ export function useGrocerySearch(query, point) {
   }, [term]);
   const active = term.length >= MIN_CHARS && !!point;
   const current = active && asked === term;
-  const found = useAsync(`qc:search:${asked}:${pointKey(point)}`, () => searchGroceries({ q: asked, point }), { enabled: current });
+  const found = useAsync(`qc:search:${asked}:${pointKey(point)}`, () => search(asked, point), { enabled: current });
   return {
-    rows: current ? found.data || [] : [],
+    rows: (current && found.data?.products) || NONE,
+    stores: (current && found.data?.stores) || NONE,
     pending: active && (!current || (!found.data && !found.error)),
     error: current && !found.data ? found.error : '',
     retry: found.reload,

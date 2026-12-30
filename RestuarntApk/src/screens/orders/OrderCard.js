@@ -101,7 +101,7 @@ export default function OrderCard({ ord, qc, readOnly, busy, opening, onOpen, on
   const base = toneOf(stage, MINT);
   const st = { ...base, fg: tone(base.fg), bg: tone(base.bg) };
   const pics = (ord.items || []).filter(it => it.image).slice(0, 4);
-  const names = (ord.items || []).map(it => `${it.qty}x ${it.name}`).join(', ');
+  const names = (ord.items || []).map(it => `${it.qty}x ${it.label || it.name}`).join(', ');
   const attention = stage === 'new' && !readOnly;
 
   return (

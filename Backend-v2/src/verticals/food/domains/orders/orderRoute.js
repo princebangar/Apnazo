@@ -1,19 +1,21 @@
 import { logger } from '../../../../platform/logger/logger.js';
 import { mapSettings as defaultMapSettings } from '../../../../core/settings/mapSettings.js';
+import { googleRoute } from '../../../../core/tracking/googleRoute.js';
+import { haversineKm } from '../../../../core/zones/geo.js';
 
 /**
  * The road route for the leg the rider is on: to the restaurant before pickup, to the customer after. Used by the
  * customer's tracking map (origin = the rider's last ping) and can be used by the rider's trip screen (origin = the
  * phone's position).
  *
- * The Directions key is the SERVER key (map settings), never one shipped in an app. The answer always carries the
- * origin, even when no polyline can be built, because the customer map places the rider marker from it. A Directions
+ * The Google key is the SERVER key (map settings), never one shipped in an app. The answer always carries the
+ * origin, even when no polyline can be built, because the customer map places the rider marker from it. A Google
  * failure is cosmetic: it never fails the screen. Results are cached per order, leg and ~100 m of origin for 20 s, so a
  * map polling every few seconds does not pay Google for every poll.
  */
-const DIRECTIONS_URL = 'https://maps.googleapis.com/maps/api/directions/json';
 const TTL_MS = 20_000;
 const MAX_CACHE = 2000;
+const minutes = (seconds) => Math.max(1, Math.round(seconds / 60)); // never "0 min": the apps read that as unknown
 
 const pointOf = (geo) => {
     const c = geo?.coordinates;
@@ -48,31 +50,22 @@ export const createOrderRoute = ({ fetchImpl = (...a) => fetch(...a), mapSetting
         const hit = cache.get(key);
         if (hit && now() - hit.at < TTL_MS) return { ...hit.value, origin };
 
+        // no road from Google: the straight line times 1.4 at 20 km/h, so the customer still sees about how far and how long
+        const estimate = () => {
+            const km = haversineKm(origin.lat, origin.lng, destination.lat, destination.lng) * 1.4;
+            return { ...base, durationMins: minutes(km * 180), distanceKm: Number(km.toFixed(2)), estimated: true };
+        };
         const apiKey = await mapSettings.getDistanceMatrixApiKey();
-        if (!apiKey) return base;
-        try {
-            const url = `${DIRECTIONS_URL}?origin=${origin.lat},${origin.lng}&destination=${destination.lat},${destination.lng}&mode=driving&key=${encodeURIComponent(apiKey)}`;
-            const res = await fetchImpl(url, { signal: AbortSignal.timeout(4000) });
-            const data = await res.json();
-            if (data?.status !== 'OK' || !data.routes?.length) {
-                log.warn(`Directions returned ${data?.status}: ${data?.error_message || 'no routes'}`);
-                return base;
-            }
-            const route = data.routes[0];
-            const l = route.legs?.[0];
-            const value = {
-                ...base,
-                polyline: route.overview_polyline?.points || '',
-                durationMins: l ? Math.round((l.duration?.value || 0) / 60) : null,
-                distanceKm: l ? Number(((l.distance?.value || 0) / 1000).toFixed(2)) : null,
-            };
-            if (cache.size >= MAX_CACHE) cache.delete(cache.keys().next().value);
-            cache.set(key, { at: now(), value });
-            return value;
-        } catch (err) {
-            log.warn(`Route lookup failed for order ${order?._id}: ${err.message}`);
-            return base;
-        }
+        if (!apiKey) return estimate();
+        const road = await googleRoute({
+            origin, destination, key: apiKey, withPolyline: true, timeoutMs: 4000, fetchImpl,
+            onProblem: (why) => log.warn(`Route lookup for order ${order?._id}: ${why}`),
+        });
+        if (!road) return estimate();
+        const value = { ...base, polyline: road.polyline, durationMins: minutes(road.seconds), distanceKm: Number((road.metres / 1000).toFixed(2)) };
+        if (cache.size >= MAX_CACHE) cache.delete(cache.keys().next().value);
+        cache.set(key, { at: now(), value });
+        return value;
     };
 
     return { routeFor, pointOf };

@@ -17,6 +17,8 @@ const point = loc => {
   return Array.isArray(c) && c.length === 2 && Number.isFinite(c[0]) && Number.isFinite(c[1]) ? { lat: c[1], lng: c[0] } : null;
 };
 
+/** The item with its size: "Atta · 5 kg". */
+const itemName = i => [i.name, i.variantName].filter(Boolean).join(' · ') || 'Item';
 const STEP_BY_STATUS = {
   confirmed: 'to_pickup', preparing: 'to_pickup', ready_for_pickup: 'to_pickup', reached_pickup: 'at_pickup',
   picked_up: 'to_drop', reached_drop: 'at_drop', delivered: 'done',
@@ -34,7 +36,7 @@ export const mapOrder = (o, vertical) => {
   const total = num(o.pricing?.total);
   const pickupAddress = [r.addressLine1, r.area, r.city].filter(Boolean).join(', ');
   const dropAddress = [a.street, a.additionalDetails, a.city, a.zipCode].filter(Boolean).join(', ');
-  const items = (o.items || []).map(i => ({ name: i.name || 'Item', qty: num(i.quantity, 1) }));
+  const items = (o.items || []).map(i => ({ name: itemName(i), qty: num(i.quantity, 1) }));
   return {
     key: `${vertical}:${o._id}`,
     id: String(o._id),
@@ -77,7 +79,7 @@ export const mapTrip = (t, vertical) => ({
   key: `${vertical}:${t._id || t.id}`, id: String(t._id || t.id), vertical, displayId: t.orderId || '',
   status: t.cancelled ? 'cancelled' : 'completed', statusLabel: t.status, place: t.restaurantName || '', total: num(t.orderTotal ?? t.amount),
   earning: num(t.deliveryEarning), isCod: t.paymentMethod === 'cash', cod: num(t.codCollectedAmount),
-  at: t.time || t.orderTime, items: (t.orderItems || []).map(i => ({ name: i.name, qty: num(i.quantity, 1) })), paymentMethod: t.paymentMethod,
+  at: t.time || t.orderTime, items: (t.orderItems || []).map(i => ({ name: itemName(i), qty: num(i.quantity, 1) })), paymentMethod: t.paymentMethod,
 });
 
 export const mapProfile = (p, vertical) => ({
@@ -100,7 +102,7 @@ export const mapReturn = r => {
     status: r.status,
     step: r.status === 'picked_up' ? 'to_store' : 'to_customer',
     earning: num(r.earning),
-    items: (r.items || []).map(i => ({ name: [i.name, i.variantName].filter(Boolean).join(' · ') || 'Item', qty: num(i.quantity, 1) })),
+    items: (r.items || []).map(i => ({ name: itemName(i), qty: num(i.quantity, 1) })),
     reason: r.reason || '',
     customer: { name: r.customerName || 'Customer', phone: r.customerPhone || '', address: [a.street, a.additionalDetails, a.city, a.zipCode].filter(Boolean).join(', '), point: point(a.location) },
     store: { name: s.name || 'Store', phone: s.phone || '', address: s.address || '', point: point(s.location) },

@@ -14,7 +14,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 // "2x Biryani, 1x Raita" (first two dishes, then "+N more")
 const itemSummary = (items = []) => {
-  const head = items.slice(0, 2).map(it => `${it.qty}x ${it.name}`).join(', ');
+  const head = items.slice(0, 2).map(it => `${it.qty}x ${it.label || it.name}`).join(', ');
   return items.length > 2 ? `${head} +${items.length - 2} more` : head;
 };
 

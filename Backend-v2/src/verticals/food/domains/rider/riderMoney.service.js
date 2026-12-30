@@ -209,7 +209,7 @@ export const createRiderMoney = ({ gateway = defaultGateway, Partner = FoodDeliv
         restaurantName: o.restaurantId?.restaurantName || '', paymentMethod: o.payment?.method, orderTotal: o.pricing?.total, amount: o.pricing?.total,
         deliveryEarning: earned(o), earningAmount: earned(o), payout: earned(o), riderTotalPayout: earned(o),
         codCollectedAmount: o.orderStatus === DELIVERED && o.payment?.method === 'cash' ? round2(o.pricing?.total || 0) : 0, time: o.deliveryState?.deliveredAt || o.updatedAt || o.createdAt, orderTime: o.createdAt,
-        orderItems: (o.items || []).map((i) => ({ name: i.name, quantity: i.quantity })),
+        orderItems: (o.items || []).map((i) => ({ name: i.name, variantName: i.variantName || '', quantity: i.quantity })),
     });
 
     const range = (q) => {

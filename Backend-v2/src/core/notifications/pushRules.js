@@ -31,7 +31,7 @@ const rupees = (n) => `Rs ${Math.round(Number(n) || 0)}`;
 const itemsLine = (items) => {
     const list = (items || []).filter((i) => i?.name);
     if (!list.length) return undefined;
-    return `${list.slice(0, 3).map((i) => `${i.quantity || 1} x ${i.name}`).join(', ')}${list.length > 3 ? ` +${list.length - 3} more` : ''}`.slice(0, 160);
+    return `${list.slice(0, 3).map((i) => `${i.quantity || 1} x ${i.name}${i.variantName ? ` (${i.variantName})` : ''}`).join(', ')}${list.length > 3 ? ` +${list.length - 3} more` : ''}`.slice(0, 160);
 };
 
 export const startPushRules = ({ bus, push = getPushService(), log = logger } = {}) => {
@@ -57,7 +57,7 @@ export const startPushRules = ({ bus, push = getPushService(), log = logger } = 
             if (p.from === 'created' && p.to !== 'created') await closeRequest(push, 'RESTAURANT', [p.restaurantId], { kind: 'order', key: p.orderMongoId });
             if (p.offeredRiderIds?.length) await closeRequest(push, 'DELIVERY_PARTNER', p.offeredRiderIds, { kind: 'order', key: p.orderMongoId });
             const data = { type: 'order_status', orderId: p.orderId, orderMongoId: p.orderMongoId, orderStatus: p.to };
-            let copy = customerCopy(p.to, { orderId: p.orderId, reason: p.cancellationReason });
+            let copy = customerCopy(p.to, { orderId: p.orderId, reason: p.cancellationReason, vertical: p.vertical });
             const custom = copy ? await pushTemplate(p.to) : null;
             if (custom?.enabled === false) copy = null;
             else if (copy && custom) {
@@ -100,7 +100,7 @@ export const startPushRules = ({ bus, push = getPushService(), log = logger } = 
 
         // A rider took the order: the customer hears it (the status pushes only start at "reached the restaurant").
         [EVENTS.ORDER_RIDER_ASSIGNED]: (p) => send('USER', p.userId, {
-            title: `Rider assigned${p.orderId ? ` (#${p.orderId})` : ''}`, message: 'A delivery partner has accepted your order and is heading to the restaurant.',
+            title: `Rider assigned${p.orderId ? ` (#${p.orderId})` : ''}`, message: `A delivery partner has accepted your order and is heading to the ${p.vertical === 'qc' ? 'store' : 'restaurant'}.`,
             link: `/orders/${p.orderMongoId}`, category: 'order', dedupeKey: `rider-assigned:${p.orderMongoId}:${p.riderId}`,
             data: { type: 'order_status', orderId: p.orderId, orderMongoId: p.orderMongoId, orderStatus: 'rider_assigned' },
         }, CHANNEL_KEYS.CUSTOMER_RIDER_ASSIGNED),

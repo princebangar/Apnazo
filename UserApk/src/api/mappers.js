@@ -93,7 +93,7 @@ const mapDishBase = (d, shop, day) => ({
   available: d.isAvailable !== false && d.isActive !== false && d.isAvailableNow !== false,
   servingLabel: d.servingLabel || d.availabilityWindowLabel || '',
   variants: d.variantsEnabled
-    ? (d.variants || []).map(v => ({ id: String(v._id || v.id), name: v.name, price: Number(v.price) || 0 }))
+    ? (d.variants || []).map(v => ({ id: String(v._id || v.id), name: v.name, price: Number(v.price) || 0 })).sort((a, b) => a.price - b.price) // cheapest first: every "From ₹" and the size picked at first read [0]
     : [],
   addonIds: (d.addonIds || []).map(String),
   stockQty: typeof d.stockQty === 'number' ? d.stockQty : null,

@@ -7,7 +7,7 @@ const quiet = { info() {}, warn() {}, error() {}, debug() {} };
 const A = { lat: 22.72, lng: 75.86 };
 const B = { lat: 22.76, lng: 75.9 };
 
-const okResponse = (metres) => ({ json: async () => ({ status: 'OK', rows: [{ elements: [{ status: 'OK', distance: { value: metres } }] }] }) });
+const okResponse = (metres) => ({ json: async () => ({ routes: [{ distanceMeters: metres, duration: '600s' }] }) });
 
 const make = (over = {}) => {
     const calls = [];
@@ -31,11 +31,13 @@ describe('delivery distance', () => {
     test('the request names both points, driving mode, the key from settings, and can be aborted', async () => {
         const d = make();
         await d.resolveDeliveryDistanceKm(A, B);
-        const url = new URL(d.calls[0].url);
-        assert.equal(url.searchParams.get('origins'), '22.72,75.86');
-        assert.equal(url.searchParams.get('destinations'), '22.76,75.9');
-        assert.equal(url.searchParams.get('mode'), 'driving');
-        assert.equal(url.searchParams.get('key'), 'KEY');
+        const { init } = d.calls[0];
+        const body = JSON.parse(init.body);
+        assert.deepEqual(body.origin.location.latLng, { latitude: 22.72, longitude: 75.86 });
+        assert.deepEqual(body.destination.location.latLng, { latitude: 22.76, longitude: 75.9 });
+        assert.equal(body.travelMode, 'DRIVE');
+        assert.equal(init.headers['X-Goog-Api-Key'], 'KEY');
+        assert.equal(init.headers['X-Goog-FieldMask'], 'routes.distanceMeters,routes.duration');
         assert.ok(d.calls[0].init.signal);
     });
 
@@ -89,9 +91,9 @@ describe('delivery distance', () => {
         const cases = {
             'fetch throws': async () => { throw new Error('boom'); },
             'invalid JSON': async () => ({ json: async () => { throw new SyntaxError('bad'); } }),
-            'REQUEST_DENIED': async () => ({ json: async () => ({ status: 'REQUEST_DENIED', error_message: 'bad key' }) }),
-            'ZERO_RESULTS': async () => ({ json: async () => ({ status: 'OK', rows: [{ elements: [{ status: 'ZERO_RESULTS' }] }] }) }),
-            'no rows': async () => ({ json: async () => ({ status: 'OK', rows: [] }) }),
+            'REQUEST_DENIED': async () => ({ json: async () => ({ error: { code: 403, status: 'PERMISSION_DENIED', message: 'bad key' } }) }),
+            'off the road network': async () => ({ json: async () => ({}) }),
+            'no routes': async () => ({ json: async () => ({ routes: [] }) }),
             'negative distance': async () => okResponse(-5),
             'non-numeric distance': async () => okResponse('far'),
             'null body': async () => ({ json: async () => null }),

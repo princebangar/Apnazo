@@ -53,7 +53,7 @@ export function useVoiceSearch({ onText } = {}) {
       setLevel(0);
       if (!askNow && !(await micAlreadyGranted())) {
         if (!alive.current) return;
-        setError({ kind: 'primer', message: 'Speak a dish or restaurant instead of typing. The microphone is used only while you speak, and nothing is recorded or saved.' });
+        setError({ kind: 'primer', message: 'Say what you are looking for instead of typing. The microphone is used only while you speak, and nothing is recorded or saved.' });
         setStatus('error');
         return;
       }

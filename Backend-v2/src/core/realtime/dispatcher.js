@@ -36,7 +36,7 @@ export const createSocketDispatcher = ({ bus, emit }) => {
         },
 
         [EVENTS.ORDER_STATUS_CHANGED]: (p) => {
-            const copy = customerCopy(p.to, { orderId: p.orderId, reason: p.cancellationReason });
+            const copy = customerCopy(p.to, { orderId: p.orderId, reason: p.cancellationReason, vertical: p.vertical });
             const payload = {
                 ...orderRef(p), orderStatus: p.to, status: p.to, previousStatus: p.from, note: p.note || '',
                 title: copy?.title, message: copy?.message, deliveryState: p.deliveryState, riderId: p.riderId, at: p.at,

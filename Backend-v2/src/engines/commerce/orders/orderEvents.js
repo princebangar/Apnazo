@@ -9,6 +9,7 @@ const s = (v) => (v === undefined || v === null || v === '' ? undefined : String
 
 /** The ids and names every order event carries, so subscribers never need to read the database to route it. */
 export const orderIdentity = (o) => ({
+    vertical: String(o.order_id || '').startsWith('QCO') ? 'qc' : 'food', // a grocery order's texts say store, not restaurant
     orderMongoId: s(o._id), orderId: o.order_id, userId: s(o.userId?._id ?? o.userId), restaurantId: s(o.restaurantId?._id ?? o.restaurantId),
     // still set when the order is cancelled under its rider (dispatch.status becomes 'cancelled'), so that rider is told
     riderId: ['accepted', 'cancelled'].includes(o.dispatch?.status) ? s(o.dispatch?.deliveryPartnerId) : undefined, zoneId: s(o.zoneId),
@@ -33,7 +34,7 @@ export const announceOrderPlaced = (order, { restaurantName, bus = defaultEvents
         const items = Array.isArray(order.items) ? order.items : [];
         bus.publish(EVENTS.ORDER_PLACED, {
             ...orderIdentity(order), restaurantName: restaurantName || order.restaurantName || undefined, customerName: order.customerName || undefined,
-            items: items.slice(0, 20).map((i) => ({ name: i.name, quantity: i.quantity, price: i.price })), itemCount: items.reduce((n, i) => n + (Number(i.quantity) || 1), 0),
+            items: items.slice(0, 20).map((i) => ({ name: i.name, variantName: i.variantName || undefined, quantity: i.quantity, price: i.price })), itemCount: items.reduce((n, i) => n + (Number(i.quantity) || 1), 0),
             total: order.pricing?.total, pricing: order.pricing ? { total: order.pricing.total, subtotal: order.pricing.subtotal } : undefined,
             paymentMethod: order.payment?.method, paymentStatus: order.payment?.status, orderStatus: order.orderStatus, createdAt: order.createdAt,
         });

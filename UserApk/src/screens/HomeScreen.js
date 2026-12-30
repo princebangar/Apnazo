@@ -45,7 +45,7 @@ import { useBottomSpace } from '../utils/safeArea';
 import { listCatalog } from '../api/services';
 import ServicesHome from '../components/ServicesHome';
 import { useAppConfig } from '../navigation/AppConfigContext';
-import { listStoresNear, listStores, listPopularDishes, listItemBrands, get99Store, getQcCatalog, pointKey, getTopSellers, listBanners, matchesProduct } from '../api/commerce';
+import { listStoresNear, listStores, listPopularDishes, listItemBrands, get99Store, getQcCatalog, pointKey, getTopSellers, listBanners, matchesProduct, searchGroceries } from '../api/commerce';
 import { useCart, useCartFor } from '../navigation/CartContext';
 import FoodBrands from '../components/FoodBrands';
 import SectionIcon from '../components/SectionIcon';
@@ -154,6 +154,9 @@ const SERVICE_FLAG = { Food: 'food', Rides: 'rides', Dailyneeds: 'dailyneeds', S
 const FEATURE_OF = { Food: 'food', Rides: 'taxi', Dailyneeds: 'qc', Services: 'services' };
 const HERO_KEY = { Food: 'food', Rides: 'rides', Dailyneeds: 'dailyneeds' };
 const PAGE = 15; // restaurants (and grocery products) are added 15 at a time
+const THIN_SHELF = 10; // a nearest grocery store with fewer products than this shares the page with the other nearby stores
+const NO_STORES = [];
+const storeOfProduct = p => ({ id: p.storeId, name: p.storeName, vertical: 'qc' });
 const FOOD_STORE_CACHE = new Map();
 const foodStoreOf = d => {
   const id = d.storeId;
@@ -1156,6 +1159,13 @@ const DailyneedsTab = React.memo(function DailyneedsTab({
     [qcStore],
   );
   const q = searchQuery.trim().toLowerCase();
+  // the nearest store sells only a few things: the shelves go on with the other stores that serve this point
+  const thinShelf = !!qcStoreId && products.filter(p => p.available).length < THIN_SHELF;
+  const nearby = useAsync(`qc:nearby:${pkey}`, () => searchGroceries({ q: '', point }), { enabled: thinShelf });
+  const moreProducts = useMemo(
+    () => (thinShelf ? (nearby.data || []).filter(p => p.storeId !== qcStoreId && p.storeOpen) : []),
+    [thinShelf, nearby.data, qcStoreId],
+  );
 
   useEffect(() => {
     setLimit(PAGE);
@@ -1165,15 +1175,16 @@ const DailyneedsTab = React.memo(function DailyneedsTab({
 
   const circleCategories = useMemo(() => {
     const all = { id: 'all', name: 'All', icon: LayoutGrid };
-    const names = [...new Set(products.map(p => p.category))];
+    const every = [...products, ...moreProducts];
+    const names = [...new Set(every.map(p => p.category).filter(Boolean))];
     return [
       all,
       ...names.map(name => {
-        const image = products.find(p => p.category === name)?.image;
+        const image = every.find(p => p.category === name)?.image;
         return image ? { id: name, name, image } : { id: name, name, icon: ShoppingBasket };
       }),
     ];
-  }, [products]);
+  }, [products, moreProducts]);
 
   const shownProducts = useMemo(
     () =>
@@ -1192,13 +1203,14 @@ const DailyneedsTab = React.memo(function DailyneedsTab({
 
   // the shelf above is one store's; a search also looks in every other store that serves the point
   const grocerySearch = useGrocerySearch(searchQuery, point);
+  const foundStores = q ? grocerySearch.stores : NO_STORES;
   const otherProducts = useMemo(
     () =>
       applyGroceryFilters(
-        grocerySearch.rows.filter(p => p.storeId !== qcStoreId && (activeCat === 'all' || p.category === activeCat) && (!qcBrand || p.brandName === qcBrand)),
+        (q ? grocerySearch.rows : moreProducts).filter(p => p.storeId !== qcStoreId && (activeCat === 'all' || p.category === activeCat) && (!qcBrand || p.brandName === qcBrand)),
         qcFlt,
       ),
-    [grocerySearch.rows, qcStoreId, activeCat, qcBrand, qcFlt],
+    [q, grocerySearch.rows, moreProducts, qcStoreId, activeCat, qcBrand, qcFlt],
   );
 
   const qcSections = useMemo(() => {
@@ -1224,8 +1236,15 @@ const DailyneedsTab = React.memo(function DailyneedsTab({
       by.get(p.category).push(p);
     }
     for (const [cat, items] of by) out.push({ key: cat, title: cat, items: items.slice(0, 10), cat });
+    const elsewhere = new Map();
+    for (const p of moreProducts) {
+      if (!p.category) continue;
+      if (!elsewhere.has(p.category)) elsewhere.set(p.category, []);
+      elsewhere.get(p.category).push(p);
+    }
+    for (const [cat, items] of elsewhere) out.push({ key: `more:${cat}`, title: by.has(cat) ? `More ${cat}` : cat, items: items.slice(0, 10), cat, more: true });
     return out;
-  }, [products, topSold.data, qcSellers.data, qcStoreId]);
+  }, [products, moreProducts, topSold.data, qcSellers.data, qcStoreId]);
   // brands and filters stand after the first shelf of products; with a single shelf they go above it, so they never close the page alone
   const qcToolsAt = qcSections.length > 2 ? 1 : 0;
 
@@ -1424,7 +1443,9 @@ const DailyneedsTab = React.memo(function DailyneedsTab({
                   <DeferIf on={!sec.stores} height={250} delay={60 + 110 * i}>
                     <View style={{ marginTop: i === 0 ? 0 : 14 }}>
                       {/* Top Sellers opens the full sellers list, Top Offers the shelf with "offers only" on, a category its own shelf */}
-                      {sec.day
+                      {sec.more
+                        ? heading(sec.title)
+                        : sec.day
                         ? heading(sec.title, 'DayDeals', CalendarHeart, { vertical: 'qc' })
                         : heading(sec.title, sec.stores ? 'GrocerySellers' : 'Grocery', null, sec.cat ? { cat: sec.cat } : sec.key === 'offers' ? { offers: true } : undefined)}
                       <HRail
@@ -1442,11 +1463,12 @@ const DailyneedsTab = React.memo(function DailyneedsTab({
                             <ProductCard
                               index={idx}
                               p={prod}
-                              store={qcStoreRef}
+                              store={sec.more ? storeOfProduct(prod) : qcStoreRef}
+                              showStore={sec.more}
                               width={104}
-                              closed={qcStore?.open === false}
-                              onOpen={() => nav.navigate('Dish', { id: prod.id, storeId: qcStore?.id, dish: prod, vertical: 'qc' })}
-                              onChoose={d => onChoose(d, qcStoreRef)}
+                              closed={sec.more ? !prod.storeOpen : qcStore?.open === false}
+                              onOpen={() => nav.navigate('Dish', { id: prod.id, storeId: sec.more ? prod.storeId : qcStore?.id, dish: prod, vertical: 'qc' })}
+                              onChoose={d => onChoose(d, sec.more ? storeOfProduct(prod) : qcStoreRef)}
                             />
                           )
                         }
@@ -1469,14 +1491,25 @@ const DailyneedsTab = React.memo(function DailyneedsTab({
             </>
           ) : (
             <>
-              {qcBrands.length > 0 ? (
+              {/* like the banner, the brands stay away while a text is typed, or the keyboard covers every result */}
+              {qcBrands.length > 0 && (!q || qcBrand) ? (
                 <View style={{ marginBottom: 12 }}>
                   <FoodBrands service="grocery" brands={qcBrands} loading={false} selectedId={qcBrand} onSelect={setQcBrand} />
                 </View>
               ) : null}
               <GroceryFilters value={qcFlt} onChange={setQcFlt} />
-              {heading(qcBrand || (activeCat !== 'all' ? activeCat : 'Results'), shownProducts.length ? 'Grocery' : null)}
-              {shownProducts.length === 0 && otherProducts.length > 0 ? null : shownProducts.length === 0 && grocerySearch.pending ? (
+              {foundStores.length ? (
+                <View style={{ marginBottom: 14 }}>
+                  {heading('Stores')}
+                  <HRail
+                    data={foundStores}
+                    contentStyle={{ gap: 10, paddingBottom: 6 }}
+                    render={(st, idx) => <SellerRailCard index={idx} store={st} width={216} onOpen={() => nav.navigate('Grocery', { storeId: st.id })} />}
+                  />
+                </View>
+              ) : null}
+              {foundStores.length && !shownProducts.length && !otherProducts.length ? null : heading(qcBrand || (activeCat !== 'all' ? activeCat : 'Results'), shownProducts.length ? 'Grocery' : null)}
+              {shownProducts.length === 0 && (otherProducts.length > 0 || foundStores.length > 0) ? null : shownProducts.length === 0 && grocerySearch.pending ? (
                 <View style={s.productsGrid} accessibilityRole="progressbar" accessibilityLabel="Searching">
                   {[0, 1, 2].map(i => <ProductCardSkeleton key={i} width={productWidth} />)}
                 </View>
@@ -1519,7 +1552,7 @@ const DailyneedsTab = React.memo(function DailyneedsTab({
                   {shownProducts.length ? heading('From other stores') : null}
                   <View style={s.productsGrid}>
                     {otherProducts.slice(0, limit).map((prod, i) => {
-                      const from = { id: prod.storeId, name: prod.storeName, vertical: 'qc' };
+                      const from = storeOfProduct(prod);
                       return (
                         <ProductCard
                           key={prod.id}

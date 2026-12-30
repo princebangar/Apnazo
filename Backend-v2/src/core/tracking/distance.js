@@ -1,4 +1,5 @@
 import { haversineKm } from '../zones/geo.js';
+import { googleRoute } from './googleRoute.js';
 import { logger } from '../../platform/logger/logger.js';
 
 /**
@@ -8,7 +9,7 @@ import { logger } from '../../platform/logger/logger.js';
  * was 6.28 km and the road 12.66 km (hill switchbacks), so the order was charged from the 6-8 km
  * slab instead of the 12-15 km one and the rider was underpaid for the same trip.
  *
- * Road distance comes from Google's Distance Matrix. Two things make that safe in the pricing path:
+ * Road distance comes from Google (googleRoute.js). Two things make that safe in the pricing path:
  *
  *  - CACHED. Pricing runs on every cart view and edit, not only at checkout, so an uncached lookup
  *    would bill Google many times per order for an answer that cannot change.
@@ -23,8 +24,6 @@ import { logger } from '../../platform/logger/logger.js';
  * meant an outage, or a key that had not been set up yet, priced every repeat of that trip wrongly
  * long after Google was back.
  */
-
-const DISTANCE_MATRIX_URL = 'https://maps.googleapis.com/maps/api/distancematrix/json';
 
 const round2 = (n) => Math.round(Number(n) * 100) / 100;
 const isPoint = (p) => p && p.lat !== null && p.lng !== null && p.lat !== '' && p.lng !== ''
@@ -79,35 +78,8 @@ export const createDistanceResolver = ({
             return null;
         }
 
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), timeoutMs);
-        try {
-            const params = new URLSearchParams({
-                origins: `${origin.lat},${origin.lng}`,
-                destinations: `${destination.lat},${destination.lng}`,
-                mode: 'driving',
-                units: 'metric',
-                key: apiKey,
-            });
-            const response = await fetchImpl(`${DISTANCE_MATRIX_URL}?${params}`, { signal: controller.signal });
-            const data = await response.json();
-            if (data?.status !== 'OK') {
-                log.warn(`[delivery-distance] Distance Matrix status ${data?.status}: ${data?.error_message || ''}`);
-                return null;
-            }
-            const element = data.rows?.[0]?.elements?.[0];
-            const metres = Number(element?.distance?.value);
-            if (element?.status !== 'OK' || !Number.isFinite(metres) || metres < 0) {
-                log.warn(`[delivery-distance] no route: ${element?.status || 'unknown'}`); // ZERO_RESULTS is normal off-network
-                return null;
-            }
-            return metres / 1000;
-        } catch (err) {
-            log.warn(`[delivery-distance] lookup failed: ${err?.message || err}`);
-            return null;
-        } finally {
-            clearTimeout(timer);
-        }
+        const road = await googleRoute({ origin, destination, key: apiKey, timeoutMs, fetchImpl, onProblem: (why) => log.warn(`[delivery-distance] ${why}`) });
+        return road ? road.metres / 1000 : null;
     };
 
     /**

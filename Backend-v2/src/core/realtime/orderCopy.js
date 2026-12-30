@@ -12,11 +12,22 @@ const CUSTOMER = {
     cancelled_by_admin: ['Order cancelled', 'Your order was cancelled.'],
 };
 
+/** The same steps for a grocery order: there is a store and a parcel, not a kitchen and a meal. */
+const GROCERY = {
+    ...CUSTOMER,
+    confirmed: ['Order confirmed', 'The store accepted your order.'],
+    preparing: ['Packing your order', 'The store is packing your items.'],
+    ready_for_pickup: ['Your order is packed', 'Your order is packed and waiting for the rider.'],
+    reached_pickup: ['Rider at the store', 'Your rider has reached the store.'],
+    delivered: ['Order delivered', 'Thank you for shopping with Apnazo.'],
+    cancelled_by_restaurant: ['Order cancelled', 'The store could not take your order.'],
+};
+
 export const isCancelledStatus = (s) => String(s).startsWith('cancelled_by_');
 
 /** { title, message } for the customer, or null when that status is not worth telling them about. */
-export const customerCopy = (status, { orderId = '', reason = '' } = {}) => {
-    const row = CUSTOMER[status];
+export const customerCopy = (status, { orderId = '', reason = '', vertical = 'food' } = {}) => {
+    const row = (vertical === 'qc' ? GROCERY : CUSTOMER)[status];
     if (!row) return null;
     const message = isCancelledStatus(status) && reason ? `${row[1]} Reason: ${reason}` : row[1];
     return { title: orderId ? `${row[0]} (#${orderId})` : row[0], message };

@@ -168,7 +168,7 @@ export default function OrderAlertOverlay({ onNavigate }) {
 
           {order && (order.items || []).length > 0 && (
             <View style={s.items}>
-              {order.items.slice(0, 3).map((it, i) => <AppText key={i} style={s.itemLine} numberOfLines={1}>{`${it.qty} × ${it.name}`}</AppText>)}
+              {order.items.slice(0, 3).map((it, i) => <AppText key={i} style={s.itemLine} numberOfLines={1}>{`${it.qty} × ${it.label || it.name}`}</AppText>)}
               {order.items.length > 3 && <AppText style={s.itemLine}>{`+${order.items.length - 3} more`}</AppText>}
             </View>
           )}
