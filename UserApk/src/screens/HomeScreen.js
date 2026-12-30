@@ -40,7 +40,7 @@ import {
   IndianRupee,
   CalendarHeart,
 } from 'lucide-react-native';
-import { DeferredTheme, useTheme, useThemedStyles, radius, shadow } from '../theme';
+import { DeferredTheme, ThemeOverride, useTheme, useThemedStyles, radius, shadow } from '../theme';
 import { useBottomSpace } from '../utils/safeArea';
 import { listCatalog } from '../api/services';
 import ServicesHome from '../components/ServicesHome';
@@ -78,6 +78,7 @@ import { HeroGradient, HeroBackdrop, RotatingHint, HeroFloaters } from '../compo
 import { SERVICE_ICON } from '../components/ServiceIcons';
 import { markHomeReady, locationAskSettled } from '../utils/startup';
 import { setActiveService, getActiveService, subscribeActiveService } from '../navigation/activeService';
+import { GROCERY_BRAND, LiveServiceTheme } from '../navigation/ServiceTheme';
 import { useHomeModule, selectModule, setHeroVisible, warmModule, setModuleReady, resetHomeModule, getHomeModuleKey, whenModuleReady } from '../navigation/homeModule';
 import { haptic } from '../utils/haptics';
 import { DishCard, RestaurantRowCard, DishCardSkeleton, RestaurantRowSkeleton } from '../components/FoodCards';
@@ -124,12 +125,12 @@ const MODULES = [
   },
   {
     key: 'Dailyneeds',
-    title: 'Dailyneeds',
+    title: 'Grocery',
     icon: ShoppingBasket,
     motion: 'hop',
     service: 'grocery',
     sub: 'Groceries & more',
-    headline: ['Daily needs,', 'delivered fast.'],
+    headline: ['Groceries,', 'delivered fast.'],
     placeholder: "Search for 'atta', milk, vegetables...",
     hint: { prefix: "Search for '", hints: ['atta', 'milk', 'vegetables', 'eggs', 'rice', 'fruits'], suffix: "'" },
     route: 'Grocery',
@@ -2145,23 +2146,25 @@ export default function HomeScreen() {
         </TabSlot>
 
         <TabSlot k="Dailyneeds" keySV={activeTabKeySV}>
-          <DailyneedsTab
-            point={where.point}
-            heroH={heroH}
-            tabTop={tabTop}
-            hint={MODULES[2].hint}
-            placeholder={MODULES[2].placeholder}
-            dailyColor={colors.verticals.grocery.color}
-            onChoose={choose}
-            onOpenBanner={openBanner}
-            onOpenVoice={onOpenVoice}
-            activeScrollY={activeScrollY}
-            activeTabKeySV={activeTabKeySV}
-            heroVisSV={heroVisSV}
-            onHeroVisChange={setHeroVisible}
-            tabScrollOffsets={tabScrollOffsets}
-            onReadyChange={onReadyChange}
-          />
+          <ThemeOverride brand={GROCERY_BRAND}>
+            <DailyneedsTab
+              point={where.point}
+              heroH={heroH}
+              tabTop={tabTop}
+              hint={MODULES[2].hint}
+              placeholder={MODULES[2].placeholder}
+              dailyColor={colors.verticals.grocery.color}
+              onChoose={choose}
+              onOpenBanner={openBanner}
+              onOpenVoice={onOpenVoice}
+              activeScrollY={activeScrollY}
+              activeTabKeySV={activeTabKeySV}
+              heroVisSV={heroVisSV}
+              onHeroVisChange={setHeroVisible}
+              tabScrollOffsets={tabScrollOffsets}
+              onReadyChange={onReadyChange}
+            />
+          </ThemeOverride>
         </TabSlot>
 
         <TabSlot k="Rides" keySV={activeTabKeySV}>
@@ -2240,39 +2243,41 @@ export default function HomeScreen() {
         onClose={() => setChoosing(null)}
       />
 
-      <VoiceSearchSheet
-        visible={voiceOpen}
-        onClose={() => setVoiceOpen(false)}
-        onText={t => voiceTargetRef.current?.(t)}
-      />
+      <LiveServiceTheme>
+        <VoiceSearchSheet
+          visible={voiceOpen}
+          onClose={() => setVoiceOpen(false)}
+          onText={t => voiceTargetRef.current?.(t)}
+        />
 
-      <LocationSheet
-        visible={whereOpen}
-        current={usingPlace ? addressTitle : ''}
-        onClose={() => setWhereOpen(false)}
-        onDetect={where.detect}
-        onUseDevice={() => setPickedLocation(null)}
-        onMap={() => {
-          setWhereOpen(false);
-          setMapOpen(true);
-        }}
-        onAddAddress={() => {
-          setWhereOpen(false);
-          nav.navigate('AddAddress');
-        }}
-      />
+        <LocationSheet
+          visible={whereOpen}
+          current={usingPlace ? addressTitle : ''}
+          onClose={() => setWhereOpen(false)}
+          onDetect={where.detect}
+          onUseDevice={() => setPickedLocation(null)}
+          onMap={() => {
+            setWhereOpen(false);
+            setMapOpen(true);
+          }}
+          onAddAddress={() => {
+            setWhereOpen(false);
+            nav.navigate('AddAddress');
+          }}
+        />
 
-      <LocationPicker
-        visible={mapOpen}
-        title="Where should we deliver?"
-        confirmLabel="Show restaurants here"
-        initial={where.point || undefined}
-        onClose={() => setMapOpen(false)}
-        onPick={({ lat, lng, address }) => {
-          setPickedLocation({ lat, lng, label: address?.area || address?.city || 'Chosen location' });
-          setMapOpen(false);
-        }}
-      />
+        <LocationPicker
+          visible={mapOpen}
+          title="Where should we deliver?"
+          confirmLabel="Show restaurants here"
+          initial={where.point || undefined}
+          onClose={() => setMapOpen(false)}
+          onPick={({ lat, lng, address }) => {
+            setPickedLocation({ lat, lng, label: address?.area || address?.city || 'Chosen location' });
+            setMapOpen(false);
+          }}
+        />
+      </LiveServiceTheme>
 
       <BottomSheet
         visible={!!soon}

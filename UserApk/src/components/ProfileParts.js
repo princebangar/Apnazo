@@ -2,14 +2,14 @@ import React from 'react';
 import { View, Text, StyleSheet, Animated } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import LinearGradient from 'react-native-linear-gradient';
-import { Phone, Mail, Pencil, ChevronRight, Palette, Sun, Moon, Check, Gift, User as UserIcon, Plus, Wallet as WalletGlyph, LifeBuoy } from 'lucide-react-native';
+import { Phone, Mail, Pencil, ChevronRight, Sun, Moon, Gift, User as UserIcon, Plus, Wallet as WalletGlyph, LifeBuoy } from 'lucide-react-native';
 import { radius, shadow, useTheme, useThemedStyles } from '../theme';
 import Press from './Pressable';
 import NetImage from './NetImage';
 import { ChoiceDialog } from './Kit';
 
 /**
- * Pieces of the Profile screen. Every colour, radius and shadow comes from the theme, so light, dark and the accent colour all apply.
+ * Pieces of the Profile screen. Every colour, radius and shadow comes from the theme, so light and dark both apply.
  * The cover band is decoration only (no text on it): text sits on the white card, where it keeps its contrast.
  */
 
@@ -131,18 +131,6 @@ export function QuickTile({ Icon, label, sub, onPress }) {
   );
 }
 
-/** Small uppercase heading with an icon, above a card. */
-function SectionHead({ title, Icon }) {
-  const { colors } = useTheme();
-  const s = useThemedStyles(makeStyles);
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8, marginLeft: 4 }}>
-      {Icon ? <Icon size={14} color={colors.textSecondary} /> : null}
-      <Text style={[s.sectionTitle, { marginBottom: 0, marginLeft: 0 }]}>{title}</Text>
-    </View>
-  );
-}
-
 /** A titled group of rows in one card. */
 export function Section({ title, children }) {
   const s = useThemedStyles(makeStyles);
@@ -184,63 +172,6 @@ export function SettingsRow({ Icon, label, hint, onPress, first, tint, badge, ac
       ) : null}
       <ChevronRight size={18} color={colors.muted} />
     </Press>
-  );
-}
-
-/** Light / Dark and the accent colour. */
-export function AppearanceCard({ isDark, setThemeMode, accent, accents, setAccent }) {
-  const { colors } = useTheme();
-  const s = useThemedStyles(makeStyles);
-  const modes = [
-    { id: 'light', label: 'Light', Icon: Sun, on: !isDark },
-    { id: 'dark', label: 'Dark', Icon: Moon, on: isDark },
-  ];
-  return (
-    <View>
-      <SectionHead title="Appearance" Icon={Palette} />
-      <View style={[s.group, { padding: 16 }]}>
-        <View style={s.segment}>
-          {modes.map(({ id, label, Icon, on }) => (
-            <Press
-              key={id}
-              onPress={() => setThemeMode(id)}
-              accessibilityRole="radio"
-              accessibilityLabel={`${label} theme`}
-              accessibilityState={{ selected: on }}
-              style={[s.segBtn, on && s.segOn]}
-            >
-              <Icon size={16} color={on ? colors.primary : colors.muted} />
-              <Text style={[s.segText, { color: on ? colors.primary : colors.muted, fontWeight: on ? '700' : '500' }]}>{label}</Text>
-            </Press>
-          ))}
-        </View>
-        <View style={s.accentBlock}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Palette size={16} color={colors.muted} />
-            <Text style={s.accentLabel}>Accent colour</Text>
-            <Text style={[s.rowHint, { marginTop: 0 }]}>{accent.name}</Text>
-          </View>
-          <View style={s.swatchRow}>
-            {accents.map(acc => {
-              const selected = accent.id === acc.id;
-              return (
-                <Press
-                  key={acc.id}
-                  onPress={() => setAccent(acc.id)}
-                  accessibilityRole="radio"
-                  accessibilityLabel={acc.name}
-                  accessibilityState={{ selected }}
-                  hitSlop={6}
-                  style={[s.swatch, { backgroundColor: acc.color }, selected && { borderWidth: 3, borderColor: colors.surface, ...shadow }]}
-                >
-                  {selected ? <Check size={16} color={colors.onPrimary} strokeWidth={3} /> : null}
-                </Press>
-              );
-            })}
-          </View>
-        </View>
-      </View>
-    </View>
   );
 }
 
@@ -319,8 +250,8 @@ export function StatsCard({ stats }) {
   );
 }
 
-/** Theme and accent colour in one compact card (two rows). The theme row opens the Appearance popup (Light / Dark). */
-export function PrefsCard({ isDark, setThemeMode, accent, accents, setAccent }) {
+/** The theme row; it opens the Appearance popup (Light / Dark). */
+export function PrefsCard({ isDark, setThemeMode }) {
   const { colors } = useTheme();
   const s = useThemedStyles(makeStyles);
   const [open, setOpen] = React.useState(false);
@@ -347,30 +278,6 @@ export function PrefsCard({ isDark, setThemeMode, accent, accents, setAccent }) 
         onSelect={setThemeMode}
         onClose={() => setOpen(false)}
       />
-      <View style={[s.prefRow, { borderTopWidth: 1, borderTopColor: colors.borderLight }]}>
-        <View style={[s.bubbleSm, { backgroundColor: colors.chipBg }]}>
-          <Palette size={18} color={colors.textSecondary} />
-        </View>
-        <Text style={[s.rowLabel, { flex: 1, marginLeft: 12 }]}>Accent</Text>
-        <View style={s.swatches}>
-          {accents.map(acc => {
-            const selected = accent.id === acc.id;
-            return (
-              <Press
-                key={acc.id}
-                onPress={() => setAccent(acc.id)}
-                accessibilityRole="radio"
-                accessibilityLabel={acc.name}
-                accessibilityState={{ selected }}
-                hitSlop={8}
-                style={[s.swatchSm, { backgroundColor: acc.color }, selected && { borderWidth: 2.5, borderColor: colors.surface, ...shadow }]}
-              >
-                {selected ? <Check size={13} color={colors.onPrimary} strokeWidth={3} /> : null}
-              </Press>
-            );
-          })}
-        </View>
-      </View>
     </View>
   );
 }
@@ -394,8 +301,6 @@ const makeStyles = colors => StyleSheet.create({
   statLab: { fontSize: 11, color: colors.textSecondary, marginTop: 2 },
   prefRow: { flexDirection: 'row', alignItems: 'center', minHeight: 64, paddingHorizontal: 16, paddingVertical: 10 },
   prefValue: { fontSize: 14, fontWeight: '600', color: colors.text, marginRight: 6 },
-  swatches: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  swatchSm: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   actionPill: { minHeight: 32, paddingHorizontal: 12, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', marginRight: 6 },
   actionPillText: { fontSize: 12, fontWeight: '700' },
   hdr: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
@@ -460,14 +365,6 @@ const makeStyles = colors => StyleSheet.create({
   rowLabel: { fontSize: 14, fontWeight: '600', color: colors.text },
   rowHint: { fontSize: 12, color: colors.textSecondary, marginTop: 2 },
 
-  segment: { flexDirection: 'row', backgroundColor: colors.bg, borderRadius: radius.md, padding: 4, gap: 4 },
-  segBtn: { flex: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: radius.sm },
-  segOn: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.primary },
-  segText: { fontSize: 13 },
-  accentBlock: { marginTop: 16 },
-  swatchRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 12 },
-  accentLabel: { fontSize: 13, fontWeight: '600', color: colors.text },
-  swatch: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
 
   refer: { marginTop: 24, flexDirection: 'row', alignItems: 'center', padding: 16, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderLight, ...shadow },
   referIcon: { width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },

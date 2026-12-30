@@ -21,7 +21,7 @@ import RentalStaffRow from '../../components/RentalStaffRow';
 import Screen from '../../components/Screen';
 import Sheet from '../../components/Sheet';
 import { Avatar, SectionTitle, eachVertical, errMsg, linkReason, useBusy, verticalLabel, Note } from './profileKit';
-import pkg from '../../../package.json';
+import { appVersion } from '../../utils/appVersion';
 
 const DELETE_REASON = {
   OPEN_ORDERS: 'You have a delivery in progress. Finish it first.',
@@ -172,8 +172,7 @@ export default function ProfileScreen({ navigation }) {
         />
         <Row icon={ScrollText} title="Terms & Conditions" onPress={() => navigation.navigate('Legal', { kind: 'terms' })} />
         <Row icon={ShieldCheck} title="Privacy Policy" onPress={() => navigation.navigate('Legal', { kind: 'privacy' })} />
-        <Row icon={Info} title="More policies" subtitle="Refund, cancellation, shipping" onPress={() => navigation.navigate('Legal', {})} />
-        <Row icon={Info} title="App version" value={pkg.version} divider={false} />
+        <Row icon={Info} title="More policies" subtitle="Refund, cancellation, shipping" onPress={() => navigation.navigate('Legal', {})} divider={false} />
       </Card>
 
       <SectionTitle>Account</SectionTitle>
@@ -181,6 +180,7 @@ export default function ProfileScreen({ navigation }) {
         <Row icon={LogOut} title="Log out" onPress={confirmLogout} />
         <Row icon={Trash2} title="Delete account" subtitle="Closes your account for good" danger onPress={() => { setDeleteIssues([]); setSheet('delete'); }} divider={false} />
       </Card>
+      <AppText variant="small" color="textMuted" style={{ textAlign: 'center', marginTop: space.lg }}>Version {appVersion()}</AppText>
 
       <Sheet visible={sheet === 'delete'} onClose={() => setSheet(null)} locked={busy} title="Delete your account?" subtitle="This cannot be undone.">
         <View style={{ paddingVertical: space.md }}>

@@ -164,7 +164,7 @@ export function CartScreen() {
           <Text style={s.h}>Your cart is empty</Text>
           <Text style={s.muted}>{lastVertical === 'qc' ? 'Add something fresh to get started.' : 'Add something delicious to get started.'}</Text>
           <GoldButton
-            title={lastVertical === 'qc' ? 'Browse Dailyneeds' : 'Browse Food'}
+            title={lastVertical === 'qc' ? 'Browse Grocery' : 'Browse Food'}
             onPress={() => {
               // back to Home on the tab the emptied cart belonged to (Dailyneeds or Food), not a list screen
               requestService(lastVertical === 'qc' ? 'grocery' : 'food');
@@ -176,7 +176,7 @@ export function CartScreen() {
           <View style={s.cartEmptyRow}>
             {[
               { key: 'food', label: 'Food', Icon: Bike },
-              { key: 'grocery', label: 'Dailyneeds', Icon: ShoppingBasket },
+              { key: 'grocery', label: 'Grocery', Icon: ShoppingBasket },
             ].map(({ key, label, Icon }) => (
               <Press
                 key={key}
@@ -402,7 +402,7 @@ function OrdersTab({ title, only }) {
   const { user } = useAuth();
   const insets = useSafeAreaInsets();
   const service = useFocusedService();
-  const heading = only ? title : service === 'grocery' ? 'Dailyneeds Orders' : service === 'food' ? 'Food Orders' : title;
+  const heading = only ? title : service === 'grocery' ? 'Grocery Orders' : service === 'food' ? 'Food Orders' : title;
   if (!user)
     return (
       <GuestPrompt
@@ -507,7 +507,7 @@ export function ProfileScreen() {
   const { confirm } = useDialog();
   const walletOn = useWalletEnabled();
   // no wallet tile when the admin has the wallet switched off (walletOn)
-  const { isDark, setThemeMode, accent, setAccent, accents, colors } = useTheme();
+  const { isDark, setThemeMode, colors } = useTheme();
   const { balance: walletBalance, loaded: walletLoaded } = useWallet();
   const { orders } = useOrders();
   const { addresses } = useAddresses();
@@ -560,7 +560,7 @@ export function ProfileScreen() {
   const appearance = (
     <View style={s.sectionGap}>
       <Text style={s.groupTitle}>Preferences</Text>
-      <PrefsCard isDark={isDark} setThemeMode={setThemeMode} accent={accent} accents={accents} setAccent={setAccent} />
+      <PrefsCard isDark={isDark} setThemeMode={setThemeMode} />
     </View>
   );
   const helpRow = (
@@ -618,7 +618,7 @@ export function ProfileScreen() {
         <Reveal index={2}>
           <View style={s.sectionGap}>
             <Text style={s.groupTitle}>Preferences</Text>
-            <PrefsCard isDark={isDark} setThemeMode={setThemeMode} accent={accent} accents={accents} setAccent={setAccent} />
+            <PrefsCard isDark={isDark} setThemeMode={setThemeMode} />
           </View>
         </Reveal>
 

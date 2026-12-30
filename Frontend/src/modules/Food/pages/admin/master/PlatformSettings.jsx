@@ -468,7 +468,7 @@ function CustomerAppTab({ profile, onSaved }) {
         <div className="grid gap-4 sm:grid-cols-2">
           <ImageField label="Food tab picture" hint={hint("Shown behind the top of the Food tab.")} value={v.foodHeroUrl} onChange={set("foodHeroUrl")} folder="platform/customer-app" />
           <ImageField label="Rides tab picture" hint={hint("Shown behind the top of the Rides tab.")} value={v.ridesHeroUrl} onChange={set("ridesHeroUrl")} folder="platform/customer-app" />
-          <ImageField label="Dailyneeds tab picture" hint={hint("Shown behind the top of the Dailyneeds tab.")} value={v.dailyneedsHeroUrl} onChange={set("dailyneedsHeroUrl")} folder="platform/customer-app" />
+          <ImageField label="Grocery tab picture" hint={hint("Shown behind the top of the Grocery tab.")} value={v.dailyneedsHeroUrl} onChange={set("dailyneedsHeroUrl")} folder="platform/customer-app" />
         </div>
       </Card>
 
@@ -483,7 +483,7 @@ function CustomerAppTab({ profile, onSaved }) {
         }
       >
         <div className="grid gap-3 sm:grid-cols-2">
-          {[["food", "Food", "Restaurant food delivery"], ["rides", "Rides", "Bike taxi, parcel, outstation, rental"], ["dailyneeds", "Dailyneeds", "Grocery and quick commerce"], ["services", "Service providers", "Home services (workers)"]].filter(([key]) => flagOfSvc[key] !== false).map(([key, label, sub]) => (
+          {[["food", "Food", "Restaurant food delivery"], ["rides", "Rides", "Bike taxi, parcel, outstation, rental"], ["dailyneeds", "Grocery", "Daily essentials and quick commerce"], ["services", "Service providers", "Home services (workers)"]].filter(([key]) => flagOfSvc[key] !== false).map(([key, label, sub]) => (
             <label key={key} className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-neutral-200 px-4 py-3">
               <span>
                 <span className="block text-sm font-medium text-neutral-800">{label}</span>
@@ -523,7 +523,7 @@ function CustomerAppTab({ profile, onSaved }) {
 
       <Card
         title="Home page footer"
-        description="The closing line at the very bottom of the Food, Dailyneeds and Rides home pages: the brand name in large faint letters, with a tagline under it. Empty fields use the built-in words."
+        description="The closing line at the very bottom of the Food, Grocery and Rides home pages: the brand name in large faint letters, with a tagline under it. Empty fields use the built-in words."
         footer={
           <button type="button" className={btnCls} disabled={busy || !colorsOk} onClick={save}>
             {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
@@ -543,14 +543,14 @@ function CustomerAppTab({ profile, onSaved }) {
           <Field label="Food tagline" hint="Up to 80 characters. Empty = Great food, delivered to your door.">
             <input className={inputCls} value={v.footerFoodTagline || ""} maxLength={80} placeholder="Great food, delivered to your door." onChange={(e) => set("footerFoodTagline")(e.target.value)} />
           </Field>
-          <Field label="Dailyneeds tagline" hint="Up to 80 characters. Empty = Fresh essentials, delivered to your doorstep.">
+          <Field label="Grocery tagline" hint="Up to 80 characters. Empty = Fresh essentials, delivered to your doorstep.">
             <input className={inputCls} value={v.footerDailyneedsTagline || ""} maxLength={80} placeholder="Fresh essentials, delivered to your doorstep." onChange={(e) => set("footerDailyneedsTagline")(e.target.value)} />
           </Field>
           <Field label="Rides tagline" hint="Up to 80 characters. Empty = Safe rides, wherever you are going.">
             <input className={inputCls} value={v.footerRidesTagline || ""} maxLength={80} placeholder="Safe rides, wherever you are going." onChange={(e) => set("footerRidesTagline")(e.target.value)} />
           </Field>
           <div className="sm:col-span-2">
-            <p className="mb-1 text-xs font-medium text-neutral-600">Preview (Dailyneeds)</p>
+            <p className="mb-1 text-xs font-medium text-neutral-600">Preview (Grocery)</p>
             <div className="rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-8 text-center">
               <div className="text-5xl font-semibold tracking-tight text-neutral-900/15">{v.footerBrand || "apnazo"}</div>
               <div className="mx-auto mt-2 h-0.5 w-8 rounded bg-emerald-600" />
@@ -562,7 +562,7 @@ function CustomerAppTab({ profile, onSaved }) {
 
       <Card
         title="Grocery list screen"
-        description="The words on the Grocery list screen (opened by View All on the Dailyneeds home). Empty fields use the built-in words."
+        description="The words on the Grocery list screen (opened by View All on the Grocery home). Empty fields use the built-in words."
         footer={
           <button type="button" className={btnCls} disabled={busy || !colorsOk} onClick={save}>
             {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}

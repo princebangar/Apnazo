@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, TouchableOpacity } from 'react-native';
 import { Plus } from 'lucide-react-native';
 import { useMint } from './InvKit';
+import { useTabSpace } from '../utils/tabSpace';
 
 /**
  * The one "add something" button of the app: a round plus floating at the bottom right, as on the Inventory tabs.
@@ -10,9 +11,10 @@ import { useMint } from './InvKit';
  */
 export default function AddFab({ onPress, label, disabled, style }) {
   const M = useMint();
+  const room = useTabSpace();
   return (
     <TouchableOpacity
-      style={[s.fab, { backgroundColor: M.deep, borderColor: M.line, shadowColor: M.deep }, disabled && s.off, style]}
+      style={[s.fab, { backgroundColor: M.deep, borderColor: M.line, shadowColor: M.deep }, disabled && s.off, room > 0 && { bottom: room + 12 }, style]}
       onPress={onPress}
       disabled={disabled}
       activeOpacity={0.85}

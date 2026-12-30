@@ -157,7 +157,7 @@ const payStatus = o => {
     ? 'Pay in cash'
     : 'Pay on delivery';
 };
-const KIND_LABEL = { food: 'Food', grocery: 'Dailyneeds', service: 'Service', ride: 'Ride' };
+const KIND_LABEL = { food: 'Food', grocery: 'Grocery', service: 'Service', ride: 'Ride' };
 const itemCount = o => (o.items ?? []).reduce((n, i) => n + (Number(i.qty) || 0), 0);
 /** A product / dish picture; an item with no picture shows a tinted tile with the kind's icon instead of an empty grey box. */
 function ItemThumb({ uri, type, style }) {
@@ -298,7 +298,7 @@ const RIDE_FILTERS = [
 const KIND_FILTERS = [
   { id: 'all', label: 'All', icon: LayoutGrid, test: () => true },
   { id: 'food', label: 'Food', icon: UtensilsCrossed, test: o => o.type === 'food' },
-  { id: 'grocery', label: 'Dailyneeds', icon: ShoppingBasket, test: o => o.type === 'grocery' },
+  { id: 'grocery', label: 'Grocery', icon: ShoppingBasket, test: o => o.type === 'grocery' },
 ];
 const STATUS_FILTERS = [
   { id: 'all', label: 'All status', icon: Receipt, test: () => true },

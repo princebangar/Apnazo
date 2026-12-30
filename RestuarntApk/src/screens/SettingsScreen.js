@@ -10,7 +10,6 @@ import {
   Moon,
   ShieldCheck,
   LogOut,
-  Info,
 } from 'lucide-react-native';
 import { radius, useTheme } from '../theme';
 import { useRestaurant } from '../context/RestaurantContext';
@@ -18,7 +17,6 @@ import { useAuth } from '../context/AuthContext';
 import { fs, lh, fw } from '../theme/typography';
 import { orderAlert } from '../utils/orderAlert';
 import { OverlayRow } from '../components/OverlayPermission';
-import { appVersion } from '../utils/appVersion';
 
 export default function SettingsScreen() {
   const { colors } = useTheme();
@@ -88,17 +86,6 @@ export default function SettingsScreen() {
             <AppText style={styles.testSoundText}>Allow full-screen order alerts</AppText>
           </TouchableOpacity>
         )}
-      </View>
-
-      <AppText style={styles.sectionTitle}>Application Diagnostics</AppText>
-      <View style={styles.card}>
-        <View style={[styles.actionRow, { borderTopWidth: 1, borderTopColor: colors.borderLight }]}>
-          <Info color={colors.textSecondary} size={18} />
-          <View style={{ flex: 1, marginLeft: 10 }}>
-            <AppText style={styles.infoTitle}>{isQc ? 'Apnazo Store Partner APK' : 'Apnazo Restaurant Partner APK'}</AppText>
-            <AppText style={styles.infoSub}>Version {appVersion()}</AppText>
-          </View>
-        </View>
       </View>
 
       {/* Logout Button */}
@@ -188,26 +175,11 @@ const createStyles = colors => StyleSheet.create({
     fontSize: fs.meta,
     fontWeight: fw.semibold,
   },
-  actionRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 10,
-  },
   actionText: {
     color: colors.text,
     fontSize: fs.meta,
     fontWeight: fw.semibold,
     marginLeft: 10,
-  },
-  infoTitle: {
-    color: colors.text,
-    fontSize: fs.meta,
-    fontWeight: fw.semibold,
-  },
-  infoSub: {
-    color: colors.textMuted,
-    fontSize: fs.meta,
-    marginTop: 2,
   },
   logoutBtn: {
     flexDirection: 'row',

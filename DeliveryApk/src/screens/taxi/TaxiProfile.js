@@ -1,7 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import { Switch, View } from 'react-native';
 import { Alert } from '../../components/AppAlert';
-import { Bell, Car, FileText, Headset, Info, LogOut, Moon, ScrollText, ShieldCheck, Star, Trash2 } from 'lucide-react-native';
+import { Bell, Car, FileText, Headset, LogOut, Moon, ScrollText, ShieldCheck, Star, Trash2 } from 'lucide-react-native';
 import { radius, space, useTheme } from '../../theme';
 import { useAuth } from '../../context/AuthContext';
 import { useJobs } from '../../context/JobContext';
@@ -16,7 +16,7 @@ import Row from '../../components/Row';
 import Screen from '../../components/Screen';
 import RentalStaffRow from '../../components/RentalStaffRow';
 import { Avatar, SectionTitle } from '../profile/profileKit';
-import pkg from '../../../package.json';
+import { appVersion } from '../../utils/appVersion';
 
 const STATUS_TONE = { approved: 'success', pending: 'warning', rejected: 'danger', declined: 'danger', suspended: 'danger' };
 
@@ -92,8 +92,7 @@ export default function TaxiProfile({ navigation }) {
 
       <SectionTitle>App</SectionTitle>
       <Card style={{ paddingVertical: 0 }}>
-        <Row icon={Moon} title="Dark appearance" subtitle={isDark ? 'Dark theme is on' : 'Light theme is on'} right={<Switch value={isDark} onValueChange={toggleTheme} trackColor={{ true: colors.primary }} />} />
-        <Row icon={Info} title="App version" value={pkg.version} divider={false} />
+        <Row icon={Moon} title="Dark appearance" subtitle={isDark ? 'Dark theme is on' : 'Light theme is on'} right={<Switch value={isDark} onValueChange={toggleTheme} trackColor={{ true: colors.primary }} />} divider={false} />
       </Card>
 
       <SectionTitle>Account</SectionTitle>
@@ -101,6 +100,7 @@ export default function TaxiProfile({ navigation }) {
         <Row icon={LogOut} title="Log out" onPress={confirmLogout} />
         <Row icon={Trash2} title="Delete account" subtitle="Ask us to close your driver account" danger onPress={confirmDelete} divider={false} />
       </Card>
+      <AppText variant="small" color="textMuted" style={{ textAlign: 'center', marginTop: space.lg }}>Version {appVersion()}</AppText>
     </Screen>
   );
 }

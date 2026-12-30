@@ -30,7 +30,6 @@ import {
   Image as ImageIcon,
   Users,
   Share2,
-  Sparkles,
   Send,
   UserPlus,
   LifeBuoy,
@@ -918,33 +917,27 @@ export function ReferScreen() {
         ) : null}
         <Reveal index={0}>
           <LinearGradient colors={colors.primaryGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.rHero}>
-            <View style={[s.rRing, { width: 260, height: 260, top: -90 }]} />
-            <View style={[s.rRing, { width: 180, height: 180, top: -50 }]} />
-            <View style={s.rIconWrap}>
-              <Gift size={34} color={colors.onPrimary} />
-            </View>
-            <View style={s.rPill}>
-              <Sparkles size={12} color={colors.onPrimary} />
-              <Text style={s.rPillText}>REFER & EARN</Text>
-            </View>
-            <Text style={s.rTitle}>{reward ? `Earn ₹${reward}` : friendReward ? `Gift ₹${friendReward}` : 'Invite friends'}</Text>
-            <Text style={s.rTitleSub}>
-              {reward && friendReward ? `and your friend gets ₹${friendReward}` : reward ? 'for every friend who joins' : friendReward ? 'to every friend you invite' : 'and share Apnazo'}
-            </Text>
-            <Text style={s.rSub}>
-              {reward || friendReward
-                ? `${reward ? `You get ₹${reward}` : ''}${reward && friendReward ? ' and your friend gets ' : friendReward ? 'Your friend gets ' : ''}${friendReward ? `₹${friendReward}` : ''} in the wallet ${when}.`
-                : 'Share your code so friends can join you.'}
-            </Text>
-            <View style={s.rGlass}>
-              <View style={s.rGlassCell}>
-                <Text style={s.rGlassVal}>{d ? d.count : '-'}</Text>
-                <Text style={s.rGlassLab}>Friends joined</Text>
+            <View style={s.rTop}>
+              <View style={s.rIconWrap}>
+                <Gift size={22} color={colors.onPrimary} />
               </View>
-              <View style={s.rGlassLine} />
-              <View style={s.rGlassCell}>
-                <Text style={s.rGlassVal}>{d ? `₹${d.earned}` : '-'}</Text>
-                <Text style={s.rGlassLab}>You earned</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={s.rTitle}>{reward && friendReward ? `Earn ₹${reward}, give ₹${friendReward}` : reward ? `Earn ₹${reward} per friend` : friendReward ? `Gift friends ₹${friendReward}` : 'Invite friends'}</Text>
+                <Text style={s.rSub}>
+                  {reward || friendReward
+                    ? `Added to ${reward && friendReward ? 'both wallets' : reward ? 'your wallet' : 'their wallet'} ${when}.`
+                    : 'Share your code so friends can join you.'}
+                </Text>
+              </View>
+            </View>
+            <View style={s.rStats}>
+              <View style={s.rStat}>
+                <Text style={s.rStatVal}>{d ? d.count : '-'}</Text>
+                <Text style={s.rStatLab}>Friends joined</Text>
+              </View>
+              <View style={s.rStat}>
+                <Text style={s.rStatVal}>{d ? `₹${d.earned}` : '-'}</Text>
+                <Text style={s.rStatLab}>You earned</Text>
               </View>
             </View>
           </LinearGradient>
@@ -954,20 +947,17 @@ export function ReferScreen() {
           <View style={s.rTicket}>
             {code ? (
               <>
-                <Text style={s.rCodeLabel}>YOUR INVITE CODE</Text>
-                <Text style={s.rCodeText} numberOfLines={1} adjustsFontSizeToFit>{code}</Text>
-                <View style={s.rTear}>
-                  <View style={[s.rNotch, { left: -12 }]} />
-                  <View style={s.rTearLine} />
-                  <View style={[s.rNotch, { right: -12 }]} />
+                <View style={{ flex: 1 }}>
+                  <Text style={s.rCodeLabel}>Your invite code</Text>
+                  <Text style={s.rCodeText} numberOfLines={1} adjustsFontSizeToFit selectable>{code}</Text>
                 </View>
                 <Press feel onPress={share} accessibilityRole="button" accessibilityLabel="Share your invite code" style={s.rShareBtn}>
-                  <Share2 size={18} color={colors.onPrimary} />
-                  <Text style={s.rShareText}>Share code</Text>
+                  <Share2 size={16} color={colors.onPrimary} />
+                  <Text style={s.rShareText}>Share</Text>
                 </Press>
               </>
             ) : (
-              <Text style={[s.muted, { textAlign: 'center' }]}>
+              <Text style={[s.muted, { flex: 1, textAlign: 'center' }]}>
                 {details.loading ? 'Getting your code...' : 'Your invite code is not ready yet. Try again later.'}
               </Text>
             )}
@@ -988,7 +978,7 @@ export function ReferScreen() {
                     <Text style={[s.rEarned, { marginTop: 2 }, !a.reward && { color: colors.muted }]}>{a.reward ? `You get ₹${a.reward}` : 'Not switched on'}</Text>
                     <Text style={s.muted}>{a.orders > 1 ? `After their first ${a.orders} ${a.unit[1]}` : `After their first ${a.unit[0]}`}</Text>
                   </View>
-                  <Press feel onPress={() => shareApp(a)} accessibilityRole="button" accessibilityLabel={`Share the ${a.title.toLowerCase()}`} style={[s.rShareBtn, { paddingHorizontal: 16 }]}>
+                  <Press feel onPress={() => shareApp(a)} accessibilityRole="button" accessibilityLabel={`Share the ${a.title.toLowerCase()}`} style={s.rShareBtn}>
                     <Share2 size={16} color={colors.onPrimary} />
                     <Text style={s.rShareText}>Share</Text>
                   </Press>
@@ -1094,30 +1084,24 @@ export function ReferScreen() {
   );
 }
 const makeStyles = colors => StyleSheet.create({
-  rHero: { alignItems: 'center', padding: 20, paddingTop: 28, borderRadius: radius.xl, overflow: 'hidden' },
-  rRing: { position: 'absolute', alignSelf: 'center', borderRadius: 999, borderWidth: 1.5, borderColor: colors.onDarkSoft },
-  rPill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, minHeight: 26, borderRadius: radius.pill, backgroundColor: colors.onDarkSoft, marginTop: 14 },
-  rPillText: { fontSize: 10, fontWeight: '700', letterSpacing: 1.2, color: colors.onPrimary },
-  rTitle: { fontSize: 36, fontWeight: '800', color: colors.onPrimary, marginTop: 12, lineHeight: 42, letterSpacing: -0.5 },
-  rTitleSub: { fontSize: 16, fontWeight: '600', color: colors.onPrimary, marginTop: 2 },
-  rSub: { fontSize: 13, color: colors.onPrimary, opacity: 0.9, marginTop: 10, lineHeight: 19, textAlign: 'center', maxWidth: 280 },
-  rIconWrap: { width: 72, height: 72, borderRadius: 24, backgroundColor: colors.onDarkSoft, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '8deg' }] },
-  rGlass: { flexDirection: 'row', alignSelf: 'stretch', alignItems: 'center', marginTop: 22, paddingVertical: 14, borderRadius: radius.lg, backgroundColor: colors.onDarkSoft },
-  rGlassCell: { flex: 1, alignItems: 'center' },
-  rGlassVal: { fontSize: 22, fontWeight: '800', color: colors.onPrimary },
-  rGlassLab: { fontSize: 12, color: colors.onPrimary, opacity: 0.9, marginTop: 2 },
-  rGlassLine: { width: 1, height: 32, backgroundColor: colors.onDarkSoft },
-  rTicket: { marginTop: 16, padding: 20, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderLight, alignItems: 'stretch', ...shadow },
-  rCodeLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 1.2, color: colors.textSecondary, textAlign: 'center' },
-  rCodeText: { fontSize: 32, fontWeight: '800', letterSpacing: 6, color: colors.text, marginTop: 8, textAlign: 'center' },
-  rTear: { height: 24, justifyContent: 'center', marginVertical: 12 },
-  rTearLine: { borderTopWidth: 1.5, borderStyle: 'dashed', borderColor: colors.border },
-  rNotch: { position: 'absolute', width: 24, height: 24, borderRadius: 12, backgroundColor: colors.bg, borderWidth: 1, borderColor: colors.borderLight },
-  rShareBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, borderRadius: radius.pill, backgroundColor: colors.primary },
-  rShareText: { fontSize: 15, fontWeight: '700', color: colors.onPrimary },
+  // Refer & Earn: a short card and one row with the code; the partner and rider apps use the same shape
+  rHero: { padding: 16, borderRadius: radius.lg, overflow: 'hidden' },
+  rTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  rIconWrap: { width: 44, height: 44, borderRadius: 14, backgroundColor: colors.onDarkSoft, alignItems: 'center', justifyContent: 'center' },
+  rTitle: { fontSize: 18, fontWeight: '700', color: colors.onPrimary, lineHeight: 24 },
+  rSub: { fontSize: 12, color: colors.onPrimary, opacity: 0.92, marginTop: 2, lineHeight: 17 },
+  rStats: { flexDirection: 'row', marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.onDarkSoft },
+  rStat: { flex: 1, alignItems: 'center' },
+  rStatVal: { fontSize: 16, lineHeight: 22, fontWeight: '700', color: colors.onPrimary },
+  rStatLab: { fontSize: 11, lineHeight: 15, color: colors.onPrimary, opacity: 0.92 },
+  rTicket: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 12, paddingVertical: 12, paddingHorizontal: 16, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderLight },
+  rCodeLabel: { fontSize: 11, lineHeight: 15, color: colors.textSecondary },
+  rCodeText: { fontSize: 20, lineHeight: 26, fontWeight: '700', letterSpacing: 2, color: colors.text },
+  rShareBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 40, paddingHorizontal: 16, borderRadius: radius.pill, backgroundColor: colors.primary },
+  rShareText: { fontSize: 12, fontWeight: '700', color: colors.onPrimary },
   rRetry: { minHeight: 44, paddingHorizontal: 20, borderRadius: radius.pill, backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center' },
   rCodeBtnText: { fontSize: 14, fontWeight: '700', color: colors.primary },
-  rHead: { fontSize: 17, fontWeight: '700', color: colors.text, marginTop: 28, marginBottom: 12 },
+  rHead: { fontSize: 16, fontWeight: '700', color: colors.text, marginTop: 24, marginBottom: 10 },
   rSteps: { padding: 16, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderLight },
   rStep: { flexDirection: 'row', gap: 14 },
   rStepRail: { alignItems: 'center' },
@@ -1126,7 +1110,7 @@ const makeStyles = colors => StyleSheet.create({
   rStepTitle: { fontSize: 15, fontWeight: '700', color: colors.text },
   rStepSub: { fontSize: 12, color: colors.textSecondary, marginTop: 3, lineHeight: 17 },
   rList: { borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderLight, overflow: 'hidden' },
-  rFriend: { flexDirection: 'row', alignItems: 'center', padding: 14 },
+  rFriend: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, paddingHorizontal: 16 },
   rAvatar: { width: 44, height: 44, borderRadius: 22 },
   rAvatarText: { fontSize: 18, fontWeight: '700' },
   rChip: { paddingHorizontal: 10, minHeight: 26, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },

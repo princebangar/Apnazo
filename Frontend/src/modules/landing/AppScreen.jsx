@@ -37,7 +37,7 @@ const TABS = {
     bar: [[House, 'Home'], [ReceiptText, 'Orders'], [Heart, 'Wishlist'], [User, 'Profile']],
   },
   quick: {
-    line: ['Daily needs,', 'delivered fast.'], hero: 'app-quick', find: 'Search for ‘vegetables’',
+    line: ['Groceries,', 'delivered fast.'], hero: 'app-quick', find: 'Search for ‘vegetables’',
     cats: [['All', 'item-tomatoes'], ['Fruits', 'item-fruit'], ['Veggies', 'item-veggies'], ['Dairy', 'item-milk'], ['Eggs', 'item-eggs']],
     banner: ['svc-grocery-s', 'Fresh groceries from a store nearby', 'Shop now'],
     title: 'Fresh today', items: [['Tomatoes', 'item-tomatoes'], ['Farm eggs', 'item-eggs'], ['Fresh fruit', 'item-fruit']],
@@ -59,7 +59,7 @@ function Tab({ id }) {
         </div>
         <p className="az-app__hi">Good evening</p>
         <p className="az-app__line">{t.line[0]} <em>{t.line[1]}</em></p>
-        <div className="az-app__switch"><i /><span><Burger />Food</span><span><Basket />Dailyneeds</span></div>
+        <div className="az-app__switch"><i /><span><Burger />Food</span><span><Basket />Grocery</span></div>
       </div>
       <div className="az-app__find"><Search size={20} strokeWidth={2.6} /><span>{t.find}</span><Mic size={20} /></div>
       <ul className="az-app__cats">{t.cats.map(([n, f], i) => <li key={n} className={i ? '' : 'is-on'}><img src={pic(f)} alt="" loading="lazy" />{n}</li>)}</ul>

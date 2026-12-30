@@ -4,6 +4,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, TouchableOpacity, View } fro
 import AppText from './AppText';
 import { PlusCircle } from 'lucide-react-native';
 import { useTheme } from '../theme';
+import { useTabSpace } from '../utils/tabSpace';
 import { useRestaurant } from '../context/RestaurantContext';
 import { Skeleton } from './Skeleton';
 import AddonSheet from './AddonSheet';
@@ -20,6 +21,7 @@ const noticeOf = (a, colors) => {
 
 /** The owner's add-ons: add, change (an approved one goes back to review, still sold as approved meanwhile), delete, and on / off at once. */
 export default function AddonsPanel({ loading }) {
+  const room = useTabSpace(); // the bottom bar floats over this page
   const { colors, isDark } = useTheme();
   const M = useMint();
   const s = useMemo(() => createStyles(isDark, colors, M), [isDark, colors, M]);
@@ -46,7 +48,7 @@ export default function AddonsPanel({ loading }) {
 
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 120, gap: 14 }}>
+      <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 80 + room, gap: 14 }}>
         <SearchBar value={query} onChangeText={setQuery} placeholder="Search add-ons..." />
         <FilterChips value={status} onChange={setStatus} items={[{ id: 'all', label: 'All' }, { id: 'active', label: 'Active' }, { id: 'inactive', label: 'Inactive' }]} />
 

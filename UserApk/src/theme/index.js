@@ -1,14 +1,14 @@
 export * from './ThemeContext';
-import { userLightPalette, USER_ACCENT_PRESETS } from './ThemeContext';
+import { userLightPalette, ACCENT } from './ThemeContext';
 
 export const colors = {
   ...userLightPalette,
-  primary: USER_ACCENT_PRESETS[0].color,
-  primaryDark: USER_ACCENT_PRESETS[0].dark,
-  primaryLight: USER_ACCENT_PRESETS[0].light,
-  primaryGradient: USER_ACCENT_PRESETS[0].gradient,
-  primaryGlow: 'rgba(255, 107, 0, 0.25)',
-  orange: USER_ACCENT_PRESETS[0].color,
+  primary: ACCENT.color,
+  primaryDark: ACCENT.dark,
+  primaryLight: ACCENT.light,
+  primaryGradient: ACCENT.gradient,
+  primaryGlow: 'rgba(225, 29, 72, 0.25)',
+  orange: ACCENT.color,
 };
 
 /** The shadow for cards; dark mode keeps it (it is only visible on light surfaces). */
@@ -31,7 +31,7 @@ export const shadow = {
 };
 
 export const shadowPrimary = {
-  shadowColor: '#FF6B00',
+  shadowColor: '#E11D48',
   shadowOpacity: 0.35,
   shadowRadius: 12,
   shadowOffset: { width: 0, height: 6 },

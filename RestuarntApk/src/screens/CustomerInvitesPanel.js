@@ -7,6 +7,7 @@ import AppText from '../components/AppText';
 import { radius, useTheme } from '../theme';
 import { useVocab } from '../utils/vertical';
 import { fetchCustomerInvites } from '../api/restaurant';
+import ReferCard from '../components/ReferCard';
 import { Skeleton, SkeletonScreen } from '../components/Skeleton';
 
 /**
@@ -64,10 +65,8 @@ export default function CustomerInvitesPanel() {
   if (loading) {
     return (
       <SkeletonScreen style={[styles.pad, { paddingBottom: insets.bottom + 24 }]} label="Loading invites">
-        <Skeleton height={190} radius={radius.lg} />
-        <View style={styles.statsRow}>
-          {[0, 1, 2].map(i => <View key={i} style={{ flex: 1, marginRight: i < 2 ? 8 : 0 }}><Skeleton height={64} radius={radius.md} /></View>)}
-        </View>
+        <Skeleton height={136} radius={radius.lg} />
+        <View style={{ marginTop: 12 }}><Skeleton height={70} radius={radius.lg} /></View>
         {[0, 1].map(i => <View key={i} style={{ marginTop: 12 }}><Skeleton height={64} radius={radius.md} /></View>)}
       </SkeletonScreen>
     );
@@ -92,29 +91,17 @@ export default function CustomerInvitesPanel() {
       contentContainerStyle={[styles.pad, { paddingBottom: insets.bottom + 32 }]}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} colors={[colors.primary]} />}
     >
-      <View style={styles.hero}>
-        <UserPlus color={colors.primary} size={22} />
-        <AppText style={styles.heroLabel}>Invite customers to Apnazo</AppText>
-        <AppText style={styles.code} selectable accessibilityLabel={`Your invite code is ${data?.code || ''}`}>{data?.code || '-'}</AppText>
-        <AppText style={styles.heroNote}>
-          {on
-            ? `You earn ${money(data.reward)} for every customer who joins with your link, when their first order is delivered${data.limit > 0 ? ` (up to ${data.limit} customers)` : ''}.`
-            : 'Customer invite rewards are not switched on right now. You can still share your link.'}
-        </AppText>
-        <TouchableOpacity style={[styles.btn, !data?.code && { opacity: 0.5 }]} disabled={!data?.code} onPress={share} accessibilityRole="button" accessibilityLabel="Share your invite link">
-          <Share2 color={colors.white} size={18} />
-          <AppText style={[styles.btnText, { marginLeft: 8 }]}>Share link</AppText>
-        </TouchableOpacity>
-      </View>
-
-      <View style={styles.statsRow}>
-        {[['Joined', data?.invited || 0], ['Ordered', data?.rewarded || 0], ['Earned', money(data?.earned)]].map(([k, v], i) => (
-          <View key={k} style={[styles.stat, i < 2 && { marginRight: 8 }]}>
-            <AppText style={styles.statValue}>{v}</AppText>
-            <AppText style={styles.statLabel}>{k}</AppText>
-          </View>
-        ))}
-      </View>
+      <ReferCard
+        Icon={UserPlus}
+        title={on ? `Earn ${money(data.reward)} per customer` : 'Invite customers to Apnazo'}
+        note={on
+          ? `Paid when their first order is delivered${data.limit > 0 ? ` (up to ${data.limit} customers)` : ''}.`
+          : 'Customer invite rewards are off right now. You can still share your link.'}
+        stats={[['Joined', data?.invited || 0], ['Ordered', data?.rewarded || 0], ['Earned', money(data?.earned)]]}
+        code={data?.code || ''}
+        onShare={share}
+        shareLabel="Share your invite link"
+      />
 
       <AppText style={styles.section}>How it works</AppText>
       {[
@@ -166,16 +153,8 @@ export default function CustomerInvitesPanel() {
 const createStyles = colors => StyleSheet.create({
   pad: { padding: 16 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  hero: { backgroundColor: colors.cardBg, borderColor: colors.cardBorder, borderWidth: 1, borderRadius: radius.lg, padding: 20, alignItems: 'center' },
-  heroLabel: { color: colors.textSecondary, fontSize: fs.secondary, fontWeight: fw.semibold, marginTop: 8 },
-  code: { color: colors.text, fontSize: 34, fontWeight: fw.bold, letterSpacing: 3, marginVertical: 6 },
-  heroNote: { color: colors.textSecondary, fontSize: fs.body, textAlign: 'center', marginBottom: 14 },
   btn: { minHeight: 44, minWidth: 140, paddingHorizontal: 20, borderRadius: radius.md, backgroundColor: colors.primary, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 8 },
   btnText: { color: colors.white, fontSize: fs.cardTitle, fontWeight: fw.semibold },
-  statsRow: { flexDirection: 'row', marginTop: 12 },
-  stat: { flex: 1, backgroundColor: colors.cardBg, borderColor: colors.cardBorder, borderWidth: 1, borderRadius: radius.md, paddingVertical: 12, alignItems: 'center' },
-  statValue: { color: colors.text, fontSize: fs.amount, fontWeight: fw.bold },
-  statLabel: { color: colors.textSecondary, fontSize: fs.label, marginTop: 2 },
   section: { color: colors.text, fontSize: fs.cardTitle, fontWeight: fw.semibold, marginTop: 20, marginBottom: 8 },
   step: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.cardBg, borderColor: colors.cardBorder, borderWidth: 1, borderRadius: radius.md, padding: 12, marginBottom: 8 },
   stepIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center', marginRight: 12 },

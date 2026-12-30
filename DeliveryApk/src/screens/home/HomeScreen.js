@@ -19,6 +19,7 @@ import { eachVertical } from '../profile/profileKit';
 import AppText from '../../components/AppText';
 import CountUp from '../../components/CountUp';
 import { useReducedMotion } from '../../utils/motion';
+import { useTabSpace } from '../../utils/tabSpace';
 import Badge from '../../components/Badge';
 import Button from '../../components/Button';
 import LiveMap from '../../components/LiveMap';
@@ -38,6 +39,7 @@ export default function HomeScreen({ navigation }) {
   const { colors, headerGradient, isDark } = useTheme();
   const { tagline } = useAppConfig();
   const insets = useSafeAreaInsets();
+  const room = useTabSpace(); // the bottom bar floats over the map
   const { toast } = useToast();
   const { profile, verticals, enabledVerticals, setEnabled, linkNote, features } = useAuth();
   const { isOnline, toggling, goOnline, goOffline: dutyGoOffline, gps, position, today, active, offers, syncAvailability, reloadToday } = useDuty();
@@ -74,8 +76,8 @@ export default function HomeScreen({ navigation }) {
       <LiveMap
         style={StyleSheet.absoluteFill}
         rider={position}
-        recenterBottom={cardH + space.md * 2}
-        fitPadding={{ top: insets.top + 120, bottom: cardH + space.xl * 2, left: 50, right: 50 }} // clear of the top bar and the card
+        recenterBottom={room + cardH + space.md}
+        fitPadding={{ top: insets.top + 120, bottom: room + cardH + space.xl, left: 50, right: 50 }} // clear of the top bar and the card
         markers={active ? [
           active.pickup.point && { id: 'p', ...active.pickup.point, kind: 'pickup' },
           active.drop.point && { id: 'd', ...active.drop.point, kind: 'drop' },
@@ -105,7 +107,7 @@ export default function HomeScreen({ navigation }) {
       {/* A small card over the map's bottom: go online / the delivery in progress, and today's numbers. The handle opens the rest. */}
       <View
         onLayout={e => setCardH(e.nativeEvent.layout.height)}
-        style={[{ position: 'absolute', left: space.md, right: space.md, bottom: space.md, maxHeight: '62%', backgroundColor: colors.surface, borderRadius: radius.xl }, shadows.float]}
+        style={[{ position: 'absolute', left: space.md, right: space.md, bottom: room, maxHeight: '62%', backgroundColor: colors.surface, borderRadius: radius.xl }, shadows.float]}
       >
         <Pressable accessibilityLabel={open ? 'Show less' : 'Show more'} onPress={() => setOpen(o => !o)} hitSlop={10} style={{ alignItems: 'center', paddingTop: space.sm, paddingBottom: space.xs }}>
           <View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: colors.border }} />

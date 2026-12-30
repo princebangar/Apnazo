@@ -15,6 +15,7 @@ import { OverlayPrompt } from '../components/OverlayPermission';
 import { inventoryNav } from '../utils/inventoryNav';
 import TabBar from '../components/TabBar';
 import KeepTab from '../components/KeepTab';
+import { TabSpace, tabBarTop } from '../utils/tabSpace';
 
 // Screens
 import DashboardScreen from '../screens/DashboardScreen';
@@ -111,6 +112,9 @@ export default function AppNavigator() {
   const { isDark, colors } = useTheme();
   const insets = useSafeAreaInsets();
   const kb = useKeyboardHeight();
+  // The bottom bar floats over the main tabs, which leave room at the end of their own lists (useTabSpace). A page with its own button pinned
+  // to the bottom (a sub-screen, a store's details) ends above the bar instead. No bar while the keyboard is open.
+  const barRoom = kb === 0 ? tabBarTop(insets.bottom) + 8 : 0;
   // The outlet form goes back to the outlet cards (the Outlet tab); a store has no cards tab, so it goes back to its one-card list.
   const editBack = vocab.isQc ? 'outlets' : 'outlet';
 
@@ -206,7 +210,7 @@ export default function AppNavigator() {
       style={[
         styles.safeContainer,
         {
-          backgroundColor: colors.surface,
+          backgroundColor: isSubScreen ? colors.surface : colors.bg,
           // The main tabs' gradient top bar reaches up under the status bar itself; the sub-screen bar does not.
           paddingTop: isSubScreen && currentScreen !== 'outletEdit' ? insets.top : 0,
           // Landscape / side cut-out: keep content clear of the cut-out and a side navigation bar.
@@ -254,15 +258,15 @@ export default function AppNavigator() {
       <OfflineBanner />
 
       {/* Screen Body */}
-      <View style={styles.body}>
+      <View style={[styles.body, { backgroundColor: colors.bg }]}>
         {MAIN_TABS.map(key =>
           visited[key] ? (
-            <KeepTab key={key} active={currentScreen === key}>
-              {renderMainTab(key)}
+            <KeepTab key={key} active={currentScreen === key} bottom={key === 'outlet' && vocab.isQc ? barRoom : 0}>
+              <TabSpace.Provider value={key === 'outlet' && vocab.isQc ? 0 : barRoom}>{renderMainTab(key)}</TabSpace.Provider>
             </KeepTab>
           ) : null,
         )}
-        {isSubScreen && <View style={styles.layer}>{renderSubScreen()}</View>}
+        {isSubScreen && <View style={[styles.layer, { bottom: barRoom }]}>{renderSubScreen()}</View>}
       </View>
 
       {kb === 0 && (

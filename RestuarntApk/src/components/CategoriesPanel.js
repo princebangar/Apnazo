@@ -4,6 +4,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, TouchableOpacity, useWindowD
 import AppText from './AppText';
 import { Lock, Pencil, Shapes, Trash2 } from 'lucide-react-native';
 import { useTheme } from '../theme';
+import { useTabSpace } from '../utils/tabSpace';
 import { useRestaurant } from '../context/RestaurantContext';
 import { Skeleton } from './Skeleton';
 import CategorySheet from './CategorySheet';
@@ -34,6 +35,7 @@ const noticeChips = (c, colors) => categoryChips(c, colors).filter(x => x.label 
  * approved one goes back to review while the live one keeps showing), and a new one waits for the admin. `onOpen` shows the items inside one.
  */
 export default function CategoriesPanel({ loading, onOpen }) {
+  const room = useTabSpace(); // the bottom bar floats over this page
   const { colors, isDark } = useTheme();
   const M = useMint();
   const { width } = useWindowDimensions();
@@ -60,7 +62,7 @@ export default function CategoriesPanel({ loading, onOpen }) {
 
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 110, gap: 14 }}>
+      <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 80 + room, gap: 14 }}>
         <SearchBar value={query} onChangeText={setQuery} placeholder="Search categories..." />
         <FilterChips value={status} onChange={setStatus} items={[{ id: 'all', label: 'All' }, { id: 'active', label: 'Active' }, { id: 'inactive', label: 'Inactive' }]} />
 

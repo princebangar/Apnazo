@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Share, View } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
-import { BadgeCheck, Bike, Gift, Share2, ShoppingBag, Store, UserPlus, Wallet } from 'lucide-react-native';
+import { Bike, Gift, Share2, ShoppingBag, Store, UserPlus, Wallet } from 'lucide-react-native';
 import { radius, shadows, space, useTheme } from '../../theme';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -15,15 +15,11 @@ import { eachVertical, errMsg, isOffline } from './profileKit';
 
 const surface = colors => ({ backgroundColor: colors.cardBg, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.cardBorder, ...shadows.card });
 
-function Stat({ icon: Icon, tone, label, value, valueColor }) {
-  const { colors } = useTheme();
+function Stat({ label, value }) {
   return (
-    <View style={[surface(colors), { flex: 1, padding: space.md }]}>
-      <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: colors[`${tone}Light`], alignItems: 'center', justifyContent: 'center', marginBottom: space.sm }}>
-        <Icon size={19} color={colors[tone]} />
-      </View>
-      <AppText variant="h1" color={valueColor || 'text'} numberOfLines={1}>{value}</AppText>
-      <AppText variant="caption" color="textMuted">{label}</AppText>
+    <View style={{ flex: 1, alignItems: 'center' }}>
+      <AppText variant="h3" color="#FFFFFF" numberOfLines={1}>{value}</AppText>
+      <AppText variant="caption" color="rgba(255,255,255,0.92)">{label}</AppText>
     </View>
   );
 }
@@ -46,25 +42,14 @@ function Step({ n, icon: Icon, title, text, last }) {
   );
 }
 
-/** Same blocks as the real screen (hero, two stats, code card), so nothing jumps when the data arrives. */
+/** Same blocks as the real screen (card, code row, app list), so nothing jumps when the data arrives. */
 function ReferralSkeleton() {
-  const { colors } = useTheme();
   return (
     <View>
-      <Skeleton height={150} r={radius.xl} style={{ marginBottom: space.lg }} />
-      <View style={{ flexDirection: 'row', marginBottom: space.lg }}>
-        <View style={[surface(colors), { flex: 1, padding: space.md, marginRight: space.md }]}>
-          <Skeleton width={38} height={38} r={12} style={{ marginBottom: space.sm }} /><Skeleton width={50} height={24} r={6} /><Skeleton width={110} height={11} r={6} style={{ marginTop: space.sm }} />
-        </View>
-        <View style={[surface(colors), { flex: 1, padding: space.md }]}>
-          <Skeleton width={38} height={38} r={12} style={{ marginBottom: space.sm }} /><Skeleton width={70} height={24} r={6} /><Skeleton width={110} height={11} r={6} style={{ marginTop: space.sm }} />
-        </View>
-      </View>
-      <View style={[surface(colors), { padding: space.lg }]}>
-        <Skeleton width={90} height={11} r={6} />
-        <Skeleton height={84} r={radius.md} style={{ marginVertical: space.md }} />
-        <Skeleton height={52} r={radius.pill} />
-      </View>
+      <Skeleton height={136} r={radius.lg} style={{ marginBottom: space.md }} />
+      <Skeleton height={70} r={radius.lg} style={{ marginBottom: space.xl }} />
+      <Skeleton width={170} height={16} r={6} style={{ marginBottom: space.md }} />
+      <Skeleton height={210} r={radius.lg} />
     </View>
   );
 }
@@ -128,6 +113,7 @@ export default function ReferralScreen({ navigation }) {
   const onRefresh = async () => { setRefreshing(true); await load(); if (live.current) setRefreshing(false); };
 
   const code = data?.code || '';
+  const best = Math.max(0, ...APPS.map(a => Number(data?.apps?.[a.key]?.reward) || 0)); // the highest amount switched on
   const share = async key => {
     const link = data?.apps?.[key]?.link;
     try {
@@ -145,44 +131,49 @@ export default function ReferralScreen({ navigation }) {
         <ErrorState offline={isOffline(error)} message={error ? errMsg(error) : 'Sign in to see your referrals.'} onRetry={() => { setState('loading'); load(); }} />
       ) : (
         <>
-          <LinearGradient colors={headerGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: radius.xl, padding: space.xl, marginBottom: space.lg, overflow: 'hidden', alignItems: 'center', ...shadows.card }}>
-            <Gift size={26} color="#FFFFFF" />
-            <AppText variant="small" color="rgba(255,255,255,0.9)" style={{ marginTop: space.sm }}>Your referral code</AppText>
-            <AppText variant="display" color="#FFFFFF" selectable style={{ letterSpacing: 3 }}>{code || '-'}</AppText>
-            <AppText variant="caption" color="rgba(255,255,255,0.9)" style={{ textAlign: 'center', marginTop: space.xs }}>
-              {code ? 'One code for every app. Press and hold to copy it.' : 'Your code is not ready yet. Pull down to refresh.'}
-            </AppText>
+          <LinearGradient colors={headerGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: radius.lg, padding: space.lg, marginBottom: space.md, overflow: 'hidden' }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center', marginRight: space.md }}>
+                <Gift size={22} color="#FFFFFF" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <AppText variant="h2" color="#FFFFFF">{best > 0 ? `Earn up to ${rupees(best)}` : 'Refer and earn'}</AppText>
+                <AppText variant="small" color="rgba(255,255,255,0.92)" style={{ marginTop: 2 }}>Added to your wallet when their first order is delivered.</AppText>
+              </View>
+            </View>
+            <View style={{ flexDirection: 'row', marginTop: 14, paddingTop: space.md, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.22)' }}>
+              <Stat label="Rewarded referrals" value={String(data.rewarded)} />
+              <Stat label="Referral earnings" value={rupees(data.earned)} />
+            </View>
           </LinearGradient>
 
-          <View style={{ flexDirection: 'row', marginBottom: space.lg }}>
-            <View style={{ flex: 1, marginRight: space.md, flexDirection: 'row' }}>
-              <Stat icon={BadgeCheck} tone="primary" label="Rewarded referrals" value={String(data.rewarded)} />
-            </View>
-            <View style={{ flex: 1, flexDirection: 'row' }}>
-              <Stat icon={Wallet} tone="success" label="Referral earnings" value={rupees(data.earned)} valueColor="success" />
-            </View>
+          <View style={[surface(colors), { paddingVertical: space.md, paddingHorizontal: space.lg, marginBottom: space.xl }]}>
+            <AppText variant="caption" color="textSecondary">Your invite code</AppText>
+            <AppText variant="h1" selectable style={{ letterSpacing: 2 }}>{code || '-'}</AppText>
+            <AppText variant="small" color="textMuted">{code ? 'One code for every app. Press and hold to copy it.' : 'Your code is not ready yet. Pull down to refresh.'}</AppText>
           </View>
 
           <AppText variant="h3" style={{ marginBottom: space.md }}>What do you want to refer?</AppText>
-          {APPS.map(a => {
+          <View style={[surface(colors), { paddingHorizontal: space.lg, marginBottom: space.xl }]}>
+          {APPS.map((a, i) => {
             const offer = data.apps[a.key] || {};
             const n = Number(offer.orders) || 1;
             const on = Number(offer.reward) > 0;
             const list = data.people[a.key];
             const more = a.key === 'rider' ? data.riders : null;
             return (
-              <View key={a.key} style={[surface(colors), { padding: space.lg, marginBottom: space.md }]}>
+              <View key={a.key} style={{ paddingVertical: space.md, borderTopWidth: i ? 1 : 0, borderTopColor: colors.borderLight }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                   <View style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center', marginRight: space.md }}>
                     <a.icon size={20} color={colors.primary} />
                   </View>
                   <View style={{ flex: 1 }}>
                     <AppText variant="bodyStrong">{a.title}</AppText>
+                    <AppText variant="smallStrong" color={on ? 'success' : 'textMuted'}>{on ? `You get ${rupees(offer.reward)}` : 'Not switched on'}</AppText>
                     <AppText variant="caption" color="textSecondary">{`After ${a.key === 'customer' ? 'the' : 'a new'} ${a.who}'s first ${n > 1 ? `${n} ${a.unit[1]}` : a.unit[0]}`}</AppText>
                   </View>
-                  <AppText variant={on ? 'h2' : 'smallStrong'} color={on ? 'success' : 'textMuted'}>{on ? rupees(offer.reward) : 'Off'}</AppText>
+                  <Button title="Share" icon={Share2} size="sm" full={false} disabled={!code} accessibilityLabel={`Share the ${a.title.toLowerCase()}`} onPress={() => share(a.key)} style={{ alignSelf: 'center', marginLeft: space.sm, paddingHorizontal: space.lg }} />
                 </View>
-                <Button title={`Share ${a.title.toLowerCase()}`} icon={Share2} variant="outline" disabled={!code} onPress={() => share(a.key)} style={{ marginTop: space.md }} />
                 {more && more.joined > 0 ? (
                   <AppText variant="small" color="textSecondary" style={{ marginTop: space.md }}>{`${more.joined} riders joined, ${more.rewarded} rewarded, ${rupees(more.earned)} earned`}</AppText>
                 ) : null}
@@ -198,6 +189,7 @@ export default function ReferralScreen({ navigation }) {
               </View>
             );
           })}
+          </View>
 
           <View style={[surface(colors), { padding: space.lg }]}>
             <AppText variant="bodyStrong" style={{ marginBottom: space.md }}>How it works</AppText>

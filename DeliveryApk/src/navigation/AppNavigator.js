@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { NavigationContainer, DefaultTheme, DarkTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme';
 import { useAuth } from '../context/AuthContext';
 import { useAppConfig } from '../context/AppConfigContext';
@@ -14,6 +15,7 @@ import ActiveJobScreen from '../screens/trip/ActiveJobScreen';
 import ChatScreen from '../screens/chat/ChatScreen';
 import { navigationRef } from './navRef';
 import TabBar from './TabBar';
+import { TabSpace, tabBarTop } from '../utils/tabSpace';
 
 import AuthFlow from '../screens/auth/AuthFlow';
 import HomeScreen from '../screens/home/HomeScreen';
@@ -46,15 +48,28 @@ import { RentalStoreScreen, RentalBookingScreen } from '../screens/taxi/RentalSt
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
 
+// The bar floats over a tab page, which leaves room for it at its end (useTabSpace). The page ignores its props: the navigator hands every tab
+// new ones on each switch, and drawing all four again is what made switching stutter. They still update from their own hooks.
+const tabPage = Page => React.memo(function TabPage({ navigation, route }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <TabSpace.Provider value={tabBarTop(insets.bottom) + 8}>
+      <Page navigation={navigation} route={route} />
+    </TabSpace.Provider>
+  );
+}, () => true);
+const [HomeTab, WalletTab, HistoryTab, ProfileTab] = [HomeScreen, WalletScreen, HistoryScreen, ProfileScreen].map(tabPage);
+const [TaxiHomeTab, TaxiWalletTab, TaxiHistoryTab, TaxiProfileTab] = [TaxiHome, TaxiWallet, TaxiHistory, TaxiProfile].map(tabPage);
+
 /** The four main tabs. A taxi / parcel driver with no Food or QC account gets the same four tabs made from the taxi account. */
 function Tabs() {
   const { taxiOnly } = useAuth();
   return (
-    <Tab.Navigator tabBar={props => <TabBar {...props} />} backBehavior="history" screenOptions={{ headerShown: false, freezeOnBlur: true }}>
-      <Tab.Screen name="Home" component={taxiOnly ? TaxiHome : HomeScreen} />
-      <Tab.Screen name="Wallet" component={taxiOnly ? TaxiWallet : WalletScreen} />
-      <Tab.Screen name="History" component={taxiOnly ? TaxiHistory : HistoryScreen} />
-      <Tab.Screen name="Profile" component={taxiOnly ? TaxiProfile : ProfileScreen} />
+    <Tab.Navigator tabBar={props => <TabBar {...props} />} backBehavior="history" screenOptions={{ headerShown: false, freezeOnBlur: false }}>
+      <Tab.Screen name="Home" component={taxiOnly ? TaxiHomeTab : HomeTab} />
+      <Tab.Screen name="Wallet" component={taxiOnly ? TaxiWalletTab : WalletTab} />
+      <Tab.Screen name="History" component={taxiOnly ? TaxiHistoryTab : HistoryTab} />
+      <Tab.Screen name="Profile" component={taxiOnly ? TaxiProfileTab : ProfileTab} />
     </Tab.Navigator>
   );
 }

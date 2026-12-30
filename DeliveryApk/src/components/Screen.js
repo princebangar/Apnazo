@@ -8,6 +8,7 @@ import { space, useTheme } from '../theme';
 import AppText from './AppText';
 import Pressable from './Pressable';
 import ThemeToggle from './ThemeToggle';
+import { useTabSpace } from '../utils/tabSpace';
 import NotificationBell from './NotificationBell';
 
 /**
@@ -18,10 +19,11 @@ import NotificationBell from './NotificationBell';
 export default function Screen({ title, subtitle, onBack, right, scroll = true, refreshing, onRefresh, children, bottom, contentStyle, headerless, padded = true, brandBar, overlay }) {
   const { colors, isDark, headerGradient } = useTheme();
   const insets = useSafeAreaInsets();
+  const room = useTabSpace(); // a tab page: the bottom bar floats over it
   const body = scroll ? (
     <ScrollView
       style={{ flex: 1 }}
-      contentContainerStyle={[{ padding: padded ? space.lg : 0, paddingBottom: space.x4 }, contentStyle]}
+      contentContainerStyle={[{ padding: padded ? space.lg : 0, paddingBottom: room ? room + space.lg : space.x4 }, contentStyle]}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
       refreshControl={onRefresh ? <RefreshControl refreshing={Boolean(refreshing)} onRefresh={onRefresh} tintColor={colors.primary} colors={[colors.primary]} /> : undefined}

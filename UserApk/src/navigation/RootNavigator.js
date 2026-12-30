@@ -21,7 +21,6 @@ import {
   CalendarCheck,
   Wrench,
 } from 'lucide-react-native';
-import Svg, { Path } from 'react-native-svg';
 import { DeferredTheme, useTheme, useThemedStyles } from '../theme';
 import { useIsFocused } from '@react-navigation/native';
 import { useGuide } from './GuideContext';
@@ -35,6 +34,8 @@ import ActiveOrderTag from '../components/ActiveOrderTag';
 import { FlightLayer } from '../components/SharedPhoto';
 import OfflineBanner from '../components/OfflineBanner';
 import Press from '../components/Pressable';
+import { ScreenServiceTheme, TabServiceTheme } from './ServiceTheme';
+import SolidTabIcon, { over } from '../components/SolidTabIcon';
 import HomeScreen from '../screens/HomeScreen';
 import SplashScreen from '../screens/SplashScreen';
 import { LoginScreen, SignupScreen } from '../screens/AuthScreens';
@@ -104,19 +105,8 @@ const tabIcons = {
   Catalog: Wrench, // the Services tab of the Services bar (named Catalog so it does not clash with the Services list screen)
 };
 
-/** The open Home tab: a solid house with the door cut out (lucide's House filled in loses its door). Same 24-unit box as lucide. */
-function HomeSolid({ size = 22, color }) {
-  return (
-    <Svg width={size} height={size} viewBox="0 0 24 24">
-      <Path
-        fill={color}
-        d="M12.66 2.26a1 1 0 0 0-1.32 0l-8.5 7.4A1 1 0 0 0 2.5 10.4V20a2 2 0 0 0 2 2h4.25a.75.75 0 0 0 .75-.75V16a2.5 2.5 0 0 1 5 0v5.25c0 .41.34.75.75.75h4.25a2 2 0 0 0 2-2v-9.6a1 1 0 0 0-.34-.74z"
-      />
-    </Svg>
-  );
-}
-// the open tab draws its icon solid (Foodie-style); icons whose inner lines would vanish when filled stay as bold outlines
-const SOLID_TABS = { Wishlist: true, Profile: true, Category: true };
+// the open tab draws its icon solid (Foodie-style); the ones not named here (heart, person, grid, wrench) are simply filled in
+const SOLID = { Home: 'home', Orders: 'orders', Bookings: 'bookings' };
 
 const triggerHaptic = () => haptic('tab'); // 35 ms was still too faint on the test phone: now a firm 50 ms tick (utils/haptics.js)
 
@@ -191,11 +181,7 @@ const TabItem = React.memo(function TabItem({ route, focused, open, v, x, index 
       {/* the active look: the service colour (red on Food, green on Dailyneeds) over the soft tinted pill */}
       <Animated.View pointerEvents="none" style={[s.tabLayer, StyleSheet.absoluteFill, whiteLayer]}>
         <Animated.View style={iconAnim} renderToHardwareTextureAndroid>
-          {route.name === 'Home' ? (
-            <HomeSolid size={23} color={v.ink} />
-          ) : (
-            <Icon size={22} color={v.ink} strokeWidth={2.2} fill={SOLID_TABS[route.name] ? v.ink : 'none'} />
-          )}
+          <SolidTabIcon name={SOLID[route.name]} Icon={Icon} color={v.ink} cut={over(v.tint, colors.surface)} />
         </Animated.View>
         <Text style={[s.label, s.labelOn, { color: v.ink }]} numberOfLines={1}>
           {label}
@@ -317,7 +303,7 @@ const tabPage = Screen =>
     if (!page.current) page.current = <Screen {...props} />;
     return (
       <DeferredTheme active={focused}>
-        {page.current}
+        {Screen === HomeScreen ? page.current : <TabServiceTheme>{page.current}</TabServiceTheme>}
       </DeferredTheme>
     );
   }, never);
@@ -380,9 +366,13 @@ export default function RootNavigator() {
     </View>
   );
 }
+// Home has its own colours per service, and Login / Signup the admin's; every other page wears the colour of the service it was opened from.
+const OWN_COLOURS = ['Tabs', 'Login', 'Signup'];
+const screenLayout = ({ route, children }) => (OWN_COLOURS.includes(route.name) ? children : <ScreenServiceTheme route={route}>{children}</ScreenServiceTheme>);
+
 function AppStack() {
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false, freezeOnBlur: true }}>
+    <Stack.Navigator screenLayout={screenLayout} screenOptions={{ headerShown: false, freezeOnBlur: true }}>
       <Stack.Screen name="Tabs" component={Tabs} />
       <Stack.Screen name="Food" component={FoodScreen} />
       <Stack.Screen name="Restaurant" component={RestaurantScreen} options={{ animation: 'fade' }} getId={({ params }) => (params && params.id ? String(params.id) : undefined)} />

@@ -26,6 +26,7 @@ import { haptic } from '../utils/haptics';
 const DIALOG_ICONS = { logout: LogOut, power: Power, delete: Trash2, alert: AlertCircle, veg: Leaf };
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { radius, shadow, useTheme, useThemedStyles } from '../theme';
+import { LiveServiceTheme } from '../navigation/ServiceTheme';
 
 /**
  * Small shared pieces in the app's own look (orange, rounded, soft shadow): loading skeleton, empty and error states, a button with a
@@ -135,9 +136,41 @@ export function Btn({ title, onPress, loading, disabled, outline, small, style, 
 
 const DialogCtx = createContext({ confirm: () => Promise.resolve(false) });
 
+/** The card of the confirm dialog, in the colour of the service the customer is in. */
+function DialogCard({ dialog, pop, close }) {
+  const { colors } = useTheme();
+  const d = useThemedStyles(makeD);
+  return (
+    <Animated.View
+      style={[d.box, { opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) }] }]}
+      accessibilityViewIsModal
+    >
+      {DIALOG_ICONS[dialog.icon] ? (
+        // a soft badge with a fainter ring around it
+        <View style={d.iconRing}>
+          <View style={[StyleSheet.absoluteFill, d.iconRingFill, { backgroundColor: dialog.destructive ? colors.dangerLight : colors.primaryLight }]} />
+          <View style={[d.iconWrap, { backgroundColor: dialog.destructive ? colors.dangerLight : colors.primaryLight }]}>
+            {React.createElement(DIALOG_ICONS[dialog.icon], { size: 28, color: dialog.destructive ? colors.danger : colors.primary })}
+          </View>
+        </View>
+      ) : null}
+      <Text style={[d.title, !!dialog.icon && d.centered]}>{dialog.title}</Text>
+      {dialog.body ? <Text style={[d.body, !!dialog.icon && d.bodyFixed]}>{dialog.body}</Text> : null}
+      <View style={d.row}>
+        <Btn title={dialog.cancelLabel || 'Cancel'} outline small onPress={() => close(false)} style={d.btn} />
+        <Btn
+          title={dialog.confirmLabel || 'OK'}
+          small
+          onPress={() => close(true)}
+          style={[d.btn, dialog.destructive && { backgroundColor: colors.danger }]}
+        />
+      </View>
+    </Animated.View>
+  );
+}
+
 /** App-wide confirmation: `await confirm({ title, body, confirmLabel, cancelLabel, destructive })` resolves true when confirmed. */
 export function DialogProvider({ children }) {
-  const { colors } = useTheme();
   const d = useThemedStyles(makeD);
   const [dialog, setDialog] = useState(null);
   const resolver = useRef(null);
@@ -167,33 +200,7 @@ export function DialogProvider({ children }) {
       {children}
       <Modal visible={!!dialog} transparent animationType="fade" onRequestClose={() => close(false)}>
         <View style={d.wrap}>
-          {dialog ? (
-            <Animated.View
-              style={[d.box, { opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) }] }]}
-              accessibilityViewIsModal
-            >
-              {DIALOG_ICONS[dialog.icon] ? (
-                // a soft badge with a fainter ring around it
-                <View style={d.iconRing}>
-                  <View style={[StyleSheet.absoluteFill, d.iconRingFill, { backgroundColor: dialog.destructive ? colors.dangerLight : colors.primaryLight }]} />
-                  <View style={[d.iconWrap, { backgroundColor: dialog.destructive ? colors.dangerLight : colors.primaryLight }]}>
-                    {React.createElement(DIALOG_ICONS[dialog.icon], { size: 28, color: dialog.destructive ? colors.danger : colors.primary })}
-                  </View>
-                </View>
-              ) : null}
-              <Text style={[d.title, !!dialog.icon && d.centered]}>{dialog.title}</Text>
-              {dialog.body ? <Text style={[d.body, !!dialog.icon && d.bodyFixed]}>{dialog.body}</Text> : null}
-              <View style={d.row}>
-                <Btn title={dialog.cancelLabel || 'Cancel'} outline small onPress={() => close(false)} style={d.btn} />
-                <Btn
-                  title={dialog.confirmLabel || 'OK'}
-                  small
-                  onPress={() => close(true)}
-                  style={[d.btn, dialog.destructive && { backgroundColor: colors.danger }]}
-                />
-              </View>
-            </Animated.View>
-          ) : null}
+          <LiveServiceTheme>{dialog ? <DialogCard dialog={dialog} pop={pop} close={close} /> : null}</LiveServiceTheme>
         </View>
         <ToastOverlay />
       </Modal>
@@ -273,6 +280,12 @@ const TOASTS = {
 };
 const toastTone = tone => (tone === 'danger' ? 'error' : TOASTS[tone] ? tone : 'info');
 const SWIPE_AWAY = 80;
+
+function ToastAction({ label }) {
+  const { colors } = useTheme();
+  const t = useThemedStyles(makeT);
+  return <Text style={[t.actionText, { color: colors.primary }]}>{label}</Text>;
+}
 
 /**
  * A short message above the bottom bar: `show(text, { tone: 'success' | 'info' | 'warning' | 'error' (or 'danger'), title, duration,
@@ -386,7 +399,7 @@ export function ToastProvider({ children }) {
                   style={t.action}
                   accessibilityRole="button"
                 >
-                  <Text style={[t.actionText, { color: colors.primary }]}>{toast.action.label}</Text>
+                  <LiveServiceTheme><ToastAction label={toast.action.label} /></LiveServiceTheme>
                 </TouchableOpacity>
               ) : null}
             </Animated.View>

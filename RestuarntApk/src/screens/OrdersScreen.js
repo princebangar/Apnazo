@@ -3,6 +3,7 @@ import { View, StyleSheet, ScrollView, FlatList, TouchableOpacity, Share, Refres
 import AppText from '../components/AppText';
 import { AlertCircle, ChefHat, Power, ShoppingBag } from 'lucide-react-native';
 import { useTheme } from '../theme';
+import { useTabSpace } from '../utils/tabSpace';
 import { useRestaurant } from '../context/RestaurantContext';
 import { useVocab } from '../utils/vertical';
 import { Skeleton, SkeletonScreen } from '../components/Skeleton';
@@ -22,6 +23,7 @@ const REFRESH_MS = 30000;
  * compact card. Tapping a card opens the full order; the next step (accept, decline, mark ready) is on the card and on the full order.
  */
 export default function OrdersScreen({ alertAt = null, openOrder = null } = {}) {
+  const room = useTabSpace(); // the bottom bar floats over this page
   const { colors, isDark } = useTheme();
   const M = useMint();
   const V = useVocab();
@@ -195,7 +197,7 @@ export default function OrdersScreen({ alertAt = null, openOrder = null } = {}) 
 
       <FlatList
         style={styles.list}
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={[styles.listContent, { paddingBottom: 24 + room }]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         data={isLoading || (isRemote && remoteState === 'error') ? [] : shown}

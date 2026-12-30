@@ -4,6 +4,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, TouchableOpacity, View } fro
 import AppText from './AppText';
 import { Flame, Leaf, UtensilsCrossed } from 'lucide-react-native';
 import { useTheme } from '../theme';
+import { useTabSpace } from '../utils/tabSpace';
 import { useRestaurant } from '../context/RestaurantContext';
 import { fetchStore99 } from '../api/restaurant';
 import { Skeleton } from './Skeleton';
@@ -35,6 +36,7 @@ const chipsOf = (item, colors, storeName) => {
  * With `categoryId` only that category's dishes show. Combos have their own screen, so they are left out here.
  */
 export default function ItemsPanel({ loading, categoryId }) {
+  const room = useTabSpace(); // the bottom bar floats over this page
   const { colors, isDark } = useTheme();
   const M = useMint();
   const s = useMemo(() => createStyles(isDark, colors, M), [isDark, colors, M]);
@@ -70,7 +72,7 @@ export default function ItemsPanel({ loading, categoryId }) {
 
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 120, gap: 14 }}>
+      <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 80 + room, gap: 14 }}>
         <SearchBar value={query} onChangeText={setQuery} placeholder="Search food items..." />
         <FilterChips
           value={kind}

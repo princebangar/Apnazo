@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import useKeyboardHeight from '../utils/useKeyboardHeight';
 import { Boxes, History, Package, Pencil, RefreshCw, Search, Trash2, X } from 'lucide-react-native';
 import { radius, useTheme } from '../theme';
+import { useTabSpace } from '../utils/tabSpace';
 import { useRestaurant } from '../context/RestaurantContext';
 import { adjustStockApi, fetchStock, fetchStockHistory } from '../api/restaurant';
 import { imageUri } from '../utils/imageUri';
@@ -42,6 +43,7 @@ const chipsOf = (item, colors) => {
 
 /** Quick Commerce: the store's products with the stock of every unit, filters, search, stock adjust and history. */
 export default function StockPanel({ loading: menuLoading }) {
+  const room = useTabSpace(); // the bottom bar floats over this page
   const { colors } = useTheme();
   const s = useMemo(() => createStyles(colors), [colors]);
   const { menuItems, toggleItemStock, removeDish } = useRestaurant();
@@ -273,7 +275,7 @@ export default function StockPanel({ loading: menuLoading }) {
 
       <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl refreshing={refreshing} onRefresh={pull} tintColor={colors.primary} colors={[colors.primary]} />}>
         {body()}
-        <View style={{ height: 40 }} />
+        <View style={{ height: 80 + room }} />
       </ScrollView>
 
       <AddFab style={{ right: 4 }} onPress={() => setSheet({ open: true, item: null })} label="New product" />

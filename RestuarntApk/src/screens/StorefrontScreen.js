@@ -5,12 +5,14 @@ import OutletLogo from '../components/OutletLogo';
 import LinearGradient from 'react-native-linear-gradient';
 import { ArrowRight, Clock, ImagePlus, MapPin, Pencil, Phone, Star, UtensilsCrossed } from 'lucide-react-native';
 import { radius, useTheme } from '../theme';
+import { useTabSpace } from '../utils/tabSpace';
 import { useRestaurant } from '../context/RestaurantContext';
 import { useVocab } from '../utils/vertical';
 import { useHeaderGradient } from '../utils/headerGradient';
 import { imageUri } from '../utils/imageUri';
 import { Skeleton } from '../components/Skeleton';
 import HubScreen from './HubScreen';
+import { appVersion } from '../utils/appVersion';
 import { fs, lh, fw } from '../theme/typography';
 
 const reviewsLabel = n => (n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, '')}k` : String(n));
@@ -20,6 +22,7 @@ const reviewsLabel = n => (n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, 
  * then every setting and shortcut the old Explore screen had, stacked below.
  */
 export default function StorefrontScreen({ onNavigate }) {
+  const room = useTabSpace(); // the bottom bar floats over this page
   const { colors } = useTheme();
   const gradient = useHeaderGradient();
   const { isQc } = useVocab();
@@ -30,7 +33,7 @@ export default function StorefrontScreen({ onNavigate }) {
   const prep = profile.prepTimeBufferMinutes > 0 ? `${profile.prepTimeBufferMinutes} min` : '—';
 
   return (
-    <ScrollView style={s.screen} contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
+    <ScrollView style={s.screen} contentContainerStyle={[s.content, { paddingBottom: 24 + room }]} showsVerticalScrollIndicator={false}>
       <ImageBackground source={profile.coverImage ? { uri: imageUri(profile.coverImage) } : undefined} style={s.cover} imageStyle={s.coverImg}>
         {!profile.coverImage && <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />}
         <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.45)']} style={StyleSheet.absoluteFill} pointerEvents="none" />
@@ -129,6 +132,7 @@ export default function StorefrontScreen({ onNavigate }) {
         <View style={s.manage}>
           <HubScreen onNavigate={onNavigate} />
         </View>
+        <AppText style={s.version}>Version {appVersion()}</AppText>
     </ScrollView>
   );
 }
@@ -136,6 +140,7 @@ export default function StorefrontScreen({ onNavigate }) {
 const createStyles = colors => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   content: { paddingBottom: 30 },
+  version: { color: colors.textMuted, fontSize: fs.label, textAlign: 'center', marginTop: 14 },
   cover: { height: 190, backgroundColor: colors.surfaceLight },
   coverImg: { resizeMode: 'cover' },
   addCover: { position: 'absolute', alignSelf: 'center', top: 58, flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: 16, borderRadius: radius.pill, borderWidth: 1, borderColor: 'rgba(255,255,255,0.45)', backgroundColor: 'rgba(255,255,255,0.14)' },

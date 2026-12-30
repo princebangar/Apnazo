@@ -6,6 +6,7 @@ import { radius, space, useTheme } from '../../theme';
 import { fetchTaxiHistory } from '../../api/taxi';
 import { dateTimeLabel, rupees } from '../../utils/format';
 import { errorText } from '../../utils/errorText';
+import { useTabSpace } from '../../utils/tabSpace';
 import AppText from '../../components/AppText';
 import Badge from '../../components/Badge';
 import Card from '../../components/Card';
@@ -27,6 +28,7 @@ const typeLabel = r => {
 };
 
 export default function TaxiHistory() {
+  const room = useTabSpace();
   const { colors } = useTheme();
   const [filter, setFilter] = useState('');
   const [rows, setRows] = useState(null);
@@ -62,7 +64,7 @@ export default function TaxiHistory() {
         <FlatList
           data={rows}
           keyExtractor={r => String(r.id || r._id)}
-          contentContainerStyle={{ paddingHorizontal: space.lg, paddingBottom: space.x4 }}
+          contentContainerStyle={{ paddingHorizontal: space.lg, paddingBottom: space.x4 + room }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} colors={[colors.primary]} />}
           ListEmptyComponent={<EmptyState icon={Car} title="No trips yet" message="Rides and parcels you take will show up here." />}
           onEndReached={() => { if (more) load(filter, page + 1, true); }}

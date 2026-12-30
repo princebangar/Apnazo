@@ -2,15 +2,9 @@ import React, { createContext, useCallback, useContext, useEffect, useLayoutEffe
 import { loadPref, savePref } from '../utils/storage';
 
 const MODE_KEY = 'pref.themeMode';
-const ACCENT_KEY = 'pref.accent';
 
-export const USER_ACCENT_PRESETS = [
-  { id: 'orange', name: 'Apnazo Orange', color: '#FF6B00', dark: '#E05500', light: '#FFF4EC', gradient: ['#FF7A1A', '#FF5100'] },
-  { id: 'green', name: 'Fresh Emerald', color: '#059669', dark: '#047857', light: '#ECFDF5', gradient: ['#10B981', '#059669'] },
-  { id: 'blue', name: 'Speed Sapphire', color: '#2563EB', dark: '#1D4ED8', light: '#EFF6FF', gradient: ['#3B82F6', '#1D4ED8'] },
-  { id: 'purple', name: 'Elite Violet', color: '#7C3AED', dark: '#6D28D9', light: '#F5F3FF', gradient: ['#8B5CF6', '#6D28D9'] },
-  { id: 'rose', name: 'Cherry Ruby', color: '#E11D48', dark: '#BE123C', light: '#FFF1F2', gradient: ['#F43F5E', '#BE123C'] },
-];
+/** The app's own colour (buttons, links, the profile header). One for everyone: the customer no longer picks it. */
+export const ACCENT = { color: '#E11D48', dark: '#BE123C', light: '#FFF1F2', gradient: ['#F43F5E', '#BE123C'] };
 
 export const userLightPalette = {
   bg: '#F8F9FA',
@@ -112,11 +106,12 @@ const createStore = (initial) => {
 const ZoneContext = createContext(null);
 const noSubscribe = () => () => {};
 
-// One colours object per (mode, accent), built once and reused. A new object on every toggle would miss the style cache in
+// One colours object per mode, built once and reused. A new object on every toggle would miss the style cache in
 // useThemedStyles and rebuild every StyleSheet of every mounted screen; with a stable object, flipping back is a cache hit.
 const colorsCache = new Map();
-function buildColors(isDark, accent) {
-  const key = `${isDark ? 'd' : 'l'}:${accent.id}`;
+function buildColors(isDark) {
+  const accent = ACCENT;
+  const key = isDark ? 'dark' : 'light';
   let c = colorsCache.get(key);
   if (!c) {
     const base = isDark ? userDarkPalette : userLightPalette;
@@ -138,18 +133,12 @@ function buildColors(isDark, accent) {
 
 export const ThemeProvider = ({ children }) => {
   const [isDark, setIsDark] = useState(false);
-  const [accentId, setAccentId] = useState('orange');
   // the customer's choice is kept on the phone
   useEffect(() => {
     loadPref(MODE_KEY, 'light').then(m => setIsDark(m === 'dark'));
-    loadPref(ACCENT_KEY, 'orange').then(a => setAccentId(a));
   }, []);
 
-  const activeAccent = useMemo(() => {
-    return USER_ACCENT_PRESETS.find((a) => a.id === accentId) || USER_ACCENT_PRESETS[0];
-  }, [accentId]);
-
-  const colors = useMemo(() => buildColors(isDark, activeAccent), [isDark, activeAccent]);
+  const colors = useMemo(() => buildColors(isDark), [isDark]);
 
   // stable functions and a memoized value: nearly every component reads this context, so a new object on each render would re-render them all
   // the flip itself is the only thing done before the repaint; saving the choice waits until the new colours are on screen
@@ -165,22 +154,15 @@ export const ThemeProvider = ({ children }) => {
     setIsDark(mode === 'dark');
     savePref(MODE_KEY, mode === 'dark' ? 'dark' : 'light');
   }, []);
-  const setAccent = useCallback((id) => {
-    setAccentId(id);
-    savePref(ACCENT_KEY, id);
-  }, []);
   const themeValue = useMemo(
     () => ({
       isDark,
       mode: isDark ? 'dark' : 'light',
       toggleTheme,
       setThemeMode,
-      accent: activeAccent,
-      setAccent,
-      accents: USER_ACCENT_PRESETS,
       colors,
     }),
-    [isDark, toggleTheme, setThemeMode, activeAccent, setAccent, colors],
+    [isDark, toggleTheme, setThemeMode, colors],
   );
 
   // the root zone: its store holds the live theme, and is told after the commit so the open page repaints first
@@ -197,6 +179,23 @@ export const ThemeProvider = ({ children }) => {
  * Re-colours the brand inside one part of the app (the log in and sign up screens use the admin's colours). `brand` is
  * { primary, dark, light, gradient: [from, to], glow }; anything missing keeps the app's own colour. Light/dark mode is untouched.
  */
+// one colours object per (brand, palette), kept: a new one for every page that opens would build all its styles again (see styleCache)
+const brandColors = new WeakMap();
+const brandedColors = (colors, isDark, brand) => {
+  let byPalette = brandColors.get(brand);
+  if (!byPalette) brandColors.set(brand, (byPalette = new WeakMap()));
+  let c = byPalette.get(colors);
+  if (!c) {
+    c = { ...colors };
+    if (brand.primary) { c.primary = brand.primary; c.orange = brand.primary; }
+    if (brand.dark) c.primaryDark = brand.dark;
+    if (brand.light) c.primaryLight = isDark ? brand.glow || c.primaryLight : brand.light;
+    if (brand.gradient) c.primaryGradient = brand.gradient;
+    if (brand.glow) c.primaryGlow = brand.glow;
+    byPalette.set(colors, c);
+  }
+  return c;
+};
 export const ThemeOverride = ({ brand, children }) => {
   const parent = useContext(ZoneContext);
   const store = useMemo(() => {
@@ -205,17 +204,11 @@ export const ThemeOverride = ({ brand, children }) => {
     let lastOut = null;
     const derive = (p) => {
       if (p === lastIn) return lastOut;
-      const c = { ...p.colors };
-      if (brand.primary) { c.primary = brand.primary; c.orange = brand.primary; }
-      if (brand.dark) c.primaryDark = brand.dark;
-      if (brand.light) c.primaryLight = p.isDark ? brand.glow || c.primaryLight : brand.light;
-      if (brand.gradient) c.primaryGradient = brand.gradient;
-      if (brand.glow) c.primaryGlow = brand.glow;
       lastIn = p;
-      lastOut = { ...p, colors: c };
+      lastOut = { ...p, colors: brandedColors(p.colors, p.isDark, brand) };
       return lastOut;
     };
-    return { get: () => derive(parent.get()), subscribe: parent.subscribe };
+    return { get: () => derive(parent.get()), subscribe: parent.subscribe, get hidden() { return parent.hidden; } };
   }, [parent, brand]);
   return <ZoneContext.Provider value={store}>{children}</ZoneContext.Provider>;
 };
@@ -278,17 +271,14 @@ const FALLBACK = {
   mode: 'light',
   toggleTheme: () => {},
   setThemeMode: () => {},
-  accent: USER_ACCENT_PRESETS[0],
-  setAccent: () => {},
-  accents: USER_ACCENT_PRESETS,
   colors: {
     ...userLightPalette,
-    primary: USER_ACCENT_PRESETS[0].color,
-    primaryDark: USER_ACCENT_PRESETS[0].dark,
-    primaryLight: USER_ACCENT_PRESETS[0].light,
-    primaryGradient: USER_ACCENT_PRESETS[0].gradient,
-    primaryGlow: 'rgba(255, 107, 0, 0.25)',
-    orange: USER_ACCENT_PRESETS[0].color,
+    primary: ACCENT.color,
+    primaryDark: ACCENT.dark,
+    primaryLight: ACCENT.light,
+    primaryGradient: ACCENT.gradient,
+    primaryGlow: 'rgba(225, 29, 72, 0.25)',
+    orange: ACCENT.color,
   },
 };
 const getFallback = () => FALLBACK;
@@ -301,7 +291,7 @@ export const useTheme = () => {
 
 /**
  * Styles that follow the theme: `const s = useThemedStyles(makeStyles)` where `const makeStyles = colors => StyleSheet.create({...})`.
- * The styles are built again only when the light/dark mode or the accent colour changes.
+ * The styles are built again only when the light/dark mode changes.
  */
 // one StyleSheet per (style factory, palette), shared by every instance: thirty cards on a list build their styles once, not thirty times
 const styleCache = new WeakMap();

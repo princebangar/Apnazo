@@ -11,6 +11,7 @@ import { Alert } from '../../components/AppAlert';
 import * as worker from '../../api/worker';
 import { Button, Chip, Field, GhostButton } from '../auth/ui';
 import TabBar from '../../components/TabBar';
+import { tabBarTop } from '../../utils/tabSpace';
 import useKeyboardHeight from '../../utils/useKeyboardHeight';
 import useWorkerJobs from './useWorkerJobs';
 import HomeTab from './HomeTab';
@@ -22,9 +23,9 @@ import { OverlayPrompt, OverlayRow, BackgroundRunRow } from '../../components/Ov
 import { startPush } from '../../utils/push';
 
 const TABS = [
-  { key: 'home', label: 'Home', Icon: House },
-  { key: 'bookings', label: 'Bookings', Icon: ClipboardList },
-  { key: 'earnings', label: 'Earnings', Icon: Wallet },
+  { key: 'home', label: 'Home', Icon: House, solid: 'home' },
+  { key: 'bookings', label: 'Bookings', Icon: ClipboardList, solid: 'orders' },
+  { key: 'earnings', label: 'Earnings', Icon: Wallet, solid: 'wallet' },
   { key: 'profile', label: 'Profile', Icon: User },
 ];
 
@@ -214,7 +215,7 @@ export default function WorkerHomeScreen() {
     onTouchEnd: () => setTimeout(reveal, 250), // a tap may have moved the focus to another field
     keyboardShouldPersistTaps: 'handled',
     showsVerticalScrollIndicator: false,
-    contentContainerStyle: { paddingTop: 16, paddingHorizontal: 16, paddingBottom: kb ? 140 : 24 }, // room to lift the last field above the keyboard
+    contentContainerStyle: { paddingTop: 16, paddingHorizontal: 16, paddingBottom: kb ? 140 : 24 + tabBarTop(insets.bottom) }, // room to lift the last field above the keyboard
   });
   const refresh = <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />;
   const onHelp = j => setSupport({ bookingId: j.id, bookingNumber: j.number, serviceName: j.service?.name });

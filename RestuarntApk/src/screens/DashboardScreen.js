@@ -3,6 +3,7 @@ import { View, StyleSheet, ScrollView, RefreshControl, TouchableOpacity } from '
 import AppText from '../components/AppText';
 import { AlertCircle } from 'lucide-react-native';
 import { useTheme } from '../theme';
+import { useTabSpace } from '../utils/tabSpace';
 import { useRestaurant } from '../context/RestaurantContext';
 import OnlineCard from './dashboard/OnlineCard';
 import ActionStrip from './dashboard/ActionStrip';
@@ -15,6 +16,7 @@ import { fs, fw } from '../theme/typography';
  * earnings, stock alerts, performance, and four shortcuts. The top bar above it carries the logo, outlet, switcher, bell and profile.
  */
 export default function DashboardScreen({ onNavigate }) {
+  const room = useTabSpace(); // the bottom bar floats over this page
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const { loadStatus, loadError, reload, reloadDashboard, viewAll } = useRestaurant();
@@ -44,14 +46,14 @@ export default function DashboardScreen({ onNavigate }) {
   // "All outlets" from the switcher: only the cross-outlet card; tapping an outlet in it opens that outlet.
   if (viewAll) {
     return (
-      <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 40 }} showsVerticalScrollIndicator={false} refreshControl={refresh}>
+      <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 24 + room }} showsVerticalScrollIndicator={false} refreshControl={refresh}>
         <OutletsCard onNavigate={onNavigate} />
       </ScrollView>
     );
   }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 40 }} showsVerticalScrollIndicator={false} refreshControl={refresh}>
+    <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 24 + room }} showsVerticalScrollIndicator={false} refreshControl={refresh}>
       <OnlineCard />
       <ActionStrip onNavigate={onNavigate} />
       <TodayGrid />

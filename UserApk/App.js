@@ -18,6 +18,7 @@ import { DialogProvider, ToastProvider, useToast } from './src/components/Kit';
 import UserGuideOverlay from './src/components/UserGuideOverlay';
 import ModulesGate from './src/components/ServiceUnavailable';
 import { navigationRef } from './src/navigation/ref';
+import { MinBottomInset } from './src/utils/safeArea';
 import { setForegroundPushHandler, startPush, onPushOpened } from './src/utils/push';
 import { startAppUpdateChecks } from './src/utils/appUpdate';
 
@@ -82,6 +83,7 @@ export default function App() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
+        <MinBottomInset>
         <ThemeProvider>
           <PaperThemeProvider>
           <DialogProvider>
@@ -114,6 +116,7 @@ export default function App() {
           </DialogProvider>
           </PaperThemeProvider>
         </ThemeProvider>
+        </MinBottomInset>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

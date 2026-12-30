@@ -278,7 +278,7 @@ export function CheckoutScreen() {
         <EmptyState
           title="Your cart is empty"
           body="Add something to your cart to check out."
-          actionLabel={lastVertical === 'qc' ? 'Browse Dailyneeds' : 'Browse food'}
+          actionLabel={lastVertical === 'qc' ? 'Browse Grocery' : 'Browse food'}
           onAction={() => {
             requestService(lastVertical === 'qc' ? 'grocery' : 'food');
             goToTab('Home');

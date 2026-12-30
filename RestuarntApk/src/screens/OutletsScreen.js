@@ -11,6 +11,7 @@ const WAVE = 28;
 const CARD_BG = '#F8FCFA';
 
 import { radius, useTheme } from '../theme';
+import { useTabSpace } from '../utils/tabSpace';
 import { useRestaurant } from '../context/RestaurantContext';
 import { imageUri } from '../utils/imageUri';
 import { useVocab } from '../utils/vertical';
@@ -57,6 +58,7 @@ function Stat({ label, value, tone, icon: Icon, iconStroke = 2 }) {
 
 /** Outlet card matching the target mock exactly */
 export default function OutletsScreen({ onNavigate }) {
+  const room = useTabSpace(); // the bottom bar floats over this page
   const { colors, isDark } = useTheme();
   const mint = useMint();
   const cardBg = isDark ? colors.cardBg : CARD_BG;
@@ -132,7 +134,7 @@ export default function OutletsScreen({ onNavigate }) {
       </Svg>
 
       <ScrollView
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, { paddingBottom: 80 + room }]}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} colors={[colors.primary]} />}
       >
@@ -365,7 +367,7 @@ export default function OutletsScreen({ onNavigate }) {
       {/* Floating Action Button (FAB) */}
       {!qc && !loading && (
         <TouchableOpacity
-          style={[styles.fab, dk.fab]}
+          style={[styles.fab, dk.fab, room > 0 && { bottom: room + 12 }]}
           onPress={() => setAdding(true)}
           activeOpacity={0.85}
           accessibilityRole="button"
