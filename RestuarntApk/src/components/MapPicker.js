@@ -21,8 +21,17 @@ const placeParts = a => ({
   pincode: (a?.postcode || '').replace(/\D/g, '').slice(0, 6),
 });
 
-/** Address of a point: { text, city, state, pincode }, or null when it cannot be looked up. */
+/**
+ * Address of a point: { text, city, state, pincode }, or null when it cannot be looked up. The server asks Google (street level);
+ * OpenStreetMap, which is thin on Indian streets ("Juni Indore Tahsil"), is the fallback.
+ */
 export const reverseGeocode = async (latitude, longitude) => {
+  try {
+    const d = await publicApi(`/geo/reverse?lat=${latitude}&lng=${longitude}`);
+    if (d?.found) return { text: d.text || '', city: d.city || '', state: d.state || '', pincode: d.pincode || '' };
+  } catch (e) {
+    // the free lookup below still answers
+  }
   try {
     const r = await fetch(`${NOMINATIM}/reverse?format=jsonv2&addressdetails=1&zoom=18&lat=${latitude}&lon=${longitude}`, { headers: HEADERS });
     const j = await r.json();

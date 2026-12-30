@@ -81,7 +81,7 @@ describe('orders: what the cards are told', () => {
             assert.equal(d.drop, '12 MG Road, Indore');
             assert.equal(d.earning, 42);
             assert.equal(d.pay, 'cash');
-            assert.ok(d.km > 1 && d.km < 2, `km ${d.km}`);
+            assert.ok(d.km > 2 && d.km < 2.2, `about 1.5 km straight x 1.4: ${d.km}`);
             assert.ok(d.expiresInSeconds > 50 && d.expiresInSeconds <= 60);
             assert.deepEqual(readPass(`order:${vertical}`, d.pass), { id: String(o._id), who: rider });
         });

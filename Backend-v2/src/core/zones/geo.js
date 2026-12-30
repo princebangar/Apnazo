@@ -16,6 +16,11 @@ export function haversineKm(lat1, lon1, lat2, lon2) {
     return EARTH_RADIUS_KM * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
+/** How much longer the road is than the straight line, on average (1.2 to 1.6 on Indore's streets). */
+export const ROAD_FACTOR = 1.4;
+/** About how far the road is, in km, where Google is not asked (lists, request cards). The bill measures the real road. */
+export const roadKmEstimate = (lat1, lon1, lat2, lon2) => haversineKm(lat1, lon1, lat2, lon2) * ROAD_FACTOR;
+
 /** [lng, lat] of anything with `location.coordinates`, or null when it is not a usable pair. */
 export function extractCoords(addressLike) {
     const coords = addressLike?.location?.coordinates;

@@ -8,7 +8,7 @@ const getPosition = options =>
   });
 
 /**
- * Current GPS fix as { latitude, longitude }. Throws an Error with a message the user can act on.
+ * Current GPS fix as { latitude, longitude, accuracy } (accuracy in metres). Throws an Error with a message the user can act on.
  * `purpose` fills the permission message, e.g. "place your restaurant on the map".
  */
 export async function getCurrentCoords(purpose = 'use your location') {
@@ -52,5 +52,5 @@ export async function getCurrentCoords(purpose = 'use your location') {
       throw new Error('Could not get your location. Go near a window or open area, make sure GPS is on, and try again.');
     }
   }
-  return { latitude: pos.coords.latitude, longitude: pos.coords.longitude };
+  return { latitude: pos.coords.latitude, longitude: pos.coords.longitude, accuracy: pos.coords.accuracy };
 }

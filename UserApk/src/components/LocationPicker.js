@@ -14,11 +14,12 @@ import { getCurrentCoords, reverseGeocode, suggestPlaces, placePosition, placeSe
  * Full-screen map to choose a place: drag the map under the centre pin, search a place, or jump to the current location.
  * `onPick({ lat, lng, address })` gets the point and the street address found for it (`address` may be null offline).
  * `initial` is { lat, lng } to start on; without it the map opens on the phone's location when allowed.
+ * `note` says why the map was opened ("Move the pin to your door"), shown above the confirm button.
  *
  * Drawn in the app's own window (Paper Portal, above every screen) and not in a <Modal>: on Android the Google map inside a
  * Modal's separate window let the screen behind show through it.
  */
-export default function LocationPicker({ visible, title = 'Choose location', confirmLabel = 'Confirm location', initial, onPick, onClose }) {
+export default function LocationPicker({ visible, title = 'Choose location', confirmLabel = 'Confirm location', initial, note = '', onPick, onClose }) {
   const { colors, isDark } = useTheme();
   const mapStyle = useMapStyle();
   const s = useThemedStyles(makeStyles);
@@ -205,11 +206,16 @@ export default function LocationPicker({ visible, title = 'Choose location', con
           ) : null}
         </View>
 
-        <Press onPress={locate} disabled={locating} accessibilityLabel="Use my current location" style={[s.locate, { bottom: insets.bottom + 210 }]}>
+        <Press onPress={locate} disabled={locating} accessibilityLabel="Use my current location" style={[s.locate, { bottom: insets.bottom + (note ? 250 : 210) }]}>
           {locating ? <ActivityIndicator color={colors.primary} /> : <LocateFixed size={22} color={colors.primary} />}
         </Press>
 
         <View style={[s.sheet, { paddingBottom: insets.bottom + 14 }]}>
+          {note ? (
+            <Text style={s.note} accessibilityLiveRegion="polite">
+              {note}
+            </Text>
+          ) : null}
           <Text style={s.sheetLabel}>Selected location</Text>
           {looking ? (
             <Text style={s.sheetText}>Finding the address…</Text>
@@ -225,7 +231,7 @@ export default function LocationPicker({ visible, title = 'Choose location', con
               {error}
             </Text>
           ) : null}
-          <Btn title={confirmLabel} disabled={!point || looking} onPress={() => point && onPick({ lat: point.lat, lng: point.lng, address })} style={{ marginTop: 14 }} />
+          <Btn title={confirmLabel} disabled={!point || looking} onPress={() => point && onPick({ lat: point.lat, lng: point.lng, address })} style={{ marginTop: 14, backgroundColor: colors.primary /* the Portal draws it outside this service's theme */ }} />
         </View>
       </View>
     </Portal>
@@ -258,6 +264,7 @@ const makeStyles = colors => StyleSheet.create({
   resultText: { fontSize: 12, color: colors.textSecondary },
   locate: { position: 'absolute', right: 16, width: 48, height: 48, borderRadius: 24, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', ...shadow },
   sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.surface, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, padding: 16, ...shadow },
+  note: { fontSize: 14, fontWeight: '700', color: colors.primary, marginBottom: 10 },
   sheetLabel: { fontSize: 12, color: colors.textSecondary },
   sheetText: { fontSize: 14, fontWeight: '600', color: colors.text, marginTop: 4, minHeight: 40 },
   error: { fontSize: 12, color: colors.danger, marginTop: 8 },

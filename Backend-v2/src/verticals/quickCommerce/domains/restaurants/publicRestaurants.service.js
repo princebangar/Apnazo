@@ -1,7 +1,7 @@
 import { openingStatus, pauseStatus } from '../../../../core/hours/openingHours.js';
 import mongoose from 'mongoose';
 import { ApiError } from '../../../../platform/errors/ApiError.js';
-import { haversineKm } from '../../../../core/zones/geo.js';
+import { roadKmEstimate } from '../../../../core/zones/geo.js';
 import { QCSeller } from './restaurant.model.js';
 import { QCItem } from '../menu/food.model.js';
 import { QCCategory } from '../menu/category.model.js';
@@ -57,7 +57,7 @@ const shape = (r, from = null) => {
     }
     delete out.rushMode;
     if (from && Array.isArray(coords) && coords.length === 2) {
-        out.distanceKm = Math.round(haversineKm(from.lat, from.lng, coords[1], coords[0]) * 10) / 10;
+        out.distanceKm = Math.round(roadKmEstimate(from.lat, from.lng, coords[1], coords[0]) * 10) / 10;
     }
     return out;
 };

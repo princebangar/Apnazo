@@ -1,4 +1,4 @@
-import { distanceKm } from '../utils/geo';
+import { roadKm } from '../utils/geo';
 import { num } from '../utils/format';
 
 /**
@@ -69,9 +69,9 @@ export const mapOrder = (o, vertical) => {
 
 /** Fill in the legs: rider -> pickup, pickup -> drop, total, from the rider's position. */
 export const withDistances = (order, from) => {
-  const toPickup = distanceKm(from, order.pickup.point);
-  const pickupToDrop = distanceKm(order.pickup.point, order.drop.point);
-  const toDrop = distanceKm(from, order.drop.point);
+  const toPickup = roadKm(from, order.pickup.point);
+  const pickupToDrop = roadKm(order.pickup.point, order.drop.point);
+  const toDrop = roadKm(from, order.drop.point);
   return { ...order, km: { toPickup, pickupToDrop, toDrop, total: toPickup != null && pickupToDrop != null ? toPickup + pickupToDrop : pickupToDrop } };
 };
 

@@ -429,9 +429,9 @@ describe('food customer extras over HTTP (zones, fees, referrals, safety, suppor
             assert.equal((await call('GET', `/food/orders/${o._id}/payments`, { auth: otherToken })).status, 404);
         });
 
-        test('routeFor: polyline from Directions with the server key, cached; a Directions failure still answers', async () => {
+        test('routeFor: polyline from Google with the server key, cached; a Google failure still answers', async () => {
             let calls = 0;
-            const fetchImpl = async (url) => { calls += 1; assert.ok(url.includes('key=SERVER')); return { json: async () => ({ status: 'OK', routes: [{ overview_polyline: { points: 'abc' }, legs: [{ duration: { value: 600 }, distance: { value: 2500 } }] }] }) }; };
+            const fetchImpl = async (url, o) => { calls += 1; assert.equal(o.headers['X-Goog-Api-Key'], 'SERVER'); return { json: async () => ({ routes: [{ polyline: { encodedPolyline: 'abc' }, duration: '600s', distanceMeters: 2500 }] }) }; };
             const routes = createOrderRoute({ fetchImpl, mapSettings: { getDistanceMatrixApiKey: async () => 'SERVER' } });
             const order = { _id: 'o1', orderStatus: 'preparing', restaurantId: { location: { coordinates: [75.8, 22.7] } }, deliveryAddress: { location: { coordinates: [75.85, 22.72] } } };
             const a = await routes.routeFor({ order, origin: { lat: 22.71, lng: 75.81 } });

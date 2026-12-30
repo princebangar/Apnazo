@@ -21,6 +21,7 @@ const DAYS = [['Mon', 'Monday'], ['Tue', 'Tuesday'], ['Wed', 'Wednesday'], ['Thu
 const CUISINES = ['North Indian', 'South Indian', 'Chinese', 'Fast Food', 'Pizza', 'Biryani', 'Desserts', 'Beverages', 'Street Food', 'Healthy', 'Bakery', 'Cafe'];
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 const MOBILE = /^[6-9]\d{9}$/;
+const ROUGH_M = 100; // metres: a position less sure than this is not a shop door
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const srcOf = v => (typeof v === 'string' ? v : v?.uri || '');
@@ -156,8 +157,12 @@ export default function OutletSetupScreen({ onNavigate, outletId }) {
   const locate = async () => {
     setLocating(true);
     try {
-      const { latitude, longitude } = await getCurrentCoords(`place your ${V.outlet} on the map`);
+      const { latitude, longitude, accuracy } = await getCurrentCoords(`place your ${V.outlet} on the map`);
       setF(p => ({ ...p, latitude, longitude }));
+      if (accuracy > ROUGH_M) { // indoors the phone may only know the area: the owner puts the pin on the door
+        setMapOpen(true);
+        showToast?.({ type: 'error', title: 'Check the pin', message: 'Your phone gave only a rough position. Move the pin to the exact place.', duration: 4500 });
+      }
       const a = await reverseGeocode(latitude, longitude);
       setLocAddress(a?.text || '');
       if (a) setF(p => ({ ...p, formattedAddress: a.text || p.formattedAddress, city: p.city.trim() ? p.city : a.city, state: p.state.trim() ? p.state : a.state, pincode: p.pincode ? p.pincode : a.pincode }));

@@ -1,6 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { haversineKm, extractCoords, isPointInPolygon, isPointInCircle, zoneSpan, mostSpecificFirst, zoneContains, detectZoneId, detectZoneIds } from '../geo.js';
+import { haversineKm, roadKmEstimate, extractCoords, isPointInPolygon, isPointInCircle, zoneSpan, mostSpecificFirst, zoneContains, detectZoneId, detectZoneIds } from '../geo.js';
 
 const ring = (minLat, maxLat, minLng, maxLng) => [
     { latitude: minLat, longitude: minLng }, { latitude: minLat, longitude: maxLng },
@@ -20,6 +20,10 @@ describe('haversineKm', () => {
         assert.equal(haversineKm(10, 20, 30, 40), haversineKm(30, 40, 10, 20));
         assert.ok(haversineKm(-90, 0, 90, 180) > 0);
     });
+});
+
+test('the road estimate is 1.4 times the straight line', () => {
+    assert.equal(roadKmEstimate(22.7174, 75.8716, 22.7157, 75.8586), haversineKm(22.7174, 75.8716, 22.7157, 75.8586) * 1.4);
 });
 
 describe('extractCoords', () => {

@@ -1,17 +1,17 @@
 import { events as defaultEvents, EVENTS } from '../../../../core/realtime/events.js';
 import { orderIdentity } from '../../../../engines/commerce/orders/orderEvents.js';
-import { haversineKm } from '../../../../core/zones/geo.js';
+import { roadKmEstimate } from '../../../../core/zones/geo.js';
 
 /** What dispatch announces. Called after the conditional update that made it true has been applied. Never throws. */
 const safe = (fn) => { try { fn(); } catch { /* an announcement must never fail the dispatch it describes */ } };
 const ids = (list) => (list || []).map(String);
 /** A short place line for the card: the street, area and city, from whichever address fields are filled. */
 const placeOf = (a) => [...new Set([a?.addressLine1 || a?.street, a?.area || a?.additionalDetails, a?.city].map((x) => String(x || '').trim()).filter(Boolean))].join(', ').slice(0, 120) || undefined;
-/** Straight-line distance shop -> customer, one decimal; undefined when either point is missing. */
+/** About the road distance shop -> customer, one decimal; undefined when either point is missing. */
 const kmBetween = (a, b) => {
     const p = a?.coordinates; const q = b?.coordinates;
     if (p?.length !== 2 || q?.length !== 2) return undefined;
-    return Math.round(haversineKm(p[1], p[0], q[1], q[0]) * 10) / 10;
+    return Math.round(roadKmEstimate(p[1], p[0], q[1], q[0]) * 10) / 10;
 };
 
 export const announceOffer = (order, riderIds, { restaurant, offerTtlMs, now = Date.now, bus = defaultEvents } = {}) => safe(() => {

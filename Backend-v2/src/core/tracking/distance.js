@@ -1,4 +1,4 @@
-import { haversineKm } from '../zones/geo.js';
+import { haversineKm, ROAD_FACTOR } from '../zones/geo.js';
 import { googleRoute } from './googleRoute.js';
 import { logger } from '../../platform/logger/logger.js';
 
@@ -40,7 +40,7 @@ const isPoint = (p) => p && p.lat !== null && p.lng !== null && p.lat !== '' && 
 export const createDistanceResolver = ({
     getApiKey,
     fetchImpl = globalThis.fetch,
-    roadFactor = 1.4,
+    roadFactor = ROAD_FACTOR,
     source = 'road',
     now = Date.now,
     log = logger,

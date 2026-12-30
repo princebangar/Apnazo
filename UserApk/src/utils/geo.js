@@ -15,7 +15,7 @@ const getPosition = options =>
   });
 
 /**
- * Current GPS fix as { lat, lng }. Throws an Error whose message the customer can act on.
+ * Current GPS fix as { lat, lng, accuracy } (accuracy in metres). Throws an Error whose message the customer can act on.
  * `purpose` completes "Location permission is needed to ...".
  */
 export async function getCurrentCoords(purpose = 'use your location', opts = {}) {
@@ -37,7 +37,7 @@ export async function getCurrentCoords(purpose = 'use your location', opts = {})
     try {
       // at most 30 s old (a bike covers kilometres in minutes) and sharp enough to be a pickup; otherwise the precise fix below
       pos = await getPosition({ enableHighAccuracy: false, timeout: 4000, maximumAge: 30000 });
-      if (!(pos.coords.accuracy > (opts.maxAccuracy || 100))) return { lat: pos.coords.latitude, lng: pos.coords.longitude };
+      if (!(pos.coords.accuracy > (opts.maxAccuracy || 100))) return { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy };
       pos = undefined;
     } catch (_) {
       pos = undefined;
@@ -67,7 +67,7 @@ export async function getCurrentCoords(purpose = 'use your location', opts = {})
       throw new Error('Could not get your location. Go near a window or open area, make sure GPS is on, and try again.');
     }
   }
-  return { lat: pos.coords.latitude, lng: pos.coords.longitude };
+  return { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy };
 }
 
 const parts = a => ({

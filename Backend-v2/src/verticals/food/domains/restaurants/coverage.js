@@ -1,4 +1,4 @@
-import { detectZoneIds, haversineKm } from '../../../../core/zones/geo.js';
+import { detectZoneIds, haversineKm, ROAD_FACTOR } from '../../../../core/zones/geo.js';
 import { ttlMemo } from '../../../../platform/cache/ttlMemo.js';
 import { FoodZone, FoodServiceRadiusSettings } from '../admin/pricingConfig.models.js';
 import { resolveEffectiveServiceRadius, normalizeServiceRadiusSettings } from './serviceRadius.js';
@@ -35,10 +35,16 @@ export const loadCoverage = async (from) => {
 };
 
 /** The straight-line km from the customer to a restaurant, or null when either has no map pin. */
-export const distanceTo = (coverage, restaurant) => {
+const straightKm = (coverage, restaurant) => {
     const c = restaurant?.location?.coordinates;
     if (!coverage?.from || !Array.isArray(c) || c.length !== 2) return null;
-    return Math.round(haversineKm(coverage.from.lat, coverage.from.lng, Number(c[1]), Number(c[0])) * 10) / 10;
+    return haversineKm(coverage.from.lat, coverage.from.lng, Number(c[1]), Number(c[0]));
+};
+
+/** The km shown to the customer: about the road distance, so the list agrees with the bill. Null when either has no map pin. */
+export const distanceTo = (coverage, restaurant) => {
+    const km = straightKm(coverage, restaurant);
+    return km === null ? null : Math.round(km * ROAD_FACTOR * 10) / 10;
 };
 
 /** Does this restaurant deliver to the customer's point? */
@@ -46,7 +52,7 @@ export const servesPoint = (coverage, restaurant) => {
     if (!coverage?.applies) return true;
     if (coverage.outside) return false;
     if (restaurant.zoneId && !coverage.zoneIds.includes(String(restaurant.zoneId))) return false;
-    const km = distanceTo(coverage, restaurant);
+    const km = straightKm(coverage, restaurant);
     if (km === null) return true; // a restaurant without a map pin cannot be measured; the zone check above still held
     const { radiusKm } = resolveEffectiveServiceRadius({ restaurantRadiusKm: restaurant.serviceRadiusKm, settings: coverage.radiusSettings });
     return km <= radiusKm;

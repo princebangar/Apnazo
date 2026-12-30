@@ -211,6 +211,7 @@ export function AddressesScreen() {
     </View>
   );
 }
+const ROUGH_M = 100; // a position less sure than this is not a door: the customer checks the pin on the map
 const EMPTY = {
   label: 'Home',
   line1: '',
@@ -238,6 +239,9 @@ export function AddAddressScreen() {
   const [locating, setLocating] = useState(false);
   const [err, setErr] = useState('');
   const working = useRef(false);
+  const [guess, setGuess] = useState(null); // about where a typed address is: the map opens there, only a confirmed pin is saved
+  const [pinNote, setPinNote] = useState(''); // why the map was opened for the customer
+  const pinSeen = useRef(false); // the pin was confirmed on the map in this visit
   const set = k => v => {
     setF(cur => ({ ...cur, [k]: v }));
     if (err) setErr('');
@@ -256,14 +260,19 @@ export function AddAddressScreen() {
       state: a?.state || cur.state,
       pincode: a?.pincode || cur.pincode,
     }));
+  const checkPin = why => {
+    setPinNote(why);
+    setMapOpen(true);
+  };
   const useCurrent = async () => {
     if (working.current) return;
     working.current = true;
     setLocating(true);
     setErr('');
     try {
-      const { lat, lng } = await getCurrentCoords('fill in your address');
+      const { lat, lng, accuracy } = await getCurrentCoords('fill in your address');
       fill(lat, lng, await reverseGeocode(lat, lng));
+      if (accuracy > ROUGH_M) checkPin('Your phone gave only a rough position. Move the pin to your door.');
     } catch (e) {
       setErr(e?.message || 'Could not get your location.');
     } finally {
@@ -272,6 +281,7 @@ export function AddAddressScreen() {
     }
   };
   const picked = ({ lat, lng, address }) => {
+    pinSeen.current = true;
     fill(lat, lng, address);
     setErr('');
     setMapOpen(false);
@@ -298,8 +308,15 @@ export function AddAddressScreen() {
           setErr('We could not find this address on the map. Tap "Pin on map".');
           return;
         }
-        lat = near.lat;
-        lng = near.lng;
+        // a typed address is found only roughly (a street, sometimes just the area): the customer puts the pin on the door, then saves
+        setGuess({ lat: near.lat, lng: near.lng });
+        checkPin('Move the pin to your door, then save.');
+        return;
+      }
+      // the address was typed again but the pin still stands at the old place
+      if (existing && existing.lat === lat && existing.lng === lng && !pinSeen.current && ['area', 'city', 'pincode'].some(k => String(f[k] ?? '').trim() !== String(existing[k] ?? '').trim())) {
+        checkPin('The address changed. Move the pin to the new place, then save.');
+        return;
       }
       if (!state) state = (await reverseGeocode(lat, lng))?.state || '';
       if (!state) {
@@ -370,7 +387,7 @@ export function AddAddressScreen() {
               </Text>
             </Press>
             <Press
-              onPress={() => setMapOpen(true)}
+              onPress={() => { setPinNote(''); setMapOpen(true); }}
               disabled={saving}
               accessibilityRole="button"
               style={[s.mapBtn, s.mapBtnLine]}
@@ -460,8 +477,9 @@ export function AddAddressScreen() {
       <LocationPicker
         visible={mapOpen}
         title="Delivery location"
+        note={pinNote}
         confirmLabel="Use this location"
-        initial={f.lat != null ? { lat: f.lat, lng: f.lng } : undefined}
+        initial={f.lat != null ? { lat: f.lat, lng: f.lng } : guess || undefined}
         onPick={picked}
         onClose={() => setMapOpen(false)}
       />

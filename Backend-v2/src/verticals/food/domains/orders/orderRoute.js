@@ -1,7 +1,7 @@
 import { logger } from '../../../../platform/logger/logger.js';
 import { mapSettings as defaultMapSettings } from '../../../../core/settings/mapSettings.js';
 import { googleRoute } from '../../../../core/tracking/googleRoute.js';
-import { haversineKm } from '../../../../core/zones/geo.js';
+import { roadKmEstimate } from '../../../../core/zones/geo.js';
 
 /**
  * The road route for the leg the rider is on: to the restaurant before pickup, to the customer after. Used by the
@@ -52,7 +52,7 @@ export const createOrderRoute = ({ fetchImpl = (...a) => fetch(...a), mapSetting
 
         // no road from Google: the straight line times 1.4 at 20 km/h, so the customer still sees about how far and how long
         const estimate = () => {
-            const km = haversineKm(origin.lat, origin.lng, destination.lat, destination.lng) * 1.4;
+            const km = roadKmEstimate(origin.lat, origin.lng, destination.lat, destination.lng);
             return { ...base, durationMins: minutes(km * 180), distanceKm: Number(km.toFixed(2)), estimated: true };
         };
         const apiKey = await mapSettings.getDistanceMatrixApiKey();

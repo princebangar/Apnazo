@@ -41,8 +41,9 @@ const order = status => ({ id: 'o1', type: 'food', status: 'active', stage: stat
 test('the server saying an order changed reloads that order, and the connection opens at sign-in', async () => {
   listOrders.mockImplementation(async v => (v === 'food' ? [order(1)] : []));
   getOrder.mockResolvedValue(order(3));
+  let tree;
   await ReactTestRenderer.act(async () => {
-    ReactTestRenderer.create(
+    tree = ReactTestRenderer.create(
       <AuthProvider initialUser={{ id: 'u1', name: 'T', phone: '9876500011' }}>
         <OrdersProvider>
           <Probe />
@@ -57,6 +58,7 @@ test('the server saying an order changed reloads that order, and the connection 
   await wait(400);
   expect(getOrder).toHaveBeenCalledWith('food', 'o1');
   expect(seen.orders[0].stage).toBe(3);
+  await ReactTestRenderer.act(async () => { tree.unmount(); }); // or its refresh timer outlives the test
 });
 
 test('an order the app does not know reloads the whole list; signing out closes the connection', async () => {
