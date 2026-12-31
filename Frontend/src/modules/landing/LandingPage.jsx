@@ -5,11 +5,12 @@ import { Check } from 'lucide-react'
 import './home.css'
 import { iconSrc, pic } from './services'
 import { SiteIcon } from './siteIcons'
-import { IS_PREVIEW, linkLeads, sectionOn, serviceDetail, shownServices, useSite } from './siteContent'
+import { IS_PREVIEW, linkLeads, serviceDetail, shownServices, useSite } from './siteContent'
 import { ArrowButton, Faq, HeroWave, SiteFooter, SiteLink, SiteNav, StoreButton, scrollToId, useReveal, useSitePage } from './chrome'
 import { PartnerIndex, Steps, Things, TrackShowcase } from './sections'
 import { ServiceIndex, ServiceSections } from './ServiceSections'
 import AppScreen from './AppScreen'
+import NewYear from './NewYear'
 import { onSplashClose, splashOpen } from '@/shared/utils/splash'
 import { preloadAllWhenIdle } from '@/shared/utils/lazyPreload'
 
@@ -177,8 +178,11 @@ export default function LandingPage() {
   }, [location.hash])
 
   // one entry per section; the content decides the order and which ones show
+  const shown = site.sections.filter((s) => s.on !== false)
+  const reveal = { revealed, delay: behindSplash ? 0.2 : 0.05 }
   const parts = {
-    hero: <Hero revealed={revealed} delay={behindSplash ? 0.2 : 0.05} />,
+    newyear: <NewYear c={site.newyear} {...reveal} />,
+    hero: <Hero {...reveal} />,
     index: <ServiceIndex />,
     services: <ServiceSections />,
     track: <TrackShowcase c={site.track} />,
@@ -193,8 +197,8 @@ export default function LandingPage() {
   return (
     <div className="ao">
       <SiteNav />
-      <main className={sectionOn(site, 'hero') && site.sections[0].id === 'hero' ? '' : 'is-bare'}>
-        {site.sections.filter((s) => s.on !== false).map((s) => <Fragment key={s.id}>{parts[s.id]}</Fragment>)}
+      <main className={['newyear', 'hero'].includes(shown[0]?.id) ? '' : 'is-bare'}>
+        {shown.map((s) => <Fragment key={s.id}>{parts[s.id]}</Fragment>)}
       </main>
       <SiteFooter />
     </div>

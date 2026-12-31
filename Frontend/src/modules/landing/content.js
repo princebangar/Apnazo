@@ -21,13 +21,17 @@ const landing = {
     partner: 'https://play.google.com/store/apps/details?id=com.apnazo.partner',
   },
   // the order on the page; `on: false` takes a section off the site, and its links with it
-  sections: on('hero', 'index', 'services', 'track', 'how', 'partners', 'things', 'why', 'faq', 'closing'),
+  sections: on('newyear', 'hero', 'index', 'services', 'track', 'how', 'partners', 'things', 'why', 'faq', 'closing'),
   nav: {
     services: 'Our services', how: 'How it works', why: 'Why Apnazo', partner: 'Partner with us', login: 'Partner login', join: 'Join us', signin: 'Already a partner? Sign in',
     links: [
       { icon: 'Store', title: 'Restaurants and stores', body: 'Sell your food or groceries on Apnazo', to: '/restaurant-partner' },
       { icon: 'Bike', title: 'Delivery partners', body: 'Earn on your own schedule', to: '/delivery-partner' },
     ],
+  },
+  newyear: {
+    from: 'Apnazo wishes you a', title: 'Happy', accent: 'New Year 2027',
+    body: 'May the New Year bring happiness, health, prosperity, and countless reasons to shop, order, and celebrate with Apnazo.',
   },
   hero: {
     title: 'Life.', accent: 'Simplified.', sub: 'Your one super app for everyday life',

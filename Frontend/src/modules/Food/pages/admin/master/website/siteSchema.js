@@ -66,6 +66,10 @@ const landing = [
     ]),
   },
   {
+    id: "newyear", label: "New Year greeting", keys: ["newyear"],
+    fields: under("newyear", [text("Line above", "from"), text("Heading", "title"), text("Heading, second line", "accent"), area("Text", "body")]),
+  },
+  {
     id: "hero", label: "Top section (hero)", keys: ["hero"],
     fields: under("hero", [
       text("Heading", "title"), text("Heading, orange part", "accent"), text("Bold line", "sub"), area("Text", "lead"),

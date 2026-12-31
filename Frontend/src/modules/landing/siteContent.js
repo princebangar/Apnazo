@@ -31,12 +31,14 @@ export function merge(base, over) {
   return Array.isArray(base) === Array.isArray(over) && typeof base === typeof over ? over : base
 }
 
-/** One page, complete. Sections added to the code after the page was saved are kept, at the end. */
+/** One page, complete. Sections added to the code after the page was saved are kept: the page's first one on top, others at the end. */
 export function pageContent(page, saved) {
   const base = DEFAULTS[page]
   const full = merge(base, saved)
   const known = full.sections.filter((s) => base.sections.some((b) => b.id === s?.id))
-  return { ...full, sections: [...known, ...base.sections.filter((b) => !known.some((s) => s.id === b.id))] }
+  const added = base.sections.filter((b) => !known.some((s) => s.id === b.id))
+  const top = added.filter((b) => b === base.sections[0])
+  return { ...full, sections: [...top, ...known, ...added.filter((b) => !top.includes(b))] }
 }
 
 /** Only what differs from the built-in content, so the untouched parts keep following the code. */
