@@ -928,7 +928,7 @@ const FoodTab = React.memo(function FoodTab({
 
               {/* the admin's day offer ("Sunday Special"): on its days only, high on the page; View All opens the whole section */}
               {dayDishes.length ? (
-                <View style={{ marginBottom: 16 }}>
+                <View style={{ marginBottom: 8 }}>
                   {heading(dayDeals.data.title, 'DayDeals', CalendarHeart, { vertical: 'food' })}
                   <HRail
                     data={dayDishes}
@@ -989,14 +989,14 @@ const FoodTab = React.memo(function FoodTab({
                 ) : null}
 
                 {!loadingStores && !needsPlace && shelf99.data?.active !== false && (shelf99.loading && !shelf99.data ? (
-                  <View style={{ marginTop: 16 }}>
+                  <View style={{ marginTop: 8 }}>
                     {heading(shelf99.data?.name || '99 Store', 'Store99', 'badge99')}
                     <ScrollView horizontal scrollEnabled={false} showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingBottom: 6 }}>
                       {[0, 1, 2].map(i => <DishCardSkeleton key={i} />)}
                     </ScrollView>
                   </View>
                 ) : shelfDishes.length ? (
-                  <View style={{ marginTop: 16 }}>
+                  <View style={{ marginTop: 8 }}>
                     {heading(shelf99.data?.name || '99 Store', 'Store99', 'badge99')}
                     <HRail
                       data={shelfDishes}
@@ -1441,7 +1441,7 @@ const DailyneedsTab = React.memo(function DailyneedsTab({
               {qcSections.map((sec, i) => (
                 <React.Fragment key={sec.key}>
                   <DeferIf on={!sec.stores} height={250} delay={60 + 110 * i}>
-                    <View style={{ marginTop: i === 0 ? 0 : 14 }}>
+                    <View style={{ marginTop: i === 0 ? 0 : sec.more ? 14 : 8 }}>
                       {/* Top Sellers opens the full sellers list, Top Offers the shelf with "offers only" on, a category its own shelf */}
                       {sec.more
                         ? heading(sec.title)
@@ -2707,7 +2707,6 @@ const makeStyles = colors => StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginTop: 8,
     marginBottom: 12,
   },
   sectionTitleRow: { flexDirection: 'row', alignItems: 'center', flexShrink: 1 },

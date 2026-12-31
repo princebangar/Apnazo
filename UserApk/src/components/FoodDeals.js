@@ -147,7 +147,7 @@ export function BudgetRail({ dishes, foodStore, onOpen, onChoose, heading, timeO
 }
 
 const styles = StyleSheet.create({
-  block: { marginTop: 16 },
+  block: { marginTop: 8 },
   rail: { gap: 12, paddingBottom: 6 },
 });
 
