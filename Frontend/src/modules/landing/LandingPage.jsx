@@ -181,7 +181,7 @@ export default function LandingPage() {
   const shown = site.sections.filter((s) => s.on !== false)
   const reveal = { revealed, delay: behindSplash ? 0.2 : 0.05 }
   const parts = {
-    newyear: <NewYear c={site.newyear} {...reveal} />,
+    newyear: <NewYear c={site.newyear} />,
     hero: <Hero {...reveal} />,
     index: <ServiceIndex />,
     services: <ServiceSections />,

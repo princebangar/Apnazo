@@ -1,15 +1,7 @@
 // The New Year greeting at the top of the home page. Words and the show / hide switch: Master > Website.
 // The picture carries no words: the greeting is real text over its open sky (left on a computer, above on a phone).
-import { motion } from 'framer-motion'
-
-const EASE = [0.22, 1, 0.36, 1]
-
-export default function NewYear({ c, revealed, delay }) {
-  const rise = (i) => ({
-    initial: { opacity: 0, y: 18 },
-    animate: revealed ? { opacity: 1, y: 0 } : { opacity: 0, y: 18 },
-    transition: { duration: 0.7, ease: EASE, delay: delay + i * 0.08 },
-  })
+// Nothing here waits or fades in: the words are the first thing a visitor should see.
+export default function NewYear({ c }) {
   return (
     <section id="new-year" data-sec="newyear" className="az-ny" aria-labelledby="az-ny-h">
       <picture>
@@ -22,11 +14,11 @@ export default function NewYear({ c, revealed, delay }) {
         <img src="/landing/photos/newyear-app-quick.webp" width="600" height="1236" alt="Apnazo app: groceries" />
       </div>
       <div className="az-ny__copy">
-        <motion.p className="az-ny__from az-script" {...rise(0)}>{c.from}</motion.p>
-        <motion.h2 id="az-ny-h" className="az-script" {...rise(1)}>
+        <p className="az-ny__from az-script">{c.from}</p>
+        <h2 id="az-ny-h" className="az-script">
           <span>{c.title}</span> <span className="az-ny__year">{c.accent}</span>
-        </motion.h2>
-        <motion.p className="az-ny__wish" {...rise(2)}>{c.body}</motion.p>
+        </h2>
+        <p className="az-ny__wish">{c.body}</p>
       </div>
     </section>
   )

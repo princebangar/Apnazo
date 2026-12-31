@@ -9,7 +9,8 @@
   <title>Apnazo</title>
   <link rel="icon" type="image/png" href="/super-app-logo.png" />
   <!-- The one loading screen of the public and partner pages. shared/utils/splash.js opens and closes it. -->
-  <style>.apz-splash{position:fixed;inset:0;z-index:9999;display:grid;place-content:center;justify-items:center;gap:18px;background:radial-gradient(circle at 50% 45%,#fff 0%,#f3faef 55%,#e3f3dd 100%);clip-path:circle(72% at 50% 50%);transition:clip-path .6s cubic-bezier(.65,0,.35,1)}.apz-splash.is-late{animation:apz-in .2s ease-out}.apz-splash.is-out{clip-path:circle(0% at 50% 50%);pointer-events:none}.apz-splash__mark{position:relative;display:grid;place-items:center;width:132px;height:132px}.apz-splash__ring{position:absolute;inset:0;transform:rotate(-90deg)}.apz-splash__ring circle{fill:none;stroke:#f57c0b;stroke-width:3;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;animation:apz-ring .75s cubic-bezier(.22,1,.36,1) forwards,apz-wait 1.1s 1.2s ease-in-out infinite}.apz-splash__logo{animation:apz-pop .4s cubic-bezier(.22,1.4,.36,1) both}.apz-splash p{margin:0;font:400 19px/1.3 'Kaushan Script',cursive;color:#40584b;letter-spacing:.02em;opacity:0;transition:opacity .3s}.apz-script .apz-splash p{opacity:1}@keyframes apz-in{from{opacity:0}}@keyframes apz-ring{to{stroke-dashoffset:0}}@keyframes apz-wait{50%{opacity:.35}}@keyframes apz-pop{from{opacity:0;transform:scale(.7)}}@media (prefers-reduced-motion:reduce){.apz-splash,.apz-splash *{animation-duration:.01s!important;transition:opacity .2s}.apz-splash.is-out{clip-path:none;opacity:0}}</style>
+  <!-- the script font of the brand, from our own server: the greeting, the logo and the splash do not wait for Google Fonts -->
+  <style>@font-face{font-family:'Kaushan Script';font-weight:400;font-display:swap;src:url(/landing/fonts/kaushan-script.woff2) format('woff2')}.apz-splash{position:fixed;inset:0;z-index:9999;display:grid;place-content:center;justify-items:center;gap:18px;background:radial-gradient(circle at 50% 45%,#fff 0%,#f3faef 55%,#e3f3dd 100%);clip-path:circle(72% at 50% 50%);transition:clip-path .6s cubic-bezier(.65,0,.35,1)}.apz-splash.is-late{animation:apz-in .2s ease-out}.apz-splash.is-out{clip-path:circle(0% at 50% 50%);pointer-events:none}.apz-splash__mark{position:relative;display:grid;place-items:center;width:132px;height:132px}.apz-splash__ring{position:absolute;inset:0;transform:rotate(-90deg)}.apz-splash__ring circle{fill:none;stroke:#f57c0b;stroke-width:3;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;animation:apz-ring .75s cubic-bezier(.22,1,.36,1) forwards,apz-wait 1.1s 1.2s ease-in-out infinite}.apz-splash__logo{animation:apz-pop .4s cubic-bezier(.22,1.4,.36,1) both}.apz-splash p{margin:0;font:400 19px/1.3 'Kaushan Script',cursive;color:#40584b;letter-spacing:.02em;opacity:0;transition:opacity .3s}.apz-script .apz-splash p{opacity:1}@keyframes apz-in{from{opacity:0}}@keyframes apz-ring{to{stroke-dashoffset:0}}@keyframes apz-wait{50%{opacity:.35}}@keyframes apz-pop{from{opacity:0;transform:scale(.7)}}@media (prefers-reduced-motion:reduce){.apz-splash,.apz-splash *{animation-duration:.01s!important;transition:opacity .2s}.apz-splash.is-out{clip-path:none;opacity:0}}</style>
 </head>
 
 <body>
@@ -31,12 +32,14 @@
         '<path d="M1 64C38 69 84 56 119 25 101 59 49 84 1 64z" fill="#f57c0b"/></svg></div><p>Life. Simplified.</p>'
       document.body.appendChild(el)
     }
-    if (/^\/($|restaurant-partner|delivery-partner|r\/|partner(\/|$)|food\/restaurant(\/|$))/.test(location.pathname)) window.__apzSplash()
+    if (/^\/($|restaurant-partner|delivery-partner|r\/|partner(\/|$)|food\/restaurant(\/|$))/.test(location.pathname)) {
+      window.__apzSplash()
+      if (document.fonts) document.fonts.load("19px 'Kaushan Script'").then(function () { document.documentElement.classList.add('apz-script') })
+    }
   </script>
   <!-- after the splash, so it is on screen before the fonts and the app's styles arrive (vite.config.js puts those here too) -->
   <link rel="stylesheet"
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Kaushan+Script&family=Manrope:wght@600;700;800&family=Outfit:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Poppins:wght@300;400;500;600;700;800&display=swap"
-    onload="document.fonts &amp;&amp; document.fonts.load('19px &quot;Kaushan Script&quot;').then(function () { document.documentElement.classList.add('apz-script') })">
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Manrope:wght@600;700;800&family=Outfit:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Poppins:wght@300;400;500;600;700;800&display=swap">
   <script type="module" src="/src/index.jsx"></script>
 </body>
 

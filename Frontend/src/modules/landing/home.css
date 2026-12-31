@@ -377,14 +377,15 @@ a.az-pcard:hover { transform: translateY(-4px); border-color: var(--orange); box
 
 /* ---------- New Year greeting (NewYear.jsx) ---------- */
 
-/* --u: one unit of the picture, from the window's width or its height, whichever is short, so the whole section fits on the first screen */
-.az-ny { --u: min(1vw, 1.786svh); position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; min-height: clamp(500px, 56 * var(--u), 1100px); background: #f3c9b8; }
+/* the greeting fills the first screen (--h), so the next section does not peek in under it.
+   --u: the size of the phones, from the window's width or height, whichever is short. --s: 1% of the picture's width as it is drawn */
+.az-ny { --h: max(500px, min(100svh, 75vw)); --u: min(1vw, 1.786svh); --s: max(1vw, var(--h) / 56.14); position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; min-height: var(--h); background: #f3c9b8; }
 .az-ny__scene { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 100% 100%; }
 /* light behind the words, so they read on the evening sky */
 .az-ny::before { content: ''; position: absolute; z-index: -1; left: -12%; top: 2%; width: 62%; height: 88%; background: radial-gradient(closest-side, rgba(255, 250, 240, 0.94), rgba(255, 246, 232, 0.72) 52%, transparent); }
 /* and behind the logo in the header */
 .az-ny::after { content: ''; position: absolute; z-index: -1; left: calc(max(20px, (100vw - 1215px) / 2) - 90px); top: -70px; width: 340px; height: 230px; background: radial-gradient(closest-side, rgba(255, 252, 246, 0.92), rgba(255, 252, 246, 0.6) 50%, transparent); }
-.az-ny__apps { position: absolute; z-index: -1; right: calc(32.9vw - 16.5 * var(--u)); bottom: calc(4.2 * var(--u)); width: calc(33 * var(--u)); display: flex; justify-content: center; }
+.az-ny__apps { position: absolute; z-index: -1; right: calc(min(32.9 * var(--s), 38vw) - 16.5 * var(--u)); bottom: calc(4.2 * var(--s)); width: calc(33 * var(--u)); display: flex; justify-content: center; }
 .az-ny__apps img { width: calc(16.4 * var(--u)); height: auto; border-radius: calc(2.5 * var(--u)); filter: drop-shadow(0 1.6vw 1.4vw rgba(60, 25, 30, 0.42)); }
 .az-ny__apps img:first-child { transform: rotate(-5deg) translateX(-0.4vw); }
 .az-ny__apps img:last-child { transform: rotate(5deg) translate(0.4vw, 1.2vw); }
@@ -397,12 +398,12 @@ a.az-pcard:hover { transform: translateY(-4px); border-color: var(--orange); box
 /* the header is over the greeting, so the hero under it needs no room for it */
 .az-ny + .az-hero { padding-top: 56px; }
 @media (max-width: 960px) {
-  .az-ny { display: block; min-height: 0; background: linear-gradient(180deg, #a9a2e2 0%, #d9b9dc 45%, #f3cfc0 100%); }
+  .az-ny { --p: clamp(30vw, (100svh - 320px - 24vw) / 2.1, 40vw); min-height: 100svh; background: linear-gradient(180deg, #a9a2e2 0%, #d9b9dc 45%, #f3cfc0 100%); }
   .az-ny__scene { inset: auto 0 0; height: auto; aspect-ratio: 1; mask-image: linear-gradient(180deg, transparent, #000 26%); }
   .az-ny::before { left: -8%; top: 40px; width: 116%; height: calc(100% - 40vw); }
-  .az-ny__copy { width: auto; margin: 0; padding: 88px 20px 76vw; text-align: center; }
+  .az-ny__copy { width: 100%; margin: 0; padding: 80px 20px calc(2.1 * var(--p) + 8vw + 16px); text-align: center; }
   .az-ny__apps { right: 0; bottom: 8vw; width: 100%; }
-  .az-ny__apps img { width: 30vw; border-radius: 4.6vw; filter: drop-shadow(0 10px 12px rgba(60, 25, 30, 0.4)); }
+  .az-ny__apps img { width: var(--p); border-radius: calc(0.153 * var(--p)); filter: drop-shadow(0 10px 12px rgba(60, 25, 30, 0.4)); }
   .ao .az-ny__from { font-size: clamp(25px, 7.4vw, 54px); }
   .ao .az-ny h2 { margin-top: 6px; font-size: clamp(42px, 14vw, 100px); }
   .az-ny__wish { margin: 12px auto 0; max-width: 24em; font-size: clamp(15px, 2.5vw, 19px); }

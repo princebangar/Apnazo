@@ -4,7 +4,7 @@
 import { PARTNERS, SERVICES } from './services'
 
 export const FONT_HREF =
-  'https://fonts.googleapis.com/css2?family=Kaushan+Script&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap'
+  'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap'
 
 const PHOTO = '/landing/photos/'
 const on = (...ids) => ids.map((id) => ({ id, on: true }))
