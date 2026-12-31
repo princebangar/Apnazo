@@ -78,6 +78,21 @@ export const SETTINGS = deepFreeze({
         label: 'Smallest withdrawal (₹)',
         help: 'The least a restaurant or rider may withdraw in one request. Whole rupees.',
     },
+    'finance.tdsEnabled': {
+        type: 'boolean', default: true, scopes: GLOBAL_ONLY,
+        label: 'Deduct TDS from seller payouts',
+        help: 'When off, no TDS is taken from a restaurant or store withdrawal.',
+    },
+    'finance.tdsRate': {
+        type: 'number', default: 0.1, min: 0, max: 100, scopes: GLOBAL_ONLY,
+        label: 'TDS rate (%)',
+        help: 'Taken from a seller\'s payout, worked out on their gross sale: before commission, without GST.',
+    },
+    'finance.tdsRateNoPan': {
+        type: 'number', default: 5, min: 0, max: 100, scopes: GLOBAL_ONLY,
+        label: 'TDS rate without PAN (%)',
+        help: 'Used while a seller has no valid PAN on file.',
+    },
     'support.emergencyNumbers': {
         type: 'object', scopes: GLOBAL_ONLY, label: 'Rider emergency numbers',
         help: 'Shown on the rider app\'s emergency screen: medicalEmergency, accidentHelpline, contactPolice, insurance. Blank means not shown.',

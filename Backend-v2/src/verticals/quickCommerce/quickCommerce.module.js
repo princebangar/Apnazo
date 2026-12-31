@@ -8,6 +8,9 @@ import { qcPartnerReferrerSource, qcDriverReferrerSource, qcJoinTargets } from '
 import { quickCommerceOccasionSource } from './domains/offers/occasionSource.js';
 import { requireRoles, requireVerticalRider, ROLES } from '../../core/auth/guards.js';
 import { createAddressRouter } from '../../core/customers/address.routes.js';
+import { registerFinanceVertical } from '../../core/finance/verticals.js';
+import { QCReturn } from './domains/returns/return.model.js';
+import { returnMoney } from './domains/returns/returnPolicy.js';
 import { QCSeller } from './domains/restaurants/restaurant.model.js';
 import { QCDeliveryPartner } from './domains/delivery/deliveryPartner.model.js';
 import { createPublicCategoryRouter } from './domains/menu/category.routes.js';
@@ -76,6 +79,7 @@ import { createCustomerReturnsRouter, createStoreReturnsRouter, createRiderRetur
  * the default `foodModule`.
  */
 export const createQuickCommerceModule = ({ gateway, now, admin, otp } = {}) => {
+    registerFinanceVertical({ key: 'qc', label: 'Grocery', Order: QCOrder, Seller: QCSeller, Returns: QCReturn, returnMoney }); // bills, GST, TDS and profit reports cover it
     registerOccasionSource(quickCommerceOccasionSource);
     // the app-wide referral program: Quick Commerce's stores and riders can invite customers (one listener for every module)
     registerReferrerSource(qcPartnerReferrerSource);

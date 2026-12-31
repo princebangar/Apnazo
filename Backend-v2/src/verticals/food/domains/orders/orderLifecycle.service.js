@@ -4,6 +4,7 @@ import mongoose from 'mongoose';
 import { ApiError } from '../../../../platform/errors/ApiError.js';
 import { logger } from '../../../../platform/logger/logger.js';
 import { config as defaultConfig } from '../../../../platform/config/env.js';
+import { GST_PAID_BY } from '../../../../core/finance/orderMoney.js';
 import { round2 } from '../../../../core/pricing/money.js';
 import { toPaise } from '../../../../core/ledger/ledger.js';
 import { postEntries } from '../../../../core/ledger/ledger.js';
@@ -68,7 +69,7 @@ const toOrderItem = (line) => ({
 /** What of the quoted pricing is stored. The serviceability verdict and display-only blocks stay out. */
 const toStoredPricing = (p) => {
     const { serviceability, distanceKm, bogo, freebie, couponRejectedReason, ...rest } = p;
-    return rest;
+    return { ...rest, itemGstPaidBy: GST_PAID_BY.PLATFORM }; // restaurant food: Apnazo deposits the GST (section 9(5))
 };
 
 // The customer's handover code. While OTP_FIXED_CODE is set (development only, never in production) it is that code, so a test delivery can be finished by hand.

@@ -22,11 +22,13 @@ export const tellAccount = async (type, id, { title, message, link = '', kind = 
 };
 
 /** Words for a withdrawal that moved: the person told is the owner of the wallet. */
-export const payoutWords = (action, { amountPaise = 0, reason = '', reference = '' } = {}) => {
+export const payoutWords = (action, { amountPaise = 0, tdsPaise = 0, reason = '', reference = '' } = {}) => {
     const rs = `Rs ${Math.round((Number(amountPaise) || 0) / 100)}`;
+    const rupees = (p) => `Rs ${(p / 100).toFixed(2)}`;
+    const tax = tdsPaise > 0 ? ` TDS of ${rupees(tdsPaise)} is deducted, so your bank gets ${rupees(amountPaise - tdsPaise)}.` : '';
     return {
-        approve: ['Withdrawal approved', `Your withdrawal of ${rs} was approved and will be paid out soon.`],
-        process: ['Withdrawal paid', `Your withdrawal of ${rs} was paid${reference ? ` (reference ${reference})` : ''}.`],
+        approve: ['Withdrawal approved', `Your withdrawal of ${rs} was approved and will be paid out soon.${tax}`],
+        process: ['Withdrawal paid', `Your withdrawal of ${rs} was paid${reference ? ` (reference ${reference})` : ''}.${tax}`],
         reject: ['Withdrawal rejected', `Your withdrawal of ${rs} was rejected${reason ? `: ${reason}` : ''}. The amount is back in your wallet.`],
     }[action] || null;
 };

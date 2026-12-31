@@ -6,6 +6,7 @@ import { config as defaultConfig } from '../../../../platform/config/env.js';
 import { round2 } from '../../../../core/pricing/money.js';
 import { postEntries, toPaise, fromPaise } from '../../../../core/ledger/ledger.js';
 import { creditWallet, debitWallet, getBalancePaise, WalletTransaction } from '../../../../core/wallet/wallet.js';
+import { recordReturn } from '../../../../core/finance/tds.js';
 import { notify } from '../../../../core/notifications/inbox.js';
 import { getPushService } from '../../../../core/notifications/push.js';
 import { ORDER_STATUS } from '../../../../engines/commerce/orders/orderStatus.js';
@@ -289,6 +290,11 @@ export const createReturnsService = ({
         const share = returnMoney({ ...order, payment: { ...order.payment, refund: { amount: 0 } } }, ret.items).storeShare;
 
         const { amount } = await refundCustomer(order, ret);
+        // That part of the sale did not stand, so no TDS is due on it.
+        if (amount > 0) {
+            const { itemsValue } = returnMoney({ ...order, payment: { ...order.payment, refund: { amount: 0 } } }, ret.items);
+            await recordReturn({ vertical: 'qc', order, returnId: ret._id, share: Number(order.pricing?.subtotal) > 0 ? itemsValue / order.pricing.subtotal : 0, at: now() });
+        }
         const key = `return:${ret._id}`;
         let shortfallP = 0;
         if (amount > 0) {

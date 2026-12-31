@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
 import { startTestDb } from '../../../../../tests/helpers/testDb.js';
 import { oid } from '../../../../../tests/helpers/foodFactories.js';
-import { FoodOrder, ORDER_ID_START } from '../order.model.js';
+import { FoodOrder, formatOrderNumber } from '../order.model.js';
 import { nextSequence, Counter } from '../../../../core/counters/counter.js';
 import { transitionOrder } from '../transition.js';
 import { ORDER_STATUS as S, ACTORS as A, canTransition, isTerminal } from '../orderStatus.js';
@@ -27,18 +27,20 @@ describe('orders and transitions (real MongoDB replica set)', () => {
     beforeEach(async () => { await db.clear(); });
 
     describe('order numbers', () => {
-        test('are FOD- plus an eight digit counter, starting above every old seven-digit number', async () => {
+        test('are ORD-FOD- plus a counter from 001, which no old FOD- number can equal', async () => {
             const a = await newOrder();
-            assert.match(a.order_id, /^FOD-\d{8}$/);
-            assert.equal(a.order_id, `FOD-${ORDER_ID_START}`);
+            assert.match(a.order_id, /^ORD-FOD-\d{3,}$/);
+            assert.equal(a.order_id, 'ORD-FOD-001');
             assert.equal(a.orderId, a.order_id, 'the compatibility alias is kept in step');
-            assert.equal((await newOrder()).order_id, `FOD-${ORDER_ID_START + 1}`);
+            assert.equal((await newOrder()).order_id, 'ORD-FOD-002');
         });
 
         test('100 orders created at once get 100 different numbers and none fails', async () => {
             const made = await Promise.all(Array.from({ length: 100 }, () => newOrder()));
             assert.equal(new Set(made.map((o) => o.order_id)).size, 100);
         });
+
+        test('past 999 the number simply grows', () => { assert.equal(formatOrderNumber('ORD-GRO', 1000), 'ORD-GRO-1000'); });
 
         test('an order that already has a number keeps it', async () => {
             const o = await newOrder({ order_id: 'FOD-1234567' });

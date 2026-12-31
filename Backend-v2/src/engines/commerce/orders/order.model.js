@@ -6,15 +6,15 @@ import { nextSequence } from '../../../core/counters/counter.js';
  * The order document. A FACTORY, because every commerce vertical has the same order with a
  * different collection: food is `food_orders`, quick commerce will be `qc_orders`.
  *
- *   createOrderModel({ modelName: 'FoodOrder', collection: 'food_orders', idPrefix: 'FOD' })
+ *   createOrderModel({ modelName: 'FoodOrder', collection: 'food_orders', idPrefix: 'ORD-FOD' })
  *
  * Field names, types and indexes match the live food_orders documents exactly, so the old and
  * the new backend can share a database.
  *
- * ORDER NUMBERS. New orders get `<prefix>-<8 digit counter>` from core/counters, starting at
- * 10,000,000. The old format was a prefix plus SEVEN digits (four from the clock, three random),
- * so it duplicated around ten thousand orders (and the colliding order failed to be created); an
- * eight-digit counter can neither collide with itself nor with any old seven-digit number.
+ * ORDER NUMBERS. New orders get `<prefix>-<counter>` from core/counters, counted from 001 for each
+ * collection: ORD-FOD-001 for food, ORD-GRO-001 for groceries. Older orders keep the number they
+ * have (FOD-10000001, QCO-10000001), and the new prefix can never collide with those. The bill
+ * number (core/finance/bills.js) is a different, company-wide series given on delivery.
  */
 
 const { ObjectId, Mixed } = mongoose.Schema.Types;
@@ -185,6 +185,11 @@ const pricingSchema = new mongoose.Schema(
         roundOff: { type: Number, default: 0 }, // signed
         totalBeforeTip: { type: Number, min: 0 },
         total: { type: Number, required: true, min: 0 },
+        // Who deposits the GST on the items with the government (core/finance/orderMoney.js). No default: orders from before the rule
+        // have none, and there the seller did.
+        itemGstPaidBy: { type: String, enum: ['platform', 'seller'] },
+        // The GST Apnazo kept aside from this order, stamped at settlement. Its presence says platformProfit no longer contains it.
+        gstHeld: { type: Number, min: 0 },
         currency: { type: String, default: 'INR' },
         // Which coupon paid for the discount. Declared so the strict schema does not drop it.
         couponCode: { type: String, default: null, trim: true },
@@ -313,7 +318,8 @@ const isValidPoint = (loc) =>
     loc && Array.isArray(loc.coordinates) && loc.coordinates.length === 2
     && loc.coordinates.every((n) => typeof n === 'number' && Number.isFinite(n));
 
-export const ORDER_ID_START = 10_000_000;
+export const ORDER_ID_START = 1;
+export const formatOrderNumber = (prefix, n) => `${prefix}-${String(n).padStart(3, '0')}`;
 
 export const createOrderModel = ({ modelName, collection, idPrefix, customerModel = 'Customer', restaurantModel = 'FoodRestaurant', zoneModel = 'FoodZone', riderModel = 'FoodDeliveryPartner', addonModel = 'FoodAddon', extraFields = {} }) => {
     if (mongoose.models[modelName]) return mongoose.models[modelName];
@@ -353,6 +359,9 @@ export const createOrderModel = ({ modelName, collection, idPrefix, customerMode
             cancellationResult: { type: Mixed, default: null },
             // Set once the delivered order's money has been split in the ledger; the sweep skips these.
             settledAt: { type: Date, default: null },
+            // The bill issued when the order was settled: AP-2627-001 (core/finance/bills.js). Absent on orders from before bills.
+            billNo: { type: String },
+            billedAt: { type: Date },
             // The customer's pick off the admin-configured chip list, copied as text so a later
             // edit of an option never rewrites history on orders already placed with it.
             deliveryInstructions: { type: [String], default: [] },
@@ -441,6 +450,8 @@ export const createOrderModel = ({ modelName, collection, idPrefix, customerMode
     orderSchema.index({ orderStatus: 1, 'bulk.approvalDeadline': 1 }, { sparse: true }); // the sweep for bulk orders the store never answered
     orderSchema.index({ 'payment.status': 1, createdAt: -1 });
     orderSchema.index({ 'payment.method': 1, createdAt: -1 });
+    orderSchema.index({ settledAt: 1 }); // the finance reports read settled orders by period
+    orderSchema.index({ billNo: 1 }, { sparse: true });
 
     // A GeoJSON Point with no coordinates is rejected by the 2dsphere index ("Can't extract geo
     // keys"), which made order creation fail for any address lacking coordinates. type defaults
@@ -454,7 +465,7 @@ export const createOrderModel = ({ modelName, collection, idPrefix, customerMode
     orderSchema.pre('save', async function assignOrderNumber(next) {
         try {
             if (!this.order_id) {
-                this.order_id = `${idPrefix}-${await nextSequence(`order:${collection}`, { start: ORDER_ID_START })}`;
+                this.order_id = formatOrderNumber(idPrefix, await nextSequence(`order-number:${collection}`, { start: ORDER_ID_START }));
             }
             this.orderId = this.order_id;
             next();
@@ -466,4 +477,4 @@ export const createOrderModel = ({ modelName, collection, idPrefix, customerMode
     return mongoose.model(modelName, orderSchema);
 };
 
-export const FoodOrder = createOrderModel({ modelName: 'FoodOrder', collection: 'food_orders', idPrefix: 'FOD' });
+export const FoodOrder = createOrderModel({ modelName: 'FoodOrder', collection: 'food_orders', idPrefix: 'ORD-FOD' });

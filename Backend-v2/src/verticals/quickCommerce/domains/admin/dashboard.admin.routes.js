@@ -190,7 +190,7 @@ export const createDashboardAdminRouter = () => {
         ok(res, { entries: rows.map((e) => ({ ...e, id: String(e._id), amount: fromPaise(e.amountPaise) })), total, page, limit, meta: metaOf(total, page, limit) });
     }));
     r.get('/finance/summary', need('wallet'), asyncHandler(async (_req, res) => {
-        const accounts = ['escrow', 'platform', 'restaurant', 'rider', 'cod_cash', 'payout_pending', 'bank', 'gateway', 'customer'];
+        const accounts = ['escrow', 'platform', 'restaurant', 'rider', 'cod_cash', 'payout_pending', 'bank', 'gst_payable', 'tds_payable', 'gateway', 'customer'];
         const totals = await LedgerEntry.aggregate([{ $group: { _id: { account: '$account', d: '$direction' }, total: { $sum: '$amountPaise' } } }]);
         const get = (a, d) => totals.find((x) => x._id.account === a && x._id.d === d)?.total || 0;
         const balances = Object.fromEntries(accounts.map((a) => [a, { balancePaise: get(a, 'credit') - get(a, 'debit'), balance: fromPaise(get(a, 'credit') - get(a, 'debit')) }]));

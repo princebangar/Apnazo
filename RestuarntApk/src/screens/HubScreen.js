@@ -374,7 +374,7 @@ export default function HubScreen({ onNavigate }) {
         <HubMenuItem
           icon={FileText}
           title="GST Invoices & Statements"
-          sub="Monthly sales, commission & earnings"
+          sub="Monthly statements, TDS & declaration"
           onPress={() => onNavigate('invoices')}
           colors={colors}
         />

@@ -217,6 +217,7 @@ export const mapOrder = (o, vertical) => {
   return {
     id: String(o._id || o.id),
     code: o.order_id || o.orderId || '',
+    billNo: o.billNo || '', // given when the order is delivered
     vertical,
     type,
     title: shop,

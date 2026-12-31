@@ -99,6 +99,12 @@ export default function EarningsWalletScreen() {
             <Skeleton width={170} height={12} radius={4} />
           )}
         </View>
+        {ready && earnings.tdsDue > 0 && (
+          <View style={styles.pendingRow}>
+            <Receipt color={colors.textMuted} size={14} />
+            <AppText style={styles.pendingText}>₹{rs(earnings.tdsDue)} TDS comes off your next withdrawal.</AppText>
+          </View>
+        )}
 
         {ready ? (
           <TouchableOpacity
@@ -262,13 +268,14 @@ export default function EarningsWalletScreen() {
               </View>
               <View style={{ marginLeft: 10 }}>
                 <AppText style={styles.payoutId}>Withdrawal • {w.date}</AppText>
+                {w.tds > 0 && <AppText style={styles.payoutRef}>TDS ₹{rs(w.tds)} • You get ₹{rs(w.netAmount)}</AppText>}
                 {!!w.refId && <AppText style={styles.payoutRef}>Ref: {w.refId}</AppText>}
               </View>
             </View>
 
             <View style={{ alignItems: 'flex-end' }}>
               <AppText style={styles.payoutAmount}>₹{w.amount.toLocaleString()}</AppText>
-              <AppText style={styles.payoutStatus}>{statusLabel(w.status)}</AppText>
+              <AppText style={styles.payoutStatus}>{w.status === 'processed' ? 'Paid' : statusLabel(w.status)}</AppText>
             </View>
           </View>
         ))}
@@ -367,6 +374,12 @@ export default function EarningsWalletScreen() {
                 </TouchableOpacity>
               ))}
             </View>
+
+            {earnings.tdsDue > 0 && parseFloat(amountInput) > earnings.tdsDue && (
+              <AppText style={[styles.sheetSub, { marginBottom: 12 }]}>
+                TDS ₹{rs(earnings.tdsDue)} is deducted. You get <AppText style={{ color: colors.text, fontWeight: fw.bold }}>₹{rs(parseFloat(amountInput) - earnings.tdsDue)}</AppText>
+              </AppText>
+            )}
 
             <View style={styles.bankVerifyNote}>
               <CheckCircle2 color={colors.success} size={16} />

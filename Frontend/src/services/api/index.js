@@ -263,6 +263,29 @@ export const stockAPI = {
 
 
 
+/** The company's money reports (/v1/platform/finance): `finance.read` opens them, `finance.write` adds expenses and decides declarations. */
+export const financeAPI = {
+  meta: () => apiClient.get("/platform/finance/meta", { contextModule: "admin" }),
+  /** kind: bills | gst | tds | orders | pnl | expenses. params: from, to, service, page, limit, search, by */
+  report: (kind, params) => apiClient.get(`/platform/finance/${kind}`, { params, contextModule: "admin" }),
+  download: (kind, params, format) =>
+    apiClient.get(`/platform/finance/${kind}`, { params: { ...params, format }, responseType: "blob", contextModule: "admin", timeout: 120000 }),
+  order: (ref) => apiClient.get(`/platform/finance/orders/${encodeURIComponent(ref)}`, { contextModule: "admin" }),
+  addExpense: (body) => apiClient.post("/platform/finance/expenses", body, { contextModule: "admin" }),
+  updateExpense: (id, body) => apiClient.put(`/platform/finance/expenses/${encodeURIComponent(id)}`, body, { contextModule: "admin" }),
+  removeExpense: (id) => apiClient.delete(`/platform/finance/expenses/${encodeURIComponent(id)}`, { contextModule: "admin" }),
+  declarations: (status) => apiClient.get("/platform/finance/declarations", { params: { status }, contextModule: "admin" }),
+  decideDeclaration: (id, body) => apiClient.patch(`/platform/finance/declarations/${encodeURIComponent(id)}`, body, { contextModule: "admin" }),
+  uploadDeclaration: (sellerId, file) => {
+    const form = new FormData();
+    form.append("sellerId", sellerId);
+    form.append("file", file);
+    return apiClient.post("/platform/finance/declarations", form, { contextModule: "admin", headers: { "Content-Type": "multipart/form-data" } });
+  },
+  sellers: (search) => apiClient.get("/platform/finance/sellers", { params: { search }, contextModule: "admin" }),
+  saveTds: (body) => apiClient.put("/platform/finance/tds-settings", body, { contextModule: "admin" }),
+};
+
 export const adminAccountsAPI = {
   me: () => apiClient.get("/platform/admins/me", { contextModule: "admin" }),
   meta: () => apiClient.get("/platform/admins/meta", { contextModule: "admin" }),
@@ -545,6 +568,7 @@ export const adminAPI = {
   // Aliases for RestaurantWithdraws page
   getWithdrawalRequests: (params) => adminAPI.getWithdrawals(params),
   approveWithdrawalRequest: (id) => adminAPI.updateWithdrawalStatus(id, { status: "approved" }),
+  payWithdrawalRequest: (id, reference) => adminAPI.updateWithdrawalStatus(id, { status: "processed", reference }),
   rejectWithdrawalRequest: (id, reason) => adminAPI.updateWithdrawalStatus(id, { status: "rejected", rejectionReason: reason }),
   /** Delivery boy wallets (stub until backend implements - returns empty so list still loads) */
   getDeliveryBoyWallets: (params) =>

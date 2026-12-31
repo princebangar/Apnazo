@@ -134,7 +134,7 @@ export default function AdminOverview({ kind = "reports" }) {
       case "finance": {
         const b = extra.finance?.balances
         if (!b) return []
-        const label = { escrow: "Held in escrow", platform: "Platform", restaurant: "Restaurants", rider: "Riders", cod_cash: "Cash with riders", payout_pending: "Payouts pending", bank: "Bank", gateway: "Gateway", customer: "Customer wallets" }
+        const label = { escrow: "Held in escrow", platform: "Platform", restaurant: "Restaurants", rider: "Riders", cod_cash: "Cash with riders", payout_pending: "Payouts pending", bank: "Bank", gst_payable: "GST to deposit", tds_payable: "TDS to deposit", gateway: "Gateway", customer: "Customer wallets" }
         return Object.entries(b).map(([k, v]) => ({ label: label[k] || k, value: inr(v.balance) }))
       }
       case "revenue":

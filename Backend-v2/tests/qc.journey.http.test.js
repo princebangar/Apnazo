@@ -510,7 +510,7 @@ describe('FOOD JOURNEY: admin sets up -> restaurant -> rider -> customer orders 
             assert.equal(o.orderStatus, 'created');
             assert.equal(o.pricing.discount, 20);
             assert.equal(o.pricing.total, S.quoteA.total, 'the order is priced exactly as the quote was');
-            assert.match(o.orderId, /^QCO-\d{8}$/);
+            assert.match(o.orderId, /^ORD-GRO-\d{3,}$/);
             // the platform coupon was counted once (visible to the admin)
             const deal = (await ADM('GET', '/deals?search=SAVE20')).data.offers[0];
             assert.equal(deal.usedCount, 1);
@@ -675,7 +675,7 @@ describe('FOOD JOURNEY: admin sets up -> restaurant -> rider -> customer orders 
         const sumPaise = (xs) => xs.reduce((a, b) => a + b, 0);
         let docs;
 
-        test('7.1 every delivered order settled once; commission is the percentage in force when it was delivered; the three shares add up to what the customer paid', async () => {
+        test('7.1 every delivered order settled once; commission is the percentage in force when it was delivered; the four shares add up to what the customer paid', async () => {
             docs = {}; S.docs = docs;
             for (const [k, , pct] of DELIVERED) {
                 const o = await QCOrder.findById(S.orders[k].id).lean();
@@ -687,11 +687,14 @@ describe('FOOD JOURNEY: admin sets up -> restaurant -> rider -> customer orders 
                 const funded = o.pricing.discountFundedByPlatform ? 0 : r2(o.pricing.discount);
                 o.expectedRestaurantPaise = Math.max(0, paise(foodGross - funded - o.pricing.restaurantCommission));
                 o.riderPaise = paise(o.riderTotalPayout);
-                o.platformPaise = paise(o.pricing.total) - o.expectedRestaurantPaise - o.riderPaise;
+                o.gstPaise = paise(o.pricing.platformFeeGst); // a store deposits the GST on its own goods; Apnazo only that on its fee
+                o.platformPaise = paise(o.pricing.total) - o.expectedRestaurantPaise - o.riderPaise - o.gstPaise;
+                assert.match(o.billNo, /^AP-\d{4}-\d{3}$/, `${k}: bill number`);
                 assert.equal(paise(o.platformProfit), o.platformPaise, `${k}: platform share`);
-                // ledger: four legs, integer paise, balanced
+                // ledger: five legs, integer paise, balanced
                 const legs = await LedgerEntry.find({ postingKey: `settle:${o._id}` }).lean();
-                assert.equal(legs.length, 4, k);
+                assert.equal(legs.length, 5, k);
+                assert.equal(legs.find((l) => l.account === 'gst_payable').amountPaise, o.gstPaise, `${k}: GST leg`);
                 assert.ok(legs.every((l) => Number.isSafeInteger(l.amountPaise) && l.amountPaise > 0), `${k}: whole paise`);
                 const dr = sumPaise(legs.filter((l) => l.direction === 'debit').map((l) => l.amountPaise));
                 const cr = sumPaise(legs.filter((l) => l.direction === 'credit').map((l) => l.amountPaise));
@@ -814,7 +817,8 @@ describe('FOOD JOURNEY: admin sets up -> restaurant -> rider -> customer orders 
             const sum = (await ADM('GET', '/finance/summary')).data;
             assert.equal(sum.ledgerBalanced, true);
             assert.equal(sum.balances.payout_pending.balancePaise, 0, 'pending holds nothing: one was paid out, one returned');
-            assert.equal(sum.balances.bank.balancePaise, bankBefore + 20000, 'the bank paid 200 out to the restaurant (a credit)');
+            assert.ok(sum.balances.tds_payable.balancePaise > 0, 'TDS was kept back');
+            assert.equal(sum.balances.bank.balancePaise, bankBefore + 20000 - sum.balances.tds_payable.balancePaise, 'the bank paid 200 less TDS out to the store (a credit)');
         });
     });
 

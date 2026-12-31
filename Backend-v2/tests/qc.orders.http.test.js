@@ -126,7 +126,7 @@ describe('food orders: place, pay, cook, deliver, settle (real app, real replica
             assert.equal(razorpay, null);
             assert.equal(order.orderStatus, 'created');
             assert.equal(order.payment.status, 'cod_pending');
-            assert.match(order.orderId, /^QCO-\d{8}$/);
+            assert.match(order.orderId, /^ORD-GRO-\d{3,}$/);
             assert.equal(order.pricing.subtotal, 280);
             assert.equal(order.items[0].name, 'Chicken Biryani');
             assert.equal(order.deliveryAddress.street, '12 MG Road');
@@ -996,7 +996,7 @@ describe('food orders: place, pay, cook, deliver, settle (real app, real replica
             assert.equal(riderPaise, Math.round(final.riderTotalPayout * 100));
             assert.ok(restaurantPaise > 0);
             assert.equal(legs.find((l) => l.account === 'restaurant').amountPaise, restaurantPaise);
-            assert.equal(Math.round((restaurantPaise + riderPaise) / 100 + final.platformProfit), o.pricing.total);
+            assert.equal(Math.round((restaurantPaise + riderPaise) / 100 + final.pricing.gstHeld + final.platformProfit), o.pricing.total);
             assert.ok(final.pricing.restaurantCommission > 0);
 
             // wallet endpoint + earnings + history
@@ -1045,7 +1045,7 @@ describe('food orders: place, pay, cook, deliver, settle (real app, real replica
             assert.equal(await svc.settleBacklog(), 0);
             assert.ok(riderBefore > 0);
             assert.equal(await getBalancePaise('DELIVERY_PARTNER', rider._id), riderBefore, 'wallet credited once, not again');
-            assert.equal((await LedgerEntry.find({ postingKey: `settle:${order._id}` })).length, 4);
+            assert.equal((await LedgerEntry.find({ postingKey: `settle:${order._id}` })).length, 5, 'payment, restaurant, rider, GST, platform');
         });
 
         test('cash that was never collected cannot be settled; the OTP locks after five wrong tries', async () => {

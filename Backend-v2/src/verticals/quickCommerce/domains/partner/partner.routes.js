@@ -6,6 +6,7 @@ import { requireRoles, ROLES } from '../../../../core/auth/guards.js';
 import { idempotency } from '../../../../core/idempotency/idempotency.js';
 import { multipartBody } from '../../../../core/files/multipart.js';
 import { uploadLimits, requireFile } from '../../../../core/files/files.module.js';
+import { createTdsPartnerRouter } from '../../../../core/finance/tds.partner.routes.js';
 import { fileStorage } from '../../../../core/files/storage.js';
 import { z } from 'zod';
 import { FeedbackExperience } from '../admin/engage.models.js';
@@ -195,6 +196,7 @@ export const createPartnerRouter = ({ authenticate, limiters, account, menu, off
     router.put('/freebie-offer', asyncHandler(async (req, res) => send(res, 'Offer saved', await offers.putFreebie(rid(req), req.body))));
 
     // money
+    router.use(createTdsPartnerRouter({ limiters, storage })); // GET /tds, POST /tds/declaration: the seller's TDS and the request not to deduct it
     router.get('/finance', asyncHandler(async (req, res) => send(res, 'Finance fetched', await finance.finance(rid(req), req.query))));
     router.get('/earnings/daily', asyncHandler(async (req, res) => send(res, 'Earnings fetched', await finance.dailyEarnings(rid(req), req.query))));
     router.get('/withdrawals', asyncHandler(async (req, res) => send(res, 'Withdrawals fetched', await finance.withdrawals(rid(req), req.query))));

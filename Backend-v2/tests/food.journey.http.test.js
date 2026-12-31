@@ -510,7 +510,7 @@ describe('FOOD JOURNEY: admin sets up -> restaurant -> rider -> customer orders 
             assert.equal(o.orderStatus, 'created');
             assert.equal(o.pricing.discount, 20);
             assert.equal(o.pricing.total, S.quoteA.total, 'the order is priced exactly as the quote was');
-            assert.match(o.orderId, /^FOD-\d{8}$/);
+            assert.match(o.orderId, /^ORD-FOD-\d{3,}$/);
             // the platform coupon was counted once (visible to the admin)
             const deal = (await ADM('GET', '/deals?search=SAVE20')).data.offers[0];
             assert.equal(deal.usedCount, 1);
@@ -595,7 +595,7 @@ describe('FOOD JOURNEY: admin sets up -> restaurant -> rider -> customer orders 
             expect(await restOrder(order._id, 'preparing'), 200, 'preparing');
             const before = gw.refunds.length;
             const c = expect(await CUST('PATCH', `/orders/${order._id}/cancel`, { body: { reason: 'too slow' } }), 200, 'cancel while cooking');
-            const food = r2(order.pricing.subtotal + order.pricing.tax);
+            const food = r2(order.pricing.subtotal); // without its GST: food that was never supplied carries no tax, the customer gets it back
             const expected = r2(order.pricing.total - food);
             assert.equal(c.data.refund.amount, expected, 'the made food is not refunded; delivery and fees are');
             assert.equal(gw.refunds.length, before + 1);
@@ -675,7 +675,7 @@ describe('FOOD JOURNEY: admin sets up -> restaurant -> rider -> customer orders 
         const sumPaise = (xs) => xs.reduce((a, b) => a + b, 0);
         let docs;
 
-        test('7.1 every delivered order settled once; commission is the percentage in force when it was delivered; the three shares add up to what the customer paid', async () => {
+        test('7.1 every delivered order settled once; commission is the percentage in force when it was delivered; the four shares add up to what the customer paid', async () => {
             docs = {}; S.docs = docs;
             for (const [k, , pct] of DELIVERED) {
                 const o = await FoodOrder.findById(S.orders[k].id).lean();
@@ -683,15 +683,18 @@ describe('FOOD JOURNEY: admin sets up -> restaurant -> rider -> customer orders 
                 assert.equal(o.orderStatus, 'delivered', k);
                 assert.ok(o.settledAt, `${k} settled`);
                 assert.equal(o.pricing.restaurantCommission, r2(o.pricing.subtotal * pct / 100), `${k}: commission ${pct}% of ${o.pricing.subtotal}`);
-                const foodGross = r2(o.pricing.subtotal + o.pricing.tax);
+                const foodNet = r2(o.pricing.subtotal); // Apnazo deposits the GST on restaurant food, the restaurant is not paid it
                 const funded = o.pricing.discountFundedByPlatform ? 0 : r2(o.pricing.discount);
-                o.expectedRestaurantPaise = Math.max(0, paise(foodGross - funded - o.pricing.restaurantCommission));
+                o.expectedRestaurantPaise = Math.max(0, paise(foodNet - funded - o.pricing.restaurantCommission));
                 o.riderPaise = paise(o.riderTotalPayout);
-                o.platformPaise = paise(o.pricing.total) - o.expectedRestaurantPaise - o.riderPaise;
+                o.gstPaise = paise(o.pricing.tax + o.pricing.platformFeeGst);
+                o.platformPaise = paise(o.pricing.total) - o.expectedRestaurantPaise - o.riderPaise - o.gstPaise;
+                assert.match(o.billNo, /^AP-\d{4}-\d{3}$/, `${k}: bill number`);
                 assert.equal(paise(o.platformProfit), o.platformPaise, `${k}: platform share`);
-                // ledger: four legs, integer paise, balanced
+                // ledger: five legs, integer paise, balanced
                 const legs = await LedgerEntry.find({ postingKey: `settle:${o._id}` }).lean();
-                assert.equal(legs.length, 4, k);
+                assert.equal(legs.length, 5, k);
+                assert.equal(legs.find((l) => l.account === 'gst_payable').amountPaise, o.gstPaise, `${k}: GST leg`);
                 assert.ok(legs.every((l) => Number.isSafeInteger(l.amountPaise) && l.amountPaise > 0), `${k}: whole paise`);
                 const dr = sumPaise(legs.filter((l) => l.direction === 'debit').map((l) => l.amountPaise));
                 const cr = sumPaise(legs.filter((l) => l.direction === 'credit').map((l) => l.amountPaise));
@@ -704,7 +707,7 @@ describe('FOOD JOURNEY: admin sets up -> restaurant -> rider -> customer orders 
             assert.ok(docs.C.pricing.restaurantCommission > docs.A.pricing.restaurantCommission, 'the commission change of 6.4 changed the settlement');
         });
 
-        const eFoodPaise = async () => { const e = await FoodOrder.findById(S.orders.E.id).lean(); return paise(e.pricing.subtotal + e.pricing.tax); };
+        const eFoodPaise = async () => { const e = await FoodOrder.findById(S.orders.E.id).lean(); return paise(e.pricing.subtotal); };
 
         test('7.2 the restaurant wallet is food minus commission, as the owner sees it; the rider wallets are their payouts', async () => {
             // DELIBERATE CHANGE (cancellation policy): the food of order E, cancelled while cooking, used to sit in escrow forever; it is now
@@ -731,6 +734,7 @@ describe('FOOD JOURNEY: admin sets up -> restaurant -> rider -> customer orders 
             assert.equal(sum.ledgerBalanced, true);
             const platform = sumPaise(DELIVERED.map(([k]) => docs[k].platformPaise));
             assert.equal(sum.balances.platform.balancePaise, platform);
+            assert.equal(sum.balances.gst_payable.balancePaise, sumPaise(DELIVERED.map(([k]) => docs[k].gstPaise)), 'the GST waits to be deposited');
             assert.equal(sum.balances.restaurant.balancePaise, sumPaise(DELIVERED.map(([k]) => docs[k].expectedRestaurantPaise)) + (await eFoodPaise()), 'plus the compensation for the food of order E');
             assert.equal(sum.balances.rider.balancePaise, sumPaise(DELIVERED.map(([k]) => docs[k].riderPaise)));
             assert.equal(sum.balances.cod_cash.balancePaise, 0, 'every rupee of cash collected was handed in');
@@ -814,7 +818,12 @@ describe('FOOD JOURNEY: admin sets up -> restaurant -> rider -> customer orders 
             const sum = (await ADM('GET', '/finance/summary')).data;
             assert.equal(sum.ledgerBalanced, true);
             assert.equal(sum.balances.payout_pending.balancePaise, 0, 'pending holds nothing: one was paid out, one returned');
-            assert.equal(sum.balances.bank.balancePaise, bankBefore + 20000, 'the bank paid 200 out to the restaurant (a credit)');
+            // TDS (0.1% of the sales without GST of the four delivered orders) stays behind; the bank paid the rest of the 200
+            const sales = sumPaise(DELIVERED.map(([k]) => paise(docs[k].pricing.subtotal - (docs[k].pricing.discountFundedByPlatform ? 0 : docs[k].pricing.discount))));
+            const tds = sum.balances.tds_payable.balancePaise;
+            assert.ok(tds > 0 && Math.abs(tds - sales * 0.001) <= 2, `TDS ${tds} on ${sales}`); // each order is rounded to the paisa on its own
+            assert.equal(sum.balances.bank.balancePaise, bankBefore + 20000 - tds, 'the bank paid 200 less TDS out to the restaurant (a credit)');
+            assert.deepEqual([mine.amount, mine.tds, mine.netAmount], [200, tds / 100, r2(200 - tds / 100)]);
         });
     });
 
@@ -975,7 +984,7 @@ describe('FOOD JOURNEY: admin sets up -> restaurant -> rider -> customer orders 
             expect(await REST('PATCH', `/orders/${order._id}/status`, { body: { orderStatus: 'preparing' } }), 200, 'preparing');
             // the policy is edited AFTER the order was placed: this order must not feel it
             expect(await ADM('PUT', '/order-cancellation', { feeFlat: 0, restaurantCompensationPercent: 100 }), 200, 'policy back to default');
-            const food = Math.round((order.pricing.subtotal + order.pricing.tax) * 100);
+            const food = Math.round(order.pricing.subtotal * 100);
             const comp = Math.round(food * 0.5);
             const quote = expect(await CUST('GET', `/orders/${order._id}/cancel-quote`), 200, 'quote').data.quote;
             assert.equal(quote.fee, 10);

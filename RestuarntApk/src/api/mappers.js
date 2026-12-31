@@ -111,12 +111,13 @@ export const mapOrder = (o, commissionRate = 0) => {
       // makes the difference up (then the store is paid the price before)
       offer: i.specialOffer ? { label: i.specialOffer.label || 'Special offer', priceBefore: num(i.specialOffer.priceBefore), platformPays: i.specialOffer.fundedBy === 'platform' } : null,
     })),
+    billNo: o.billNo || '',
     customerNote: o.note || '',
     // Set only for a bulk order: how the approval stands and by when the store must answer (the server enforces it).
     bulk: mapBulk(o),
     totalAmount: round2(o.pricing?.total),
-    // The server sends what the store is really paid (items + GST + own packaging - own discount - commission); the fallback is
-    // for an older server and leaves the GST out.
+    // The server sends what the store is really paid (items + own packaging - own discount - commission; a store also
+    // gets its GST, a restaurant's GST is deposited by the platform); the fallback is for an older server.
     restaurantEarning: o.restaurantEarning != null ? round2(o.restaurantEarning) : round2(subtotal - commission),
     prepTimeMinutes: 0,
     cancelReason: o.cancellationReason || '',
@@ -244,6 +245,7 @@ export const mapEarnings = ({ finance, daily, withdrawals, profile }) => {
     thisWeekEarnings: num(daily?.summary?.last7Days?.earnings),
     thisMonthEarnings: num(daily?.summary?.thisMonth?.earnings),
     pendingSettlement: num(finance?.wallet?.pendingWithdrawal),
+    tdsDue: num(finance?.tds?.due), // comes off the next withdrawal
     minimumWithdrawal: num(finance?.currentCycle?.minimumWithdrawalAmount),
     bankAccount: {
       bankName: profile?.bank?.bankName || '',
@@ -255,6 +257,8 @@ export const mapEarnings = ({ finance, daily, withdrawals, profile }) => {
       id: String(w.id || w._id),
       date: new Date(w.requestedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }),
       amount: num(w.amount),
+      tds: num(w.tds),
+      netAmount: w.netAmount != null ? num(w.netAmount) : num(w.amount),
       status: w.status,
       refId: w.reference || '',
     })),

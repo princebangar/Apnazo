@@ -1844,3 +1844,16 @@ Each was written as open at the time. Check the code before acting; details are 
 
 - UserApk HomeScreen: the pill sat about 78 too high on Services when the Food cart had items (`useCartFor` falls back to the Food cart). It now leaves cart space only on Food and Dailyneeds.
 - New look on all Home tabs: see-through dark fill (theme `floatingPill` + `floatingShadow`), thin light border, height 44, 12 above the tab bar. No blur (no library added). Syntax check only.
+
+## 2026-12-31 - Finance: bills, GST, TDS, transactions, P&L, financial admin (UNCOMMITTED)
+
+Agreed in the client + CA meeting. Backend `src/core/finance/`, admin `Frontend/src/modules/Food/pages/admin/master/finance/`, partner app `components/TdsCard.js`.
+
+- **Bill numbers** `AP-2627-001`: one series for Food + Grocery, issued on settlement, restarts each 1 April. Order IDs `ORD-FOD-001` / `ORD-GRO-001`. Older orders keep their IDs and have no bill number.
+- **GST**: Apnazo deposits the GST on restaurant food (sec 9(5)) and on its platform fee, so a restaurant no longer receives item GST on new orders. A grocery store still gets and deposits its own.
+- **TDS**: worked on gross sale (before commission, without GST), 0.1% with PAN, 5% without; rates in TDS report > Rates. It comes off the withdrawal; it counts as deducted only when the admin presses "Mark as paid" with the bank reference (new: before this a payout could never reach Paid in the panel).
+- **Declaration**: seller uploads in the partner app (Invoices & GST Reports) or an admin uploads it; valid for that financial year only. It changes later withdrawals, not one already waiting.
+- **P&L** per day / month / financial year: settled orders plus expenses typed on the Expenses page.
+- **Financial admin**: Admin Accounts > "Make Financial Admin" gives `finance.read` only; lands on Profit & Loss. An account limited to zones is refused.
+- Also changed: the notification bell asks only for what the admin may see (one refusal used to empty it).
+- **Not done**: GST on seller commission, GST TCS, credit notes, per-product grocery GST rates.

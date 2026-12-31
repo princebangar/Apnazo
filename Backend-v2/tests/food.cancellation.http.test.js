@@ -98,7 +98,7 @@ describe('admin-configurable cancellation and refund policy (real app, real repl
             await FoodOrder.collection.updateOne({ _id: o._id }, { $set: { statusHistory: history } });
         }
     };
-    const food = (o) => paise(o.pricing.subtotal + o.pricing.tax);
+    const food = (o) => paise(o.pricing.subtotal); // without the GST: Apnazo deposits that on restaurant food
     const net = async (account, orderId) => {
         const rows = await LedgerEntry.find({ account, orderId }).lean();
         return rows.reduce((a, r) => a + (r.direction === 'credit' ? r.amountPaise : -r.amountPaise), 0);

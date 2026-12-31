@@ -36,6 +36,7 @@ export const FOOD_PERMISSION_RESOURCES = [
   'wallet',
   'payments',
   'reports',
+  'finance',
   'promotions',
   'referrals',
   
@@ -64,6 +65,12 @@ export const TAXI_PERMISSION_RESOURCES = [
   { key: 'taxi_settings', label: 'Settings', hint: 'General, ride, map and Firebase settings' },
   { key: 'taxi_cms', label: 'Content & notifications', hint: 'Landing pages, onboarding screens, languages, broadcast' },
 ];
+
+/** Given as View only from the Admin Accounts form: these open the company's money reports and change nothing. */
+export const READ_ONLY_RESOURCES = ['finance'];
+/** What the permission is called on the form, where the key alone would not explain it. */
+export const RESOURCE_LABELS = { finance: 'Finance reports (view only)' };
+export const isFinanceOnly = (permissions = []) => permissions.length > 0 && permissions.every((p) => parsePermissionKey(String(p)).resource === 'finance');
 
 export const isTaxiResource = (resource) => String(resource || '').startsWith('taxi_');
 
@@ -116,7 +123,7 @@ export function servicesOfAccount(adminLevel, permissions = []) {
   if (adminLevel === ADMIN_LEVELS.TAXI_SUPERADMIN) return ['taxi'];
   const list = Array.isArray(permissions) ? permissions : [];
   const taxi = list.some((p) => isTaxiResource(parsePermissionKey(String(p)).resource));
-  const food = list.length === 0 || list.some((p) => p === '*' || !isTaxiResource(parsePermissionKey(String(p)).resource));
+  const food = list.length === 0 || list.some((p) => p === '*' || !(isTaxiResource(parsePermissionKey(String(p)).resource) || parsePermissionKey(String(p)).resource === 'finance'));
   return [...(food ? ['food'] : []), ...(taxi ? ['taxi'] : [])];
 }
 

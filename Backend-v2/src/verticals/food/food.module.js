@@ -10,6 +10,7 @@ import { getPushService as corePush } from '../../core/notifications/push.js';
 import { logger as coreLogger } from '../../platform/logger/logger.js';
 import { requireRoles, requireVerticalRider, ROLES } from '../../core/auth/guards.js';
 import { createAddressRouter } from '../../core/customers/address.routes.js';
+import { registerFinanceVertical } from '../../core/finance/verticals.js';
 import { FoodRestaurant } from './domains/restaurants/restaurant.model.js';
 import { FoodDeliveryPartner } from './domains/delivery/deliveryPartner.model.js';
 import { createPublicCategoryRouter } from './domains/menu/category.routes.js';
@@ -78,6 +79,7 @@ import { createChatRouter } from './domains/chat/chat.routes.js';
  * the default `foodModule`.
  */
 export const createFoodModule = ({ gateway, now, admin, otp } = {}) => {
+    registerFinanceVertical({ key: 'food', label: 'Food', Order: FoodOrder, Seller: FoodRestaurant }); // bills, GST, TDS and profit reports cover it
     registerOccasionSource(foodOccasionSource);
     // the app-wide referral program: Food's restaurants and riders can invite customers; a first delivered order settles a waiting invite
     registerReferrerSource(foodPartnerReferrerSource);

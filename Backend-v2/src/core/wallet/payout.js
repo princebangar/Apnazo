@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import { ApiError } from '../../platform/errors/ApiError.js';
 import { logger } from '../../platform/logger/logger.js';
 import { postEntries } from '../ledger/ledger.js';
+import { assertCoversTds, claimTds, releaseTds } from '../finance/tds.js';
 import { creditWallet, debitWallet, getBalancePaise } from './wallet.js';
 
 /**
@@ -12,6 +13,9 @@ import { creditWallet, debitWallet, getBalancePaise } from './wallet.js';
  *   approve  -> `approved` (admin accepted, bank transfer not yet made)
  *   process  -> `processed` (money sent; `reference` is the bank/UPI reference). Ledger: payout_pending -> bank.
  *   reject   -> `rejected`: the amount goes back to the wallet (and the ledger), once.
+ *
+ * TDS. A restaurant's or store's request also picks up the tax due on its sales (core/finance/tds.js): the wallet gives the full
+ * amount, the bank transfer is `netPaise`, and `tdsPaise` waits in the ledger account `tds_payable` to be deposited.
  *
  * Every step is one conditional update from the expected previous status, so two admins clicking at once, a retried
  * request and a replayed job each take effect once. Each wallet and ledger movement carries a key derived from the request
@@ -32,6 +36,9 @@ const schema = new mongoose.Schema(
         status: { type: String, enum: Object.values(PAYOUT_STATUS), default: 'pending', index: true },
         // The account the money goes to, copied at request time: changing the bank later does not redirect an old request.
         bank: { type: mongoose.Schema.Types.Mixed, default: null },
+        tdsPaise: { type: Number, default: 0, min: 0 },
+        tdsGrossPaise: { type: Number, default: 0 }, // the sales (without GST) that TDS was worked out on
+        netPaise: { type: Number, default: null }, // what goes to the bank; null on requests from before TDS (then it is amountPaise)
         debitedAt: { type: Date, default: null },
         approvedAt: { type: Date, default: null },
         processedAt: { type: Date, default: null },
@@ -56,7 +63,8 @@ const completeDebit = async (req) => {
         { account: OWNER_ACCOUNT[req.ownerType], accountId: req.ownerId, direction: 'debit', amountPaise: req.amountPaise },
         { account: 'payout_pending', accountId: null, direction: 'credit', amountPaise: req.amountPaise },
     ]);
-    await PayoutRequest.updateOne({ _id: req._id, debitedAt: null }, { $set: { debitedAt: new Date() } });
+    const tax = req.ownerType === 'RESTAURANT' ? await claimTds({ payoutId: req._id, ownerId: req.ownerId, amountPaise: req.amountPaise }) : { tdsPaise: 0, tdsGrossPaise: 0 };
+    await PayoutRequest.updateOne({ _id: req._id, debitedAt: null }, { $set: { debitedAt: new Date(), ...tax, netPaise: req.amountPaise - tax.tdsPaise } });
 };
 
 /**
@@ -79,6 +87,8 @@ export const requestPayout = async ({ ownerType, ownerId, amountPaise, minPaise 
         throw ApiError.badRequest(`You can withdraw up to ₹${(available / 100).toFixed(2)} right now`, { code: 'INSUFFICIENT_FUNDS', details: { availablePaise: available } });
     }
 
+    if (ownerType === 'RESTAURANT') await assertCoversTds(ownerId, amountPaise);
+
     let req;
     try {
         req = await PayoutRequest.create({ ownerType, ownerId: oid(ownerId), amountPaise, bank });
@@ -89,10 +99,11 @@ export const requestPayout = async ({ ownerType, ownerId, amountPaise, minPaise 
     try {
         await completeDebit(req);
     } catch (err) {
-        // Nothing was taken (the debit is all-or-nothing): drop the row so the owner can try again.
+        // Refused: nothing was taken (the debit is all-or-nothing), so drop the row and let the owner try again.
+        // Any other failure may have come after the debit: the row stays, and reconcilePayouts() finishes it.
+        if (!(err instanceof ApiError)) throw err;
         await PayoutRequest.deleteOne({ _id: req._id, debitedAt: null });
-        if (err instanceof ApiError) throw ApiError.badRequest('Your balance changed. Check it and try again.', { code: 'INSUFFICIENT_FUNDS' });
-        throw err;
+        throw ApiError.badRequest('Your balance changed. Check it and try again.', { code: 'INSUFFICIENT_FUNDS' });
     }
     return PayoutRequest.findById(req._id).lean();
 };
@@ -125,7 +136,8 @@ export const resolvePayout = async (id, action, { by = '', reason = '', referenc
     if (action === 'process') {
         await postEntries(`${key}:paid`, 'payout.processed', [
             { account: 'payout_pending', accountId: null, direction: 'debit', amountPaise: req.amountPaise },
-            { account: 'bank', accountId: null, direction: 'credit', amountPaise: req.amountPaise },
+            { account: 'bank', accountId: null, direction: 'credit', amountPaise: req.amountPaise - (req.tdsPaise || 0) },
+            { account: 'tds_payable', accountId: null, direction: 'credit', amountPaise: req.tdsPaise || 0 },
         ]);
     }
     if (action === 'reject') {
@@ -134,6 +146,7 @@ export const resolvePayout = async (id, action, { by = '', reason = '', referenc
             { account: 'payout_pending', accountId: null, direction: 'debit', amountPaise: req.amountPaise },
             { account: OWNER_ACCOUNT[req.ownerType], accountId: req.ownerId, direction: 'credit', amountPaise: req.amountPaise },
         ]);
+        if (req.ownerType === 'RESTAURANT') await releaseTds(req._id);
     }
     return { changed: true, request: req };
 };

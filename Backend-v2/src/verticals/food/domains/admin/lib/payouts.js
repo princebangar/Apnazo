@@ -7,7 +7,7 @@ import { PayoutRequest, resolvePayout } from '../../../../../core/wallet/payout.
 import { tellAccount, payoutWords } from '../../../../../core/notifications/accountNotice.js';
 import { ok, parse, oid, qs, pageOf, metaOf, searchRe } from './kit.js';
 
-const mask = (v) => (v ? `${'•'.repeat(Math.max(0, String(v).length - 4))}${String(v).slice(-4)}` : v);
+const mask = (v) => (v ? `${'\u2022'.repeat(Math.max(0, String(v).length - 4))}${String(v).slice(-4)}` : v);
 
 /**
  * Withdrawal (payout) requests as the admin screens list and decide them, for riders and for restaurants. Every decision
@@ -30,7 +30,7 @@ export const listPayouts = (ownerType, Owner, nameOf) => asyncHandler(async (req
     const requests = rows.map((x) => {
         const o = by.get(String(x.ownerId));
         return { _id: x._id, id: String(x._id), ownerId: x.ownerId, deliveryName: o?.[nameOf], restaurantName: o?.[nameOf], name: o?.[nameOf], phone: o?.phone || o?.ownerPhone || '',
-            deliveryIdString: String(x.ownerId).slice(-8).toUpperCase(), amount: fromPaise(x.amountPaise), amountPaise: x.amountPaise, status: payoutStatus[x.status], rawStatus: x.status, bank: x.bank ? { ...x.bank, accountNumber: mask(x.bank.accountNumber) } : null,
+            deliveryIdString: String(x.ownerId).slice(-8).toUpperCase(), amount: fromPaise(x.amountPaise), amountPaise: x.amountPaise, tds: fromPaise(x.tdsPaise || 0), netAmount: fromPaise(x.amountPaise - (x.tdsPaise || 0)), grossSale: fromPaise(x.tdsGrossPaise || 0), status: payoutStatus[x.status], rawStatus: x.status, bank: x.bank ? { ...x.bank, accountNumber: mask(x.bank.accountNumber) } : null,
             reference: x.reference, rejectionReason: x.rejectionReason, createdAt: x.createdAt, requestedAt: x.createdAt, processedAt: x.processedAt };
     });
     ok(res, { requests, total, page, limit, meta: metaOf(total, page, limit) });
@@ -45,7 +45,7 @@ export const decidePayout = (resource, ownerType) => asyncHandler(async (req, re
     const out = await resolvePayout(id, action, { by: req.admin.id, reason: b.rejectionReason || b.reason, reference: b.reference });
     if (out.changed) await recordAudit(req, `withdrawal.${action}`, { entity: 'payout', entityId: id, before: { status: row.status }, after: { status: out.request.status }, meta: { ownerType, amountPaise: row.amountPaise, resource } });
     if (out.changed) {
-        const w = payoutWords(action, { amountPaise: row.amountPaise, reason: b.rejectionReason || b.reason, reference: b.reference });
+        const w = payoutWords(action, { amountPaise: row.amountPaise, tdsPaise: row.tdsPaise || 0, reason: b.rejectionReason || b.reason, reference: b.reference });
         if (w) await tellAccount(ownerType, row.ownerId, { title: w[0], message: w[1], link: ownerType === 'RESTAURANT' ? '/wallet' : '/delivery', kind: 'withdrawal', key: `${id}:${action}` });
     }
     ok(res, { request: { ...out.request, id: String(out.request._id), amount: fromPaise(out.request.amountPaise), status: payoutStatus[out.request.status] }, changed: out.changed }, out.changed ? 'Updated' : 'Already done');

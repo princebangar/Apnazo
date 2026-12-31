@@ -54,6 +54,13 @@ export const deleteAddon = id => api(`${BASE}/item-extras/${id}`, { method: 'DEL
 export const fetchReviews = (limit = 50) => api(`${BASE}/reviews?limit=${limit}`); // { reviews, summary: { rating, totalRatings, breakdown }, meta }
 export const replyToReviewApi = (id, reply) => api(`${BASE}/reviews/${id}/reply`, { method: 'POST', body: { reply } }); // { reply, repliedAt }
 export const fetchComplaints = (limit = 50) => api(`${BASE}/complaints?limit=${limit}`); // { complaints } (customers' 1 and 2 star ratings)
+// TDS: { due, grossSale, orders, ratePercent, reason, hasPan, fy, fyLabel, declaration: { status, reason, sentAt, link } | null }
+export const fetchTds = () => api(`${BASE}/tds`);
+export const sendTdsDeclaration = file => {
+  const fd = new FormData();
+  fd.append('file', { uri: file.uri, name: file.name || 'declaration.pdf', type: file.type || 'application/pdf' });
+  return api(`${BASE}/tds/declaration`, { method: 'POST', body: fd, form: true });
+};
 export const fetchInvoices = (months = 6) => api(`${BASE}/invoices?months=${months}`); // { invoices: [{ id, month, status, orders, sales, commission, earnings }] }
 export const fetchTickets = () => api(`${BASE}/support/tickets?limit=50`); // { tickets }
 export const createTicket = body => api(`${BASE}/support/tickets`, { method: 'POST', body }); // { ticket }

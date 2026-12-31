@@ -22,12 +22,16 @@ export default function RestaurantWithdraws() {
   const [processingAction, setProcessingAction] = useState(null)
   const [rejectionReason, setRejectionReason] = useState("")
   const [showRejectModal, setShowRejectModal] = useState(false)
+  const [payTarget, setPayTarget] = useState(null)
+  const [payReference, setPayReference] = useState("")
   const [minimumWithdrawalAmount, setMinimumWithdrawalAmount] = useState("")
   const [loadingWithdrawalSetting, setLoadingWithdrawalSetting] = useState(true)
   const [savingWithdrawalSetting, setSavingWithdrawalSetting] = useState(false)
   const [visibleColumns, setVisibleColumns] = useState({
     si: true,
     amount: true,
+    tds: true,
+    netAmount: true,
     restaurant: true,
     restaurantId: true,
     restaurantAddress: false,
@@ -144,6 +148,9 @@ export default function RestaurantWithdraws() {
 
   const getStatusBadge = (status) => {
     if (status === "Approved") {
+      return "bg-amber-100 text-amber-800"
+    }
+    if (status === "Processed") {
       return "bg-green-100 text-green-700"
     }
     if (status === "Pending") {
@@ -207,6 +214,25 @@ export default function RestaurantWithdraws() {
     }
   }
 
+  // The money was sent from the bank: record the reference. Only now is the payout "paid" and its TDS counted as deducted.
+  const handlePaid = async (event) => {
+    event.preventDefault()
+    const id = payTarget.id
+    try {
+      setProcessingAction(id)
+      await adminAPI.payWithdrawalRequest(id, payReference.trim())
+      toast.success('Marked as paid')
+      setPayTarget(null)
+      fetchWithdrawals()
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Could not mark it as paid')
+    } finally {
+      setProcessingAction(null)
+    }
+  }
+
+  const statusLabel = (status) => (status === "Processed" ? "Paid" : status)
+
   const formatDate = (dateString) => {
     if (!dateString) return 'N/A'
     try {
@@ -247,23 +273,29 @@ export default function RestaurantWithdraws() {
     const headers = [
       { key: "sl", label: "SI" },
       { key: "amount", label: "Amount" },
+      { key: "tds", label: "TDS" },
+      { key: "netAmount", label: "To Pay" },
       { key: "restaurantName", label: "Restaurant Name" },
       { key: "restaurantIdString", label: "Restaurant ID" },
       { key: "requestTime", label: "Request Time" },
       { key: "processedTime", label: "Approved/Rejected Time" },
       { key: "processedBy", label: "Processed By" },
       { key: "status", label: "Status" },
+      { key: "reference", label: "Bank Reference" },
       { key: "rejectionReason", label: "Rejection Reason" },
     ]
     const exportData = filteredWithdraws.map((w, index) => ({
       sl: index + 1,
       amount: formatCurrency(w.amount),
+      tds: formatCurrency(w.tds),
+      netAmount: formatCurrency(w.netAmount ?? w.amount),
       restaurantName: w.restaurantName || 'N/A',
       restaurantIdString: w.restaurantIdString || 'N/A',
       requestTime: formatDate(w.requestedAt || w.createdAt),
       processedTime: w.processedAt ? formatDate(w.processedAt) : '',
       processedBy: w.processedBy?.name ? `${w.processedBy.name}${w.processedBy.email ? ` (${w.processedBy.email})` : ''}` : '',
-      status: w.status,
+      status: statusLabel(w.status),
+      reference: w.reference || '',
       rejectionReason: w.rejectionReason || ''
     }))
     switch (format) {
@@ -285,6 +317,8 @@ export default function RestaurantWithdraws() {
     setVisibleColumns({
       si: true,
       amount: true,
+      tds: true,
+      netAmount: true,
       restaurant: true,
       restaurantId: true,
       restaurantAddress: false,
@@ -343,7 +377,7 @@ export default function RestaurantWithdraws() {
         {/* Tabs */}
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 mb-6">
           <div className="flex gap-2 border-b border-slate-200">
-            {["All", "Pending", "Approved", "Rejected"].map((tab) => (
+            {["All", "Pending", "Approved", "Processed", "Rejected"].map((tab) => (
               <button
                 key={tab}
                 onClick={() => setActiveTab(tab)}
@@ -352,7 +386,7 @@ export default function RestaurantWithdraws() {
                     : "border-transparent text-slate-600 hover:text-slate-900"
                   }`}
               >
-                {tab}
+                {statusLabel(tab)}
               </button>
             ))}
           </div>
@@ -426,6 +460,8 @@ export default function RestaurantWithdraws() {
                       </div>
                     </th>}
                     {visibleColumns.amount && <th className="px-6 py-4 text-left text-[10px] font-bold text-slate-700 uppercase tracking-wider">Amount</th>}
+                    {visibleColumns.tds && <th className="px-6 py-4 text-left text-[10px] font-bold text-slate-700 uppercase tracking-wider">TDS</th>}
+                    {visibleColumns.netAmount && <th className="px-6 py-4 text-left text-[10px] font-bold text-slate-700 uppercase tracking-wider">To Pay</th>}
                     {visibleColumns.restaurant && <th className="px-6 py-4 text-left text-[10px] font-bold text-slate-700 uppercase tracking-wider">Restaurant Name</th>}
                     {visibleColumns.restaurantId && <th className="px-6 py-4 text-left text-[10px] font-bold text-slate-700 uppercase tracking-wider">Restaurant ID</th>}
                     {visibleColumns.requestTime && <th className="px-6 py-4 text-left text-[10px] font-bold text-slate-700 uppercase tracking-wider">Request Time</th>}
@@ -455,6 +491,8 @@ export default function RestaurantWithdraws() {
                             {formatCurrency(withdraw.amount)}
                           </span>
                         </td>}
+                        {visibleColumns.tds && <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-slate-700">{formatCurrency(withdraw.tds)}</td>}
+                        {visibleColumns.netAmount && <td className="px-6 py-4 whitespace-nowrap text-sm font-bold text-slate-900">{formatCurrency(withdraw.netAmount ?? withdraw.amount)}</td>}
                         {visibleColumns.restaurant && <td className="px-6 py-4 whitespace-nowrap">
                           <span className="text-sm font-medium text-slate-700">{withdraw.restaurantName || 'N/A'}</span>
                         </td>}
@@ -466,7 +504,7 @@ export default function RestaurantWithdraws() {
                         </td>}
                         {visibleColumns.status && <td className="px-6 py-4 whitespace-nowrap">
                           <span className={`px-3 py-1 rounded-full text-xs font-semibold ${getStatusBadge(withdraw.status)}`}>
-                            {withdraw.status}
+                            {statusLabel(withdraw.status)}
                           </span>
                         </td>}
                         {visibleColumns.actions && <td className="px-6 py-4 whitespace-nowrap">
@@ -505,6 +543,15 @@ export default function RestaurantWithdraws() {
                                 </button>
                               </>
                             )}
+                            {(withdraw.status === 'Pending' || withdraw.status === 'Approved') && (
+                              <button
+                                onClick={() => { setPayReference(""); setPayTarget(withdraw) }}
+                                disabled={processingAction === withdraw.id}
+                                className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+                              >
+                                <Wallet className="w-3.5 h-3.5" /> Mark as paid
+                              </button>
+                            )}
                           </div>
                         </td>}
                       </tr>
@@ -530,6 +577,23 @@ export default function RestaurantWithdraws() {
                     {formatCurrency(selectedWithdraw.amount)}
                   </p>
                 </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-xs font-semibold text-slate-500 uppercase">TDS deducted</label>
+                    <p className="text-sm font-medium text-slate-900 mt-1">{formatCurrency(selectedWithdraw.tds)}</p>
+                    {selectedWithdraw.grossSale > 0 && <p className="text-xs text-slate-500">On sales of {formatCurrency(selectedWithdraw.grossSale)}</p>}
+                  </div>
+                  <div>
+                    <label className="text-xs font-semibold text-slate-500 uppercase">To pay</label>
+                    <p className="text-sm font-bold text-slate-900 mt-1">{formatCurrency(selectedWithdraw.netAmount ?? selectedWithdraw.amount)}</p>
+                  </div>
+                </div>
+                {selectedWithdraw.reference && (
+                  <div>
+                    <label className="text-xs font-semibold text-slate-500 uppercase">Bank Reference</label>
+                    <p className="text-sm font-medium text-slate-900 mt-1">{selectedWithdraw.reference}</p>
+                  </div>
+                )}
                 <div>
                   <label className="text-xs font-semibold text-slate-500 uppercase">Restaurant Name</label>
                   <p className="text-sm font-medium text-slate-900 mt-1">{selectedWithdraw.restaurantName || 'N/A'}</p>
@@ -544,7 +608,7 @@ export default function RestaurantWithdraws() {
                 </div>
                 {(selectedWithdraw.status === 'Approved' || selectedWithdraw.status === 'Processed') && selectedWithdraw.processedAt && (
                   <div>
-                    <label className="text-xs font-semibold text-slate-500 uppercase">Approved Time</label>
+                    <label className="text-xs font-semibold text-slate-500 uppercase">{selectedWithdraw.status === 'Processed' ? 'Paid Time' : 'Approved Time'}</label>
                     <p className="text-sm font-medium text-slate-900 mt-1">{formatDate(selectedWithdraw.processedAt)}</p>
                   </div>
                 )}
@@ -558,7 +622,7 @@ export default function RestaurantWithdraws() {
                   <label className="text-xs font-semibold text-slate-500 uppercase">Status</label>
                   <p className="mt-1">
                     <span className={`px-3 py-1 rounded-full text-xs font-semibold ${getStatusBadge(selectedWithdraw.status)}`}>
-                      {selectedWithdraw.status}
+                      {statusLabel(selectedWithdraw.status)}
                     </span>
                   </p>
                 </div>
@@ -567,23 +631,23 @@ export default function RestaurantWithdraws() {
                   <div className="mt-2 space-y-2">
                     <p className="text-sm text-slate-800">
                       <span className="font-semibold">Account Holder:</span>{' '}
-                      {selectedWithdraw.restaurantBankDetails?.accountHolderName || selectedWithdraw.restaurantId?.accountHolderName || 'N/A'}
+                      {selectedWithdraw.bank?.accountHolderName || selectedWithdraw.restaurantBankDetails?.accountHolderName || selectedWithdraw.restaurantId?.accountHolderName || 'N/A'}
                     </p>
                     <p className="text-sm text-slate-800">
                       <span className="font-semibold">Account Number:</span>{' '}
-                      {selectedWithdraw.restaurantBankDetails?.accountNumber || selectedWithdraw.restaurantId?.accountNumber || 'N/A'}
+                      {selectedWithdraw.bank?.accountNumber || selectedWithdraw.restaurantBankDetails?.accountNumber || selectedWithdraw.restaurantId?.accountNumber || 'N/A'}
                     </p>
                     <p className="text-sm text-slate-800">
                       <span className="font-semibold">IFSC:</span>{' '}
-                      {selectedWithdraw.restaurantBankDetails?.ifscCode || selectedWithdraw.restaurantId?.ifscCode || 'N/A'}
+                      {selectedWithdraw.bank?.ifscCode || selectedWithdraw.restaurantBankDetails?.ifscCode || selectedWithdraw.restaurantId?.ifscCode || 'N/A'}
                     </p>
                     <p className="text-sm text-slate-800">
                       <span className="font-semibold">Account Type:</span>{' '}
-                      {selectedWithdraw.restaurantBankDetails?.accountType || selectedWithdraw.restaurantId?.accountType || 'N/A'}
+                      {selectedWithdraw.bank?.accountType || selectedWithdraw.restaurantBankDetails?.accountType || selectedWithdraw.restaurantId?.accountType || 'N/A'}
                     </p>
                     <p className="text-sm text-slate-800">
                       <span className="font-semibold">UPI ID:</span>{' '}
-                      {selectedWithdraw.restaurantBankDetails?.upiId || selectedWithdraw.restaurantId?.upiId || 'N/A'}
+                      {selectedWithdraw.bank?.upiId || selectedWithdraw.restaurantBankDetails?.upiId || selectedWithdraw.restaurantId?.upiId || 'N/A'}
                     </p>
                     {getSafeQrUrl(selectedWithdraw.restaurantBankDetails?.upiQrImage || selectedWithdraw.restaurantId?.upiQrImage) ? (
                       <div>
@@ -613,6 +677,40 @@ export default function RestaurantWithdraws() {
                 Close
               </button>
             </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Mark as paid */}
+        <Dialog open={Boolean(payTarget)} onOpenChange={(open) => { if (!open) setPayTarget(null) }}>
+          <DialogContent aria-describedby={undefined} className="max-w-md bg-white p-0">
+            <DialogHeader className="px-6 pt-6 pb-4">
+              <DialogTitle>Mark as paid</DialogTitle>
+            </DialogHeader>
+            {payTarget && (
+              <form onSubmit={handlePaid} className="space-y-4 px-6 pb-6">
+                <dl className="space-y-2 rounded-lg border border-slate-200 p-4 text-sm">
+                  <div className="flex justify-between gap-4"><dt className="text-slate-600">Withdrawal of {payTarget.restaurantName}</dt><dd>{formatCurrency(payTarget.amount)}</dd></div>
+                  <div className="flex justify-between gap-4"><dt className="text-slate-600">TDS deducted</dt><dd>- {formatCurrency(payTarget.tds)}</dd></div>
+                  <div className="flex justify-between gap-4 border-t border-slate-200 pt-2 font-bold text-slate-900"><dt>Send to the seller</dt><dd>{formatCurrency(payTarget.netAmount ?? payTarget.amount)}</dd></div>
+                </dl>
+                <label className="block text-sm font-medium text-slate-700">
+                  Bank reference (UTR) of the transfer
+                  <input
+                    autoFocus
+                    required
+                    maxLength={120}
+                    value={payReference}
+                    onChange={(e) => setPayReference(e.target.value)}
+                    className="mt-2 w-full rounded-lg border border-slate-300 px-4 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </label>
+                <p className="text-xs text-slate-500">Do this after sending the money. It cannot be undone.</p>
+                <div className="flex justify-end gap-2">
+                  <button type="button" onClick={() => setPayTarget(null)} className="px-4 py-2 text-sm font-medium rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50">Cancel</button>
+                  <button type="submit" disabled={!payReference.trim() || processingAction === payTarget.id} className="px-4 py-2 text-sm font-medium rounded-lg bg-slate-900 text-white disabled:opacity-50">Mark as paid</button>
+                </div>
+              </form>
+            )}
           </DialogContent>
         </Dialog>
 

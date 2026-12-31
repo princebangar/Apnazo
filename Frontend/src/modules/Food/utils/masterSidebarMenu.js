@@ -111,6 +111,13 @@ const fullMasterSidebarMenu = [
         label: "Finance",
         icon: "Receipt",
         subItems: [
+          // The reports a financial admin reads (permission: finance). Food and Grocery together.
+          { label: "Profit & Loss", path: "/admin/master/finance/profit-loss", modules: ["food", "qc"] },
+          { label: "Order Transactions", path: "/admin/master/finance/transactions", modules: ["food", "qc"] },
+          { label: "Bills", path: "/admin/master/finance/bills", modules: ["food", "qc"] },
+          { label: "GST Report", path: "/admin/master/finance/gst", modules: ["food", "qc"] },
+          { label: "TDS Report", path: "/admin/master/finance/tds", modules: ["food", "qc"] },
+          { label: "Expenses", path: "/admin/master/finance/expenses", modules: ["food", "qc"] },
           { label: "Delivery Earnings", path: "/admin/master/delivery-earnings", modules: ["food", "qc"] },
           { label: "Food · Transactions", path: "/admin/food/transaction-report" },
           { label: "Food · Restaurant Payouts", path: "/admin/food/disbursement-report/restaurants" },

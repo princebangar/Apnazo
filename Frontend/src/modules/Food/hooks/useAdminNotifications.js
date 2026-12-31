@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { adminAPI } from "@food/api";
+import { can, useAdminAccess } from "@food/utils/adminAccess";
 
 const STORAGE_KEY = "admin_notifications_dismissed_v1";
 const UPDATE_EVENT = "adminNotificationsUpdated";
@@ -243,6 +244,7 @@ const mapExpiredFssai = (response) => {
 };
 
 export default function useAdminNotifications(options = {}) {
+  const access = useAdminAccess();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(Boolean(options?.autoload !== false));
 
@@ -250,6 +252,9 @@ export default function useAdminNotifications(options = {}) {
     try {
       setLoading(true);
       const dismissed = new Set(getDismissedIds());
+      // Ask only for what this admin may see: a sub-admin (a financial admin above all) would otherwise be refused call after call,
+      // and one refusal used to empty the whole bell.
+      const ask = (resource, call) => (can(access, resource, "read") ? call().catch(() => null) : null);
 
       const [
         restaurantsRes,
@@ -262,16 +267,15 @@ export default function useAdminNotifications(options = {}) {
         categoriesRes,
         zonesRes,
       ] = await Promise.all([
-        adminAPI.getPendingRestaurants(),
-        adminAPI.getDeliveryPartnerJoinRequests({ page: 1, limit: 50 }),
-        adminAPI.getPendingFoodApprovals({ page: 1, limit: 50 }),
-        adminAPI.getSupportTicketsAdmin({ page: 1, limit: 50, source: "all" }),
-        adminAPI.getDeliverySupportTickets({ page: 1, limit: 50 }),
-        adminAPI.getExpiredFssaiNotifications(),
-        // These two are extra: if one is unavailable the bell still shows everything else.
-        adminAPI.getOutletReviews("pending").catch(() => null),
-        adminAPI.getCategories({ approvalStatus: "pending", limit: 100 }).catch(() => null),
-        adminAPI.getZones({ approvalStatus: "pending", limit: 100 }).catch(() => null),
+        ask("restaurants", () => adminAPI.getPendingRestaurants()),
+        ask("delivery", () => adminAPI.getDeliveryPartnerJoinRequests({ page: 1, limit: 50 })),
+        ask("foods", () => adminAPI.getPendingFoodApprovals({ page: 1, limit: 50 })),
+        ask("support", () => adminAPI.getSupportTicketsAdmin({ page: 1, limit: 50, source: "all" })),
+        ask("support", () => adminAPI.getDeliverySupportTickets({ page: 1, limit: 50 })),
+        ask("restaurants", () => adminAPI.getExpiredFssaiNotifications()),
+        ask("restaurants", () => adminAPI.getOutletReviews("pending")),
+        ask("categories", () => adminAPI.getCategories({ approvalStatus: "pending", limit: 100 })),
+        ask("zones", () => adminAPI.getZones({ approvalStatus: "pending", limit: 100 })),
       ]);
 
       const restaurantRows =
@@ -299,7 +303,7 @@ export default function useAdminNotifications(options = {}) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [access]);
 
   useEffect(() => {
     if (options?.autoload === false) return undefined;

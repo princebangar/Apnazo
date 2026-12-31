@@ -9,7 +9,7 @@ const s = (v) => (v === undefined || v === null || v === '' ? undefined : String
 
 /** The ids and names every order event carries, so subscribers never need to read the database to route it. */
 export const orderIdentity = (o) => ({
-    vertical: String(o.order_id || '').startsWith('QCO') ? 'qc' : 'food', // a grocery order's texts say store, not restaurant
+    vertical: /^(QCO|ORD-GRO)-/.test(String(o.order_id || '')) ? 'qc' : 'food', // a grocery order's texts say store, not restaurant
     orderMongoId: s(o._id), orderId: o.order_id, userId: s(o.userId?._id ?? o.userId), restaurantId: s(o.restaurantId?._id ?? o.restaurantId),
     // still set when the order is cancelled under its rider (dispatch.status becomes 'cancelled'), so that rider is told
     riderId: ['accepted', 'cancelled'].includes(o.dispatch?.status) ? s(o.dispatch?.deliveryPartnerId) : undefined, zoneId: s(o.zoneId),

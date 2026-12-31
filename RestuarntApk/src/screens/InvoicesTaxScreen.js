@@ -6,12 +6,14 @@ import { Receipt, FileText, AlertCircle } from 'lucide-react-native';
 import { radius, useTheme } from '../theme';
 import { useRestaurant } from '../context/RestaurantContext';
 import { Skeleton, SkeletonScreen } from '../components/Skeleton';
+import TdsCard from '../components/TdsCard';
 
 export default function InvoicesTaxScreen() {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const { invoices, profile, sections, reloadSection } = useRestaurant();
   const [refreshing, setRefreshing] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
   const state = sections?.invoices;
   const list = invoices || [];
 
@@ -20,6 +22,7 @@ export default function InvoicesTaxScreen() {
   useEffect(() => { reloadSection?.invoices?.(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
+    setRefreshKey(k => k + 1);
     try { await reloadSection?.invoices?.(); } finally { setRefreshing(false); }
   }, [reloadSection]);
 
@@ -47,6 +50,8 @@ export default function InvoicesTaxScreen() {
           <AppText style={styles.fssaiText}>FSSAI licence: {profile?.fssaiNumber || 'Not added'}</AppText>
         </View>
       </View>
+
+      <TdsCard refreshKey={refreshKey} />
 
       <AppText style={styles.sectionTitle}>Monthly Statements</AppText>
 

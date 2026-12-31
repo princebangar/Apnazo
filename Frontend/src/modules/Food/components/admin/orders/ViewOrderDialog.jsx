@@ -187,6 +187,7 @@ export default function ViewOrderDialog({ isOpen, onOpenChange, order, vertical,
                   Order ID
                 </p>
                 <p className="text-sm font-medium text-slate-900">{order.orderId || order.id || order.subscriptionId}</p>
+                {order.billNo && <p className="text-xs font-medium text-slate-600">Bill No. {order.billNo}</p>}
               </div>
               <div className="space-y-1">
                 <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-2">

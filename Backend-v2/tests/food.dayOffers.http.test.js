@@ -126,6 +126,6 @@ describe('Sunday Special: the admin section, the public feed, the order and its 
         const noSubsidy = computeSplit({ ...order, pricing: { ...order.pricing, platformItemSubsidy: 0 } }, 10);
         assert.equal(Math.round((split.restaurant - noSubsidy.restaurant) * 100) / 100, 60, 'the restaurant is paid the 60 the platform funds');
         assert.equal(split.commission, noSubsidy.commission, 'commission is on what was charged');
-        assert.equal(Math.round((split.restaurant + split.rider + split.platform) * 100) / 100, order.pricing.total);
+        assert.equal(Math.round((split.restaurant + split.rider + split.gst + split.platform) * 100) / 100, order.pricing.total);
     });
 });

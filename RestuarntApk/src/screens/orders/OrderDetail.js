@@ -78,6 +78,7 @@ export default function OrderDetail({ visible, ord, qc, vegControls, readOnly, b
             </View>
             <AppText style={[s.heroAmount, { color: colors.text }]}>{money(ord.totalAmount)}</AppText>
             <AppText style={[s.heroSub, { color: colors.textSecondary }]}>{`${itemCount(ord)} ${itemCount(ord) === 1 ? 'item' : 'items'} · ${ord.paymentMethod}`}</AppText>
+            {ord.billNo ? <AppText style={[s.heroSub, { color: colors.textSecondary }]}>{`Bill No. ${ord.billNo}`}</AppText> : null}
 
             {cancelled ? (
               <View style={s.cancelBox}>

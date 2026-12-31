@@ -1,6 +1,7 @@
 import { Navigate, useLocation, useNavigate } from "react-router-dom"
 import { Lock } from "lucide-react"
 import { adminSidebarMenu } from "@food/utils/adminSidebarMenu"
+import { getMasterSidebarMenu } from "@food/utils/masterSidebarMenu"
 import { rebaseAdminMenu } from "./AdminSidebar"
 import {
   useAdminAccess,
@@ -49,6 +50,11 @@ export default function AdminPageGate({ children }) {
   const panels = PANELS.filter((p) => hasPanel(access, p.service) && moduleOn(flags, p.service))
     .map((p) => ({ ...p, to: landingFor(access, p) }))
     .filter((p) => p.to)
+  // Someone with no panel at all (a financial admin) still has their Master pages.
+  if (!panels.length) {
+    const to = firstOpenPath(getMasterSidebarMenu({ flags }), access)
+    if (to) panels.push({ service: "master", base: "/admin/master", label: "my pages", to })
+  }
 
   // Arriving at a panel's home (the login redirect does this): go straight to
   // the first screen they have, in this panel if they have it, else another.

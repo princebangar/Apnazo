@@ -7,6 +7,8 @@ import { adminAPI } from '../../../../../services/api';
 import {
   ADMIN_LEVEL_LABELS,
   FOOD_PERMISSION_RESOURCES,
+  READ_ONLY_RESOURCES,
+  RESOURCE_LABELS,
   TAXI_PERMISSION_RESOURCES,
   getCreatableAdminTypes,
   isTaxiResource,
@@ -238,6 +240,10 @@ export default function FoodSubadminCreate() {
   const accountPermissions = form.adminLevel === 'subadmin'
     ? [...form.permissions.map((resource) => `${resource}.read`), ...taxiPermissionsFrom(form.taxiLevels)]
     : [];
+  // The finance reports cover the whole company, so the server refuses them to an account limited to some zones.
+  const hasFinance = form.adminLevel === 'subadmin' && form.permissions.includes('finance');
+  const financeOnly = hasFinance && form.permissions.length === 1 && taxiChosen === 0;
+  const makeFinancialAdmin = () => setForm((current) => ({ ...current, role: 'Financial Admin', permissions: ['finance'], taxiLevels: {}, food_zone_ids: [] }));
   const services = servicesOfAccount(form.adminLevel, accountPermissions).filter((service) => moduleOn(flags, service));
 
   const handleSubmit = async (event) => {
@@ -267,10 +273,9 @@ export default function FoodSubadminCreate() {
       : form.adminLevel === 'taxi_superadmin'
         ? []
         : [
-            ...form.permissions.flatMap(resource => [
-              `${resource}.read`,
-              `${resource}.write`
-            ]),
+            ...form.permissions.flatMap(resource => (READ_ONLY_RESOURCES.includes(resource)
+              ? [`${resource}.read`]
+              : [`${resource}.read`, `${resource}.write`])),
             // Taxi sections keep their own View / Manage level (a View-only section must not become Manage).
             ...taxiPermissionsFrom(form.taxiLevels),
           ];
@@ -282,7 +287,7 @@ export default function FoodSubadminCreate() {
       role: isSuperLevel(form.adminLevel) ? SUPER_TITLES[form.adminLevel] : form.role.trim(),
       adminLevel: form.adminLevel,
       permissions: mappedPermissions,
-      food_zone_ids: isSuperLevel(form.adminLevel) || taxiOnly ? [] : form.food_zone_ids,
+      food_zone_ids: isSuperLevel(form.adminLevel) || taxiOnly || financeOnly ? [] : form.food_zone_ids,
       active: form.active,
       password: form.password,
       password_confirmation: form.passwordConfirmation,
@@ -452,13 +457,21 @@ export default function FoodSubadminCreate() {
                       Enable Food sections this subadmin is allowed to view and modify.
                     </p>
                   </div>
+                  <button
+                    type="button"
+                    onClick={makeFinancialAdmin}
+                    aria-pressed={financeOnly}
+                    className="ml-auto shrink-0 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                  >
+                    Make Financial Admin
+                  </button>
                 </div>
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {foodCatalog.map((permission) => (
                     <PermissionCheckbox
                       key={permission}
-                      label={permission}
+                      label={RESOURCE_LABELS[permission] || permission}
                       checked={form.permissions.includes(permission)}
                       onChange={() => handlePermissionToggle(permission)}
                     />
@@ -574,12 +587,16 @@ export default function FoodSubadminCreate() {
             </div>
 
             {/* Zone Scoping (Only for Subadmins) */}
-            {form.adminLevel === 'subadmin' && !taxiOnly && (
+            {form.adminLevel === 'subadmin' && !taxiOnly && !financeOnly && (
               <div className="rounded-3xl border border-slate-100 bg-white p-6 shadow-sm">
                 <div className="mb-4 flex items-center gap-2">
                   <MapPinned size={18} className="text-slate-400" />
                   <h3 className="text-sm font-black text-slate-900">Food Zones Scope</h3>
                 </div>
+
+                {hasFinance && form.food_zone_ids.length > 0 && (
+                  <p className="mb-3 text-xs font-semibold text-amber-700">Finance reports cover the whole company, so they stay closed for an account limited to zones. Clear the zones to give them.</p>
+                )}
 
                 <div className="max-h-60 space-y-2 overflow-y-auto pr-1">
                   {zones.length === 0 ? (

@@ -30,6 +30,7 @@ import { createCancellationAdminRouter } from './cancellation.admin.routes.js';
 import { createPricingAdminRouter, createBusinessAdminRouter, createBusinessPublicRouter, createPlatformSettingsRouter, createPublicEnvRouter } from './settings.admin.routes.js';
 import { createCmsAdminRouter, createLandingMounts } from '../landing/landing.routes.js';
 import { createAdminPagesRouter, createPageMetaPublicRouter } from './adminPages.admin.routes.js';
+import { createFinanceAdminRouter } from '../../../../core/finance/finance.admin.routes.js';
 import { SITE_CONTENT_XSS_EXEMPT } from '../../../../core/settings/siteContent.routes.js';
 
 /** Bodies that are HTML by design (CMS pages); xss-clean would show visible tags and compound on every save. */
@@ -97,6 +98,7 @@ export const createAdminMounts = ({ auth, limiters, lifecycle, dispatch, deps = 
 
     const platform = express.Router();
     platform.use('/settings', createPlatformSettingsRouter());
+    platform.use('/finance', createFinanceAdminRouter()); // bills, GST, TDS, order money, profit and loss (all services together)
     // What the panel may show this admin: the sidebar filters its menu by this record.
     platform.get('/admins/me', asyncHandler(async (req, res) => {
         const a = await AdminAccount.findById(req.admin.id).lean();

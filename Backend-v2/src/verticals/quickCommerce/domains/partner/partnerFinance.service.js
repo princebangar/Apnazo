@@ -4,6 +4,7 @@ import { round2 } from '../../../../core/pricing/money.js';
 import { fromPaise } from '../../../../core/ledger/ledger.js';
 import { getBalancePaise } from '../../../../core/wallet/wallet.js';
 import { requestPayout, listPayouts, PayoutRequest } from '../../../../core/wallet/payout.js';
+import { tdsSummary } from '../../../../core/finance/tds.partner.routes.js';
 import { settings } from '../../../../core/settings/resolver.js';
 import { QCOrder } from '../orders/order.model.js';
 import { ORDER_STATUS } from '../../../../engines/commerce/orders/orderStatus.js';
@@ -98,6 +99,7 @@ export const createPartnerFinance = ({ now = () => new Date() } = {}) => {
             },
             wallet: { balance: fromPaise(balance), pendingWithdrawal: fromPaise(pending[0]?.n || 0) },
             commission: { type: 'percentage', value: Number(pct) || 0 },
+            tds: await tdsSummary(rid), // what comes off the next withdrawal
         };
         const from = q.startDate ? new Date(q.startDate) : null;
         const to = q.endDate ? new Date(q.endDate) : null;
@@ -109,7 +111,7 @@ export const createPartnerFinance = ({ now = () => new Date() } = {}) => {
     };
 
     const serializePayout = (p) => ({
-        id: p._id, _id: p._id, amount: fromPaise(p.amountPaise), amountPaise: p.amountPaise,
+        id: p._id, _id: p._id, amount: fromPaise(p.amountPaise), amountPaise: p.amountPaise, tds: fromPaise(p.tdsPaise || 0), netAmount: fromPaise(p.amountPaise - (p.tdsPaise || 0)),
         status: { pending: 'Pending', approved: 'Approved', processed: 'Processed', rejected: 'Rejected', cancelled: 'Cancelled' }[p.status] || p.status,
         requestedAt: p.createdAt, processedAt: p.processedAt, reference: p.reference || '', rejectionReason: p.rejectionReason || '',
         account: p.bank ? { accountHolderName: p.bank.accountHolderName, accountNumber: mask(p.bank.accountNumber), ifscCode: p.bank.ifscCode } : null,

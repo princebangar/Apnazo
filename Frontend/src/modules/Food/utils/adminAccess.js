@@ -252,6 +252,8 @@ export function resourceForPath(pathname = "") {
   if (pathname.startsWith("/admin/master/delivery-partners")) return "delivery"
   if (pathname.startsWith("/admin/master/taxi-drivers")) return "delivery"
   if (pathname.startsWith("/admin/master/partner-documents")) return "delivery"
+  // The money reports: all a financial admin has.
+  if (pathname.startsWith("/admin/master/finance")) return "finance"
   if (pathname.startsWith("/admin/master")) return "__owner__"
   const panel = panelOfPath(pathname)
   if (!panel) return null

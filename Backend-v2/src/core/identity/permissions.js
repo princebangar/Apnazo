@@ -7,6 +7,9 @@ export const FOOD_RESOURCES = Object.freeze([
     'support', 'dining', 'wallet', 'reports', 'promotions', 'referrals', 'fee_settings', 'settings', 'cms', 'payments',
 ]);
 
+/** The company-wide money reports (/v1/platform/finance). An admin with only this sees the finance pages and no panel. */
+export const PLATFORM_RESOURCES = Object.freeze(['finance']);
+
 /** Taxi admin resources, all prefixed `taxi_` so a food admin never matches one and a taxi admin never matches a food one. */
 export const TAXI_RESOURCES = Object.freeze([
     'taxi_dashboard', 'taxi_rides', 'taxi_drivers', 'taxi_users', 'taxi_fleet', 'taxi_pricing', 'taxi_finance',
@@ -16,7 +19,7 @@ export const TAXI_RESOURCES = Object.freeze([
 /** Home-services admin resources, all prefixed `sv_`. Platform and food super admins reach them like quick commerce; a taxi super admin does not. */
 export const SV_RESOURCES = Object.freeze(['sv_catalog', 'sv_zones', 'sv_workers', 'sv_bookings', 'sv_finance', 'sv_settings', 'sv_customers', 'sv_reports', 'sv_support']);
 
-export const RESOURCES = Object.freeze([...FOOD_RESOURCES, ...TAXI_RESOURCES, ...SV_RESOURCES]);
+export const RESOURCES = Object.freeze([...FOOD_RESOURCES, ...PLATFORM_RESOURCES, ...TAXI_RESOURCES, ...SV_RESOURCES]);
 
 export const ADMIN_LEVELS = Object.freeze({ PLATFORM: 'platform_superadmin', FOOD: 'food_superadmin', TAXI: 'taxi_superadmin', SUB: 'subadmin' });
 
@@ -40,7 +43,7 @@ export const servicesAccessOf = (admin) => {
     const perms = Array.isArray(admin.permissions) ? admin.permissions : [];
     const taxi = perms.some((p) => String(p).startsWith('taxi_'));
     const services = perms.some((p) => String(p).startsWith('sv_'));
-    const food = perms.length === 0 || perms.some((p) => p === '*' || !(String(p).startsWith('taxi_') || String(p).startsWith('sv_')));
+    const food = perms.length === 0 || perms.some((p) => p === '*' || !(String(p).startsWith('taxi_') || String(p).startsWith('sv_') || String(p).startsWith('finance.')));
     return [...(food ? ['food'] : []), ...(taxi ? ['taxi'] : []), ...(services ? ['serviceProvider'] : [])];
 };
 

@@ -2124,6 +2124,7 @@ function BillBlock({ o }) {
         <Text style={s.totalLabel}>Total</Text>
         <Text style={s.totalValue}>₹{b.total}</Text>
       </View>
+      {o.billNo ? <Row k="Bill No." v={o.billNo} /> : null}
     </View>
   );
 }

@@ -34,6 +34,13 @@ const TaxiDriverDetails = lazy(() => import("@/modules/Taxi/modules/admin/pages/
 const TaxiDriverCreate = lazy(() => import("@/modules/Taxi/modules/admin/pages/drivers/CreateDriver"))
 const TaxiDriverEdit = lazy(() => import("@/modules/Taxi/modules/admin/pages/drivers/EditDriver"))
 const PartnerDocuments = lazy(() => import("@/modules/Taxi/modules/admin/pages/drivers/GlobalDocuments"))
+const FinanceProfitLoss = lazy(() => import("@/modules/Food/pages/admin/master/finance/ProfitLoss"))
+const FinanceTransactions = lazy(() => import("@/modules/Food/pages/admin/master/finance/Transactions"))
+const FinanceOrderMoney = lazy(() => import("@/modules/Food/pages/admin/master/finance/OrderMoney"))
+const FinanceBills = lazy(() => import("@/modules/Food/pages/admin/master/finance/Bills"))
+const FinanceGst = lazy(() => import("@/modules/Food/pages/admin/master/finance/GstReport"))
+const FinanceTds = lazy(() => import("@/modules/Food/pages/admin/master/finance/TdsReport"))
+const FinanceExpenses = lazy(() => import("@/modules/Food/pages/admin/master/finance/Expenses"))
 const PaymentMethodsSettings = lazy(() => import("@/modules/Food/pages/admin/master/PaymentMethodsSettings"))
 const PickupVerificationSettings = lazy(() => import("@/modules/Food/pages/admin/master/PickupVerificationSettings"))
 const BulkOrderSettings = lazy(() => import("@/modules/Food/pages/admin/master/BulkOrderSettings"))
@@ -568,6 +575,14 @@ export default function AdminRouter() {
             <Route path="master/taxi-drivers/:id" element={<TaxiDriverDetails />} />
           </Route>
           <Route path="master/partner-documents" element={<PartnerDocuments />} />
+          <Route path="master/finance" element={<Navigate to="/admin/master/finance/profit-loss" replace />} />
+          <Route path="master/finance/profit-loss" element={<FinanceProfitLoss />} />
+          <Route path="master/finance/transactions" element={<FinanceTransactions />} />
+          <Route path="master/finance/transactions/:id" element={<FinanceOrderMoney />} />
+          <Route path="master/finance/bills" element={<FinanceBills />} />
+          <Route path="master/finance/gst" element={<FinanceGst />} />
+          <Route path="master/finance/tds" element={<FinanceTds />} />
+          <Route path="master/finance/expenses" element={<FinanceExpenses />} />
           <Route path="master/payment-methods" element={<PaymentMethodsSettings />} />
           <Route path="master/pickup-verification" element={<PickupVerificationSettings />} />
           <Route path="master/bulk-orders" element={<BulkOrderSettings />} />

@@ -1,6 +1,7 @@
 import { round2 } from '../../../../core/pricing/money.js';
 import { toPaise, fromPaise } from '../../../../core/ledger/ledger.js';
 import { ORDER_STATUS } from '../../../../engines/commerce/orders/orderStatus.js';
+import { platformPaysItemGst } from '../../../../core/finance/orderMoney.js';
 import { AFTER_ACCEPT_STATES, COOKING_STATES, DEFAULT_POLICY, normalizeStored } from '../../../../core/settings/cancellationPolicy.js';
 
 /**
@@ -43,9 +44,13 @@ export const acceptedAtOf = (order) => {
 
 export const riderAssigned = (order) => Boolean(order?.dispatch?.deliveryPartnerId) && order?.dispatch?.status === 'accepted';
 
-/** Food value in rupees: items + GST on them (when the prices exclude it). What the kitchen made and cannot resell. */
+/**
+ * Food value in rupees: what the kitchen made and cannot resell. Items without GST when Apnazo deposits the GST (it was never the
+ * restaurant's); on older orders, items + the GST on them (when the prices exclude it).
+ */
 export const foodValue = (order) => {
     const p = order?.pricing || {};
+    if (platformPaysItemGst(p)) return round2(p.commissionableAmount ?? p.subtotal);
     // A cart can mix GST-inclusive and exclusive dishes: only the tax charged ON TOP of a price is extra. Orders from before the
     // bill recorded that split fall back to "all of the tax, unless every price included it".
     const onTop = Number(p.bill?.gstOnTopOfItems);
