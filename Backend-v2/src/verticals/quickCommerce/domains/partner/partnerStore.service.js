@@ -6,6 +6,7 @@ import { QCSeller } from '../restaurants/restaurant.model.js';
 import { QCZone, QCServiceRadiusSettings } from '../admin/pricingConfig.models.js';
 import { validateServiceRadius } from '../restaurants/serviceRadius.js';
 import { images as defaultImages } from './images.js';
+import { coverAfterPhotos } from '../../../../core/files/coverPhoto.js';
 import { parseWith, PHONE } from './partner.validators.js';
 import { normalizeTimings, summariseTimings } from './partnerAccount.service.js';
 import { tellAdmins } from '../admin/lib/adminNotice.js';
@@ -132,6 +133,8 @@ export const createPartnerStore = ({ Restaurant = QCSeller, Zone = QCZone, image
         const $set = {};
         const map = { name: 'restaurantName', description: 'description', logo: 'profileImage', images: 'galleryImages', openingTime: 'openingTime', closingTime: 'closingTime', openDays: 'openDays', contactNumber: 'primaryContactNumber', deliveryRadiusKm: 'serviceRadiusKm' };
         for (const [k, field] of Object.entries(map)) if (patch[k] !== undefined) $set[field] = patch[k];
+        const cover = coverAfterPhotos(patch.images, r);
+        if (cover !== undefined) $set.coverImage = cover;
         if (patch.zoneId !== undefined) $set.zoneId = oid(patch.zoneId);
         if (patch.estimatedDeliveryTimeMinutes != null) { $set.estimatedDeliveryTimeMinutes = patch.estimatedDeliveryTimeMinutes; $set.estimatedDeliveryTime = `${patch.estimatedDeliveryTimeMinutes} mins`; }
         if (patch.deliveryRadiusKm !== undefined) { $set.serviceRadiusUpdatedBy = 'restaurant'; $set.serviceRadiusUpdatedAt = now(); }

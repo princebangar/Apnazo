@@ -429,10 +429,13 @@ const applyVerticalScope = (config) => {
 
 apiClient.interceptors.request.use(
   (config) => {
-    config.url = rewriteAdminVertical(config.url);
-    applyVerticalScope(config);
-    // After the rewrite, so the path it matches is the one actually being sent.
-    applyZoneVertical(config);
+    // `keepUrl`: the caller names the panel itself (the sidebar counts both panels from either one).
+    if (!config.keepUrl) {
+      config.url = rewriteAdminVertical(config.url);
+      applyVerticalScope(config);
+      // After the rewrite, so the path it matches is the one actually being sent.
+      applyZoneVertical(config);
+    }
     config.contextModule = getModuleFromConfig(config);
     if (config.contextModule === "restaurant" && restaurantOnQc() && typeof config.url === "string") {
       config.url = config.url.replace(/(^|\/)food\//, "$1qc/");

@@ -330,8 +330,9 @@ export const adminAPI = {
     apiClient.patch(`/food/admin/admin-management/admins/${id}`, data, { contextModule: "admin" }),
   deleteFoodAdminAccount: (id) =>
     apiClient.delete(`/food/admin/admin-management/admins/${id}`, { contextModule: "admin" }),
-  getSidebarBadges: () =>
-    apiClient.get("/food/admin/sidebar-badges", { contextModule: "admin" }),
+  /** What is waiting in one panel ("food" | "qc"), whichever panel the admin is in now. */
+  getSidebarBadges: (panel = "food") =>
+    apiClient.get(`/${panel}/admin/sidebar-badges`, { contextModule: "admin", keepUrl: true }),
   /** Cashback page: offers paid once when an order is delivered. */
   getCashbackOffers: (params = {}) =>
     apiClient.get("/food/admin/cashback-offers", { params, contextModule: "admin" }),

@@ -3,10 +3,9 @@ import mongoose from 'mongoose';
 import { asyncHandler } from '../../../../platform/http/asyncHandler.js';
 import { need, zoneScope } from '../../../../core/identity/adminGuard.js';
 import { can } from '../../../../core/identity/permissions.js';
+import { sidebarCounts } from '../../../../core/approvals/sidebarCounts.js';
 import { AuditLog } from '../../../../core/audit/audit.js';
 import { LedgerEntry, accountBalance, fromPaise } from '../../../../core/ledger/ledger.js';
-import { PayoutRequest } from '../../../../core/wallet/payout.js';
-import { SupportTicket } from '../../../../core/support/tickets.js';
 import { Customer } from '../../../../core/customers/customer.model.js';
 import { FoodOrder } from '../../../../engines/commerce/orders/order.model.js';
 import { CANCELLED_STATUSES } from '../../../../engines/commerce/orders/orderStatus.js';
@@ -14,6 +13,10 @@ import { FoodRestaurant } from '../restaurants/restaurant.model.js';
 import { FoodDeliveryPartner } from '../delivery/deliveryPartner.model.js';
 import { FoodItem } from '../menu/food.model.js';
 import { FoodAddon } from '../menu/addon.model.js';
+import { FoodCategory } from '../menu/category.model.js';
+import { DeliveryOrderEmergencyRequest } from '../delivery/emergencyRequest.service.js';
+import { FoodZone } from './pricingConfig.models.js';
+import { ContactMessage, SafetyReport } from './engage.models.js';
 import { ok, oid, isId, qs, pageOf, metaOf, searchRe, dateRange, escapeRegex } from './lib/kit.js';
 import { listPayouts, decidePayout } from './lib/payouts.js';
 
@@ -69,23 +72,10 @@ export const createDashboardAdminRouter = () => {
     }));
 
     r.get('/sidebar-badges', asyncHandler(async (req, res) => {
-        // Each count is only computed for a section this admin can open.
-        const a = req.admin; const want = (res_) => can(a, res_, 'read');
-        const z = zoneScope(req) ? { zoneId: { $in: zoneScope(req) } } : {};
-        const pick = async (cond, fn) => (cond ? fn() : 0);
-        const [foodApprovals, restaurants, orders, offline, deliveryPartners, deliveryTickets, userTickets, deliveryW, restaurantW] = await Promise.all([
-            // The approval queue lists dishes and add-ons together, so the badge counts both.
-            pick(want('foods'), async () => (await FoodItem.countDocuments({ approvalStatus: 'pending' })) + (await FoodAddon.countDocuments({ approvalStatus: 'pending', isDeleted: { $ne: true } }))),
-            pick(want('restaurants'), () => FoodRestaurant.countDocuments({ ...z, deletedAt: null, status: 'pending' })),
-            pick(want('orders'), () => FoodOrder.countDocuments({ ...z, orderStatus: 'created' })),
-            pick(want('orders'), () => FoodOrder.countDocuments({ ...z, orderStatus: 'created', 'payment.method': 'cash' })),
-            pick(want('delivery'), () => FoodDeliveryPartner.countDocuments({ status: 'pending', deletedAt: null })),
-            pick(want('support'), () => SupportTicket.countDocuments({ ownerType: 'DELIVERY_PARTNER', status: 'open' })),
-            pick(want('support'), () => SupportTicket.countDocuments({ ownerType: { $ne: 'DELIVERY_PARTNER' }, status: 'open' })),
-            pick(want('wallet'), () => PayoutRequest.countDocuments({ ownerType: 'DELIVERY_PARTNER', status: 'pending' })),
-            pick(want('wallet'), () => PayoutRequest.countDocuments({ ownerType: 'RESTAURANT', status: 'pending' })),
-        ]);
-        ok(res, null, 'OK', 200, { counts: { foodApprovals, foods: foodApprovals, restaurants, orders, offlinePayments: offline, deliveryPartners, deliverySupportTickets: deliveryTickets, userSupportTickets: userTickets, deliveryWithdrawals: deliveryW, restaurantWithdrawals: restaurantW } });
+        ok(res, null, 'OK', 200, { counts: await sidebarCounts({
+            admin: req.admin, zones: zoneScope(req), reviewField: 'outletReview',
+            models: { Seller: FoodRestaurant, Item: FoodItem, Addon: FoodAddon, Category: FoodCategory, Zone: FoodZone, Order: FoodOrder, Partner: FoodDeliveryPartner, HelpRequest: DeliveryOrderEmergencyRequest, ContactMessage, SafetyReport },
+        }) });
     }));
 
     r.get('/global-search', asyncHandler(async (req, res) => {

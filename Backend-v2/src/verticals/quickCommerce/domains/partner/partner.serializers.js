@@ -46,7 +46,7 @@ export const toOwnerRestaurant = (r) => ({
     profileImage: img(r.profileImage),
     menuImages: imgs(r.menuImages),
     coverImages: imgs(r.coverImages),
-    coverImage: r.coverImage || '',
+    coverImage: r.coverImage || (r.coverImages || [])[0] || (r.galleryImages || [])[0] || '', // photos saved before the cover was kept apart
     galleryImages: r.galleryImages || [],
     panNumber: r.panNumber || '', nameOnPan: r.nameOnPan || '', panImage: img(doc(r.panImage)),
     gstRegistered: Boolean(r.gstRegistered), gstNumber: r.gstNumber || '', gstLegalName: r.gstLegalName || '', gstAddress: r.gstAddress || '', gstImage: img(doc(r.gstImage)),

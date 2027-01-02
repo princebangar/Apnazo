@@ -3,10 +3,9 @@ import mongoose from 'mongoose';
 import { asyncHandler } from '../../../../platform/http/asyncHandler.js';
 import { need, zoneScope } from '../../../../core/identity/adminGuard.js';
 import { can } from '../../../../core/identity/permissions.js';
+import { sidebarCounts } from '../../../../core/approvals/sidebarCounts.js';
 import { AuditLog } from '../../../../core/audit/audit.js';
 import { LedgerEntry, accountBalance, fromPaise } from '../../../../core/ledger/ledger.js';
-import { PayoutRequest } from '../../../../core/wallet/payout.js';
-import { SupportTicket } from '../../../../core/support/tickets.js';
 import { Customer } from '../../../../core/customers/customer.model.js';
 import { QCOrder } from '../orders/order.model.js';
 import { CANCELLED_STATUSES } from '../../../../engines/commerce/orders/orderStatus.js';
@@ -14,6 +13,10 @@ import { QCSeller } from '../restaurants/restaurant.model.js';
 import { QCDeliveryPartner } from '../delivery/deliveryPartner.model.js';
 import { QCItem } from '../menu/food.model.js';
 import { QCAddon } from '../menu/addon.model.js';
+import { QCCategory } from '../menu/category.model.js';
+import { DeliveryOrderEmergencyRequest } from '../delivery/emergencyRequest.service.js';
+import { QCZone } from './pricingConfig.models.js';
+import { ContactMessage, SafetyReport } from './engage.models.js';
 import { applySellerScope, sellerIdsOfStoreType, storeTypeCondition } from '../shared/storeScope.js';
 import { ok, oid, isId, qs, pageOf, metaOf, searchRe, dateRange, escapeRegex } from './lib/kit.js';
 import { listPayouts, decidePayout } from './lib/payouts.js';
@@ -74,25 +77,11 @@ export const createDashboardAdminRouter = () => {
     }));
 
     r.get('/sidebar-badges', asyncHandler(async (req, res) => {
-        // Each count is only computed for a section this admin can open.
-        const a = req.admin; const want = (res_) => can(a, res_, 'read');
-        const z = zoneScope(req) ? { zoneId: { $in: zoneScope(req) } } : {};
-        const ids = await typeIds(req);
         const typeCond = storeTypeCondition(req.query.storeType);
-        const pick = async (cond, fn) => (cond ? fn() : 0);
-        const [foodApprovals, restaurants, orders, offline, deliveryPartners, deliveryTickets, userTickets, deliveryW, restaurantW] = await Promise.all([
-            // The approval queue lists dishes and add-ons together, so the badge counts both.
-            pick(want('foods'), async () => (await QCItem.countDocuments(applySellerScope({ approvalStatus: 'pending' }, ids))) + (await QCAddon.countDocuments(applySellerScope({ approvalStatus: 'pending', isDeleted: { $ne: true } }, ids)))),
-            pick(want('restaurants'), () => QCSeller.countDocuments({ ...z, deletedAt: null, status: 'pending', ...(typeCond ? { storeType: typeCond } : {}) })),
-            pick(want('orders'), () => QCOrder.countDocuments(applySellerScope({ ...z, orderStatus: 'created' }, ids))),
-            pick(want('orders'), () => QCOrder.countDocuments(applySellerScope({ ...z, orderStatus: 'created', 'payment.method': 'cash' }, ids))),
-            pick(want('delivery'), () => QCDeliveryPartner.countDocuments({ status: 'pending', deletedAt: null })),
-            pick(want('support'), () => SupportTicket.countDocuments({ ownerType: 'DELIVERY_PARTNER', status: 'open' })),
-            pick(want('support'), () => SupportTicket.countDocuments({ ownerType: { $ne: 'DELIVERY_PARTNER' }, status: 'open' })),
-            pick(want('wallet'), () => PayoutRequest.countDocuments({ ownerType: 'DELIVERY_PARTNER', status: 'pending' })),
-            pick(want('wallet'), () => PayoutRequest.countDocuments({ ownerType: 'RESTAURANT', status: 'pending' })),
-        ]);
-        ok(res, null, 'OK', 200, { counts: { foodApprovals, foods: foodApprovals, restaurants, orders, offlinePayments: offline, deliveryPartners, deliverySupportTickets: deliveryTickets, userSupportTickets: userTickets, deliveryWithdrawals: deliveryW, restaurantWithdrawals: restaurantW } });
+        ok(res, null, 'OK', 200, { counts: await sidebarCounts({
+            admin: req.admin, zones: zoneScope(req), reviewField: 'storeReview', sellerFilter: typeCond ? { storeType: typeCond } : {},
+            models: { Seller: QCSeller, Item: QCItem, Addon: QCAddon, Category: QCCategory, Zone: QCZone, Order: QCOrder, Partner: QCDeliveryPartner, HelpRequest: DeliveryOrderEmergencyRequest, ContactMessage, SafetyReport },
+        }) });
     }));
 
     r.get('/global-search', asyncHandler(async (req, res) => {

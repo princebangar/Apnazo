@@ -187,6 +187,7 @@ const foodSchema = new mongoose.Schema(
 foodSchema.index({ restaurantId: 1, createdAt: -1 });
 foodSchema.index({ approvalStatus: 1, createdAt: -1 });
 foodSchema.index({ approvalStatus: 1, requestedAt: -1 });
+foodSchema.index({ 'pendingEdit.status': 1 }, { sparse: true }); // the admin sidebar counts waiting changes every minute
 foodSchema.index({ restaurantId: 1, approvalStatus: 1, createdAt: -1 });
 // the customer menu of one restaurant (approved, listed, sorted by name) and the 99-store shelf
 foodSchema.index({ restaurantId: 1, approvalStatus: 1, isActive: 1, name: 1 });

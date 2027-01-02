@@ -60,6 +60,8 @@ export const qcSidebarMenu = [
           { label: "All Sellers", path: "/admin/quick-commerce/stores" },
           { label: "Add Seller", path: "/admin/quick-commerce/stores/add" },
           { label: "Seller Approvals", path: "/admin/quick-commerce/stores/joining-request" },
+          { label: "Store Changes", path: "/admin/quick-commerce/stores/outlet-reviews" }, // photos, address, hours... of a live store
+          { label: "Document Reviews", path: "/admin/quick-commerce/stores/document-reviews" },
           { label: "Sign-up Documents", path: "/admin/quick-commerce/stores/sign-up-documents" },
           { label: "Seller Commission", path: "/admin/quick-commerce/stores/commission" },
           { label: "Seller Reviews", path: "/admin/quick-commerce/stores/reviews" },
@@ -100,6 +102,8 @@ export const qcSidebarMenu = [
         subItems: [
           { label: "Delivery Partners", path: "/admin/quick-commerce/delivery-partners" },
           { label: "Join Requests", path: "/admin/quick-commerce/delivery-partners/join-request" },
+          { label: "Order Help Requests", path: "/admin/quick-commerce/delivery-partners/order-help" },
+          { label: "Delivery Zones", path: "/admin/quick-commerce/zone-setup" },
           { label: "Delivery Cash Limit", path: "/admin/quick-commerce/delivery-cash-limit" },
           { label: "Cash Settlements", path: "/admin/quick-commerce/cash-limit-settlement" },
           { label: "Partner Reviews", path: "/admin/quick-commerce/delivery-partners/reviews" },

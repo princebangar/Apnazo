@@ -28,6 +28,26 @@ const fullMasterSidebarMenu = [
     items: [
       {
         type: "expandable",
+        label: "Approvals",
+        icon: "CheckCircle2",
+        subItems: [
+          // Everything a restaurant or a store sends for approval, from both panels. Riders are under Partners.
+          { label: "Food · Restaurant Requests", path: "/admin/food/restaurants/joining-request" },
+          { label: "Food · Outlet Changes", path: "/admin/food/restaurants/outlet-reviews" },
+          { label: "Food · Document Reviews", path: "/admin/food/restaurants/document-reviews" },
+          { label: "Food · Food Approvals", path: "/admin/food/food-approval" },
+          { label: "Food · Categories", path: "/admin/food/categories" },
+          { label: "Food · Zones", path: "/admin/food/zone-setup" },
+          { label: "Quick · Store Requests", path: "/admin/quick-commerce/stores/joining-request" },
+          { label: "Quick · Store Changes", path: "/admin/quick-commerce/stores/outlet-reviews" },
+          { label: "Quick · Document Reviews", path: "/admin/quick-commerce/stores/document-reviews" },
+          { label: "Quick · Product Approvals", path: "/admin/quick-commerce/food-approval" },
+          { label: "Quick · Categories", path: "/admin/quick-commerce/categories" },
+          { label: "Quick · Zones", path: "/admin/quick-commerce/zone-setup" },
+        ],
+      },
+      {
+        type: "expandable",
         label: "Help & Support",
         icon: "MessageSquare",
         subItems: [
@@ -91,7 +111,7 @@ const fullMasterSidebarMenu = [
           // Food, Quick and Medical share one rider pool; Taxi drivers are a separate pool.
           // countKey / alertKey name the sidebar-badges total shown beside the entry.
           { label: "Delivery Partners", path: "/admin/master/delivery-partners", countKey: "masterRiders", modules: ["food", "qc"] },
-          { label: "Delivery Join Requests", path: "/admin/master/delivery-partners/join-requests", alertKey: "masterRiderRequests", modules: ["food", "qc"] },
+          { label: "Delivery Join Requests", path: "/admin/master/delivery-partners/join-requests", modules: ["food", "qc"] },
           { label: "Taxi Drivers", path: "/admin/master/taxi-drivers", countKey: "masterTaxiDrivers" },
           { label: "Taxi Pending Drivers", path: "/admin/master/taxi-drivers/pending", alertKey: "masterTaxiPending" },
           // One catalogue for every partner's sign-up documents, filtered by vehicle class.
@@ -123,6 +143,7 @@ const fullMasterSidebarMenu = [
           { label: "Food · Restaurant Payouts", path: "/admin/food/disbursement-report/restaurants" },
           { label: "Food · Rider Payouts", path: "/admin/food/disbursement-report/deliverymen" },
           { label: "Food · Restaurant Withdrawals", path: "/admin/food/restaurant-withdraws" },
+          { label: "Quick · Seller Withdrawals", path: "/admin/quick-commerce/restaurant-withdraws" },
           { label: "Food · Tax Report", path: "/admin/food/tax-report" },
           { label: "Taxi · Finance", path: "/taxi/admin/reports/finance" },
         ],

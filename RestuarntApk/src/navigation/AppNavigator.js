@@ -92,7 +92,7 @@ export default function AppNavigator() {
     show(fallback || 'dashboard', null);
     return true;
   }, [show]);
-  const { activeOrdersCount, reloadDashboard, loaded } = useRestaurant();
+  const { activeOrdersCount, reloadDashboard, loaded, profile } = useRestaurant();
   // The other tabs are built one by one while Home is idle, so the first tap on each opens a page that is already there.
   const homeReady = loaded.orders && loaded.menu;
   useEffect(() => {
@@ -247,7 +247,8 @@ export default function AppNavigator() {
       ) : (
         <Header
           screen={currentScreen}
-          flat={currentScreen === 'orders'}
+          // Explore without a cover photo: the page carries on the bar's colour, so rounded corners would show the page behind them.
+          flat={currentScreen === 'orders' || (currentScreen === 'hub' && !profile.coverImage)}
           onOpenNotifications={() => navigate('notifications')}
           onOpenSupport={() => navigate('support')}
           onOpenProfile={() => navigate('hub')}

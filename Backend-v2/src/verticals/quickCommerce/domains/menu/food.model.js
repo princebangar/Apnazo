@@ -202,6 +202,7 @@ foodSchema.index({ restaurantId: 1, createdAt: -1 });
 foodSchema.index({ restaurantId: 1, sku: 1 });
 foodSchema.index({ approvalStatus: 1, createdAt: -1 });
 foodSchema.index({ approvalStatus: 1, requestedAt: -1 });
+foodSchema.index({ 'pendingEdit.status': 1 }, { sparse: true }); // the admin sidebar counts waiting changes every minute
 foodSchema.index({ restaurantId: 1, approvalStatus: 1, createdAt: -1 });
 
 export const QCItem = mongoose.models.QCItem || mongoose.model('QCItem', foodSchema);

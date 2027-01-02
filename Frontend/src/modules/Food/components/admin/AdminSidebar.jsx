@@ -80,6 +80,7 @@ import { inMasterContext, rememberPanel } from "@food/utils/masterContext"
 import { taxiSidebarMenu } from "@food/utils/taxiSidebarMenu"
 import { qcSidebarMenu } from "@food/utils/qcSidebarMenu"
 import { spSidebarMenu } from "@food/utils/spSidebarMenu"
+import { badgeForPath, badgeTotal } from "@food/utils/sidebarBadges"
 import { withHeadings } from "@food/utils/menuHeadings"
 import { adminAPI } from "@food/api"
 import { svAdmin } from "@/modules/ServiceProvider/admin/home/api"
@@ -369,6 +370,7 @@ export default function AdminSidebar({ isOpen = false, onClose, onCollapseChange
   // Service Provider (home services) has its own menu (utils/spSidebarMenu.js); its pages are mounted at /admin/sp/*
   const inSP = location.pathname.startsWith("/admin/sp")
   const allowedSP = useMemo(() => filterMenuForAccess(spSidebarMenu, access) || [], [access])
+  const allowedFood = useMemo(() => filterMenuForAccess(adminSidebarMenu, access) || [], [access]) // for its tab's count
   const allowedMenu = useMemo(
     () => filterMenuForAccess(rebaseAdminMenu(adminSidebarMenu, adminBase), access) || [],
     [adminBase, access],
@@ -410,7 +412,7 @@ export default function AdminSidebar({ isOpen = false, onClose, onCollapseChange
       }
     : { ...storedAccess, serviceProvider: storedAccess.serviceProvider !== false }
   const [searchQuery, setSearchQuery] = useState("")
-  const [badges, setBadges] = useState({})
+  const [badges, setBadges] = useState({ food: {}, qc: {} })
   // The four modules. A module switched off in Master > Feature flags is not shown at all; of the rest, only
   // the ones this build has switched on (and this admin may open) are clickable, the others stay visible but disabled.
   const flagOf = { food: flags.food, taxi: flags.taxi, quick: flags.qc, services: flags.services }
@@ -422,17 +424,23 @@ export default function AdminSidebar({ isOpen = false, onClose, onCollapseChange
   ].filter((m) => flagOf[m.key] !== false)
 
   // Counts of what is waiting. Asked again after every change an admin saves (services/api/axios.js), when the tab is
-  // looked at again, and once a minute; Quick Commerce has its own counts, so switching panel asks too.
+  // looked at again, and once a minute. Food and Quick Commerce are both asked from every panel, so a request never hides in the other one.
+  const countFood = flags.food !== false
+  const countQc = flags.qc !== false
   useEffect(() => {
     let live = true
-    const fetchBadges = async () => {
-      if (document.hidden) return
+    const fetchPanel = async (panel) => {
       try {
-        const res = await adminAPI.getSidebarBadges()
-        if (live && res?.data?.success) setBadges(res.data.counts || {})
+        const res = await adminAPI.getSidebarBadges(panel)
+        if (live && res?.data?.success) setBadges((prev) => ({ ...prev, [panel]: res.data.counts || {} }))
       } catch (error) {
         debugError("Error fetching sidebar badges:", error)
       }
+    }
+    const fetchBadges = () => {
+      if (document.hidden) return
+      if (countFood) fetchPanel("food")
+      if (countQc) fetchPanel("qc")
     }
     fetchBadges()
     const timer = setInterval(fetchBadges, 60000)
@@ -444,7 +452,7 @@ export default function AdminSidebar({ isOpen = false, onClose, onCollapseChange
       window.removeEventListener("adminDataChanged", fetchBadges)
       document.removeEventListener("visibilitychange", fetchBadges)
     }
-  }, [inQC])
+  }, [countFood, countQc])
 
   // Home services keeps its own counts (pending workers, waiting withdrawals); fetched only while the admin is in /admin/sp.
   const [spBadges, setSpBadges] = useState({})
@@ -477,36 +485,17 @@ export default function AdminSidebar({ isOpen = false, onClose, onCollapseChange
     return { byPath, byLabel }
   }, [])
 
-  const getBadgeCount = (label = "", path = "") => {
-    // In home services only its own counts show: its labels ("Support Tickets", "Requests waiting") must not pick up Food's counts.
+  // An entry shows what waits on its own screen; a group shows the total of its entries, so it is seen while the group is closed.
+  const getBadgeCount = (item) => {
+    // In home services only its own counts show.
     if (inSP) {
-      const key = (path && spBadgeKeys.byPath.get(path)) || (!path && spBadgeKeys.byLabel.get(label))
+      const key = item.path ? spBadgeKeys.byPath.get(item.path) : spBadgeKeys.byLabel.get(item.label)
       return key ? spBadges[key] || 0 : 0
     }
-    const l = label.toLowerCase()
-    const p = path?.toLowerCase() || ""
-
-    if (p.includes("restaurants/joining-request")) return badges.restaurants
-    if (p.includes("delivery-partners/join-request")) return badges.deliveryPartners
-    if (p.includes("support/tickets")) return (badges.userSupportTickets || 0) + (badges.deliverySupportTickets || 0)
-    if (p.includes("support/safety")) return badges.safetyReports
-    if (p.includes("delivery-withdrawal")) return badges.deliveryWithdrawals
-    if (p.includes("restaurant-withdraws")) return badges.restaurantWithdrawals
-    if (l.includes("food approval")) return badges.foodApprovals
-    if (l === "foods") return badges.foods
-    if (l === "restaurants" || l.includes("new joining request")) return badges.restaurants
-    if (l.includes("restaurant complaints")) return badges.restaurantComplaints
-    if (p.includes("orders/pending")) return badges.orders
-    if (p.includes("offline-payments")) return badges.offlinePayments
-    if (l.includes("support tickets")) return l.includes("delivery") ? badges.deliverySupportTickets : badges.userSupportTickets
-    if (l.includes("withdrawal")) return l.includes("delivery") ? badges.deliveryWithdrawals : badges.restaurantWithdrawals
-    if (l.includes("emergency help")) return badges.emergencyHelp
-    if (l.includes("earning addon history")) return badges.earningAddons
-    if (l.includes("safety emergency reports")) return badges.safetyReports
-    if (l === "deliveryman" && !p.includes("join-request")) return badges.deliveryPartners // expandable parent
-    if (l.includes("join-request")) return badges.deliveryPartners
-    return 0
+    return item.path ? badgeForPath(item.path, badges) : badgeTotal(item.subItems, badges)
   }
+  const tabCounts = { food: badgeTotal(allowedFood, badges), quick: badgeTotal(allowedQC, badges) }
+  const masterCount = badgeTotal(allowedMaster, badges)
   const [logoUrl, setLogoUrl] = useState(() => getCachedSettings()?.logo?.url || null)
   const [companyName, setCompanyName] = useState(() => getCachedSettings()?.companyName || null)
   // In Master the heading names the panel, not the vertical whose base the
@@ -817,7 +806,7 @@ export default function AdminSidebar({ isOpen = false, onClose, onCollapseChange
 
   const renderMenuItem = (item, index) => {
     const Icon = iconMap[item.icon] || Utensils
-    const count = getBadgeCount(item.label, item.path) || 0
+    const count = getBadgeCount(item)
 
     if (item.type === "link") {
       const on = isActive(item.path)
@@ -900,7 +889,7 @@ export default function AdminSidebar({ isOpen = false, onClose, onCollapseChange
                       <span className="shrink-0 text-[11px] tabular-nums text-neutral-400">{badges[subItem.countKey] > 999 ? "999+" : badges[subItem.countKey]}</span>
                     )}
                     {subItem.alertKey && <Badge count={badges[subItem.alertKey] || 0} />}
-                    {!subItem.countKey && !subItem.alertKey && <Badge count={getBadgeCount(subItem.label, subItem.path) || 0} />}
+                    {!subItem.countKey && !subItem.alertKey && <Badge count={getBadgeCount(subItem)} />}
                   </Link>
                 )
               })}
@@ -995,9 +984,10 @@ export default function AdminSidebar({ isOpen = false, onClose, onCollapseChange
           {!isCollapsed && (
             <div className="mb-3">
               <AdminModuleTabs
-                modules={moduleTiles.map((m) => ({ key: m.key, label: m.short, active: m.active, disabled: !m.enabled, onClick: () => m.enabled && navigate(m.to) }))}
+                modules={moduleTiles.map((m) => ({ key: m.key, label: m.short, active: m.active, count: m.enabled ? tabCounts[m.key] : 0, disabled: !m.enabled, onClick: () => m.enabled && navigate(m.to) }))}
                 master={masterItems.length > 0 ? {
                   active: inMaster,
+                  count: masterCount,
                   onClick: () => navigate(masterHome),
                 } : null}
               />

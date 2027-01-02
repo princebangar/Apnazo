@@ -255,6 +255,7 @@ export const adminSidebarMenu = [
         subItems: [
           { label: "All Restaurants", path: "/admin/food/restaurants" },
           { label: "Joining Requests", path: "/admin/food/restaurants/joining-request" },
+          { label: "Outlet Changes", path: "/admin/food/restaurants/outlet-reviews" }, // photos, address, hours... of a live outlet
           { label: "Document Reviews", path: "/admin/food/restaurants/document-reviews" },
           { label: "Sign-up Documents", path: "/admin/food/restaurants/sign-up-documents" },
           { label: "Commission Rates", path: "/admin/food/restaurants/commission" },

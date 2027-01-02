@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
+import { useLocation } from "react-router-dom"
 import { CheckCircle2, Loader2, RefreshCw, XCircle } from "lucide-react"
 import { toast } from "sonner"
 import { Card } from "@food/components/ui/card"
@@ -54,6 +55,9 @@ function After({ field }) {
 }
 
 export default function OutletReviews() {
+  // The Quick Commerce panel shows the same page for its stores.
+  const store = useLocation().pathname.startsWith("/admin/quick-commerce")
+  const thing = store ? "store" : "outlet"
   const [status, setStatus] = useState("pending")
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(true)
@@ -82,11 +86,11 @@ export default function OutletReviews() {
 
   const approve = async (row) => {
     if (busyId) return
-    if (!await confirmDialog(`Put ${row.name}'s new outlet details live?`)) return
+    if (!await confirmDialog(`Put ${row.name}'s new ${thing} details live?`)) return
     setBusyId(row.id)
     try {
       await adminAPI.approveOutletReview(row.id)
-      toast.success(`Approved ${row.name}'s outlet changes`)
+      toast.success(`Approved ${row.name}'s ${thing} changes`)
     } catch (err) {
       toast.error(err?.response?.data?.message || "Could not approve")
     } finally {
@@ -99,7 +103,7 @@ export default function OutletReviews() {
     e.preventDefault()
     if (busyId) return
     if (reason.trim().length < 3) {
-      toast.error("Give a reason so the restaurant knows what to fix")
+      toast.error(`Give a reason so the ${store ? "store" : "restaurant"} knows what to fix`)
       return
     }
     const row = rejecting
@@ -123,9 +127,9 @@ export default function OutletReviews() {
     <div className="space-y-4 p-4 lg:p-6 bg-slate-50 min-h-screen">
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">Outlet reviews</h1>
+          <h1 className="text-xl font-bold text-slate-900">{store ? "Store changes" : "Outlet changes"}</h1>
           <p className="text-sm text-slate-500">
-            Outlet detail changes sent by restaurants. The old details stay live while a change waits.
+            Photos, address, hours and other details changed by {store ? "stores" : "restaurants"}. The old details stay live while a change waits.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -152,11 +156,11 @@ export default function OutletReviews() {
         <div className="flex justify-center py-16"><Loader2 className="h-7 w-7 animate-spin text-blue-600" /></div>
       ) : failed ? (
         <Card className="border border-red-200 p-10 text-center text-sm text-red-700">
-          Could not load outlet reviews.{" "}
+          Could not load the {thing} changes.{" "}
           <button type="button" onClick={load} className="font-semibold underline">Try again</button>
         </Card>
       ) : rows.length === 0 ? (
-        <Card className="border border-slate-200 p-10 text-center text-sm text-slate-500">No {title.toLowerCase()} outlet changes.</Card>
+        <Card className="border border-slate-200 p-10 text-center text-sm text-slate-500">No {title.toLowerCase()} {thing} changes.</Card>
       ) : (
         <div className="space-y-4">
           {rows.map((row) => {

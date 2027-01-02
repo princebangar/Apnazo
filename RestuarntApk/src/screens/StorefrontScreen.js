@@ -8,7 +8,7 @@ import { radius, useTheme } from '../theme';
 import { useTabSpace } from '../utils/tabSpace';
 import { useRestaurant } from '../context/RestaurantContext';
 import { useVocab } from '../utils/vertical';
-import { useHeaderGradient } from '../utils/headerGradient';
+import { mixHex, useHeaderGradient } from '../utils/headerGradient';
 import { imageUri } from '../utils/imageUri';
 import { Skeleton } from '../components/Skeleton';
 import HubScreen from './HubScreen';
@@ -35,8 +35,10 @@ export default function StorefrontScreen({ onNavigate }) {
   return (
     <ScrollView style={s.screen} contentContainerStyle={[s.content, { paddingBottom: 24 + room }]} showsVerticalScrollIndicator={false}>
       <ImageBackground source={profile.coverImage ? { uri: imageUri(profile.coverImage) } : undefined} style={s.cover} imageStyle={s.coverImg}>
-        {!profile.coverImage && <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />}
-        <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.45)']} style={StyleSheet.absoluteFill} pointerEvents="none" />
+        {/* No photo: carries on the flat top bar (middle colour -> second colour), so the two read as one. */}
+        {profile.coverImage
+          ? <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.45)']} style={StyleSheet.absoluteFill} pointerEvents="none" />
+          : <LinearGradient colors={[mixHex(gradient[0], gradient[1]), gradient[1]]} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={StyleSheet.absoluteFill} />}
         {!profile.coverImage && !loading && (
           <TouchableOpacity style={s.addCover} onPress={() => onNavigate('outletEdit', profile.id)} activeOpacity={0.85} accessibilityRole="button" accessibilityLabel="Add a cover photo">
             <ImagePlus color="#FFFFFF" size={16} />

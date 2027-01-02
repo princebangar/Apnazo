@@ -4,6 +4,9 @@ import { cn } from "@food/utils/utils"
 const ICON = { food: UtensilsCrossed, quick: ShoppingBasket, taxi: Truck, services: Wrench, medical: Pill }
 const ORDER = ["food", "quick", "taxi", "services", "medical"]
 
+/** How much waits in a module the admin is not looking at. */
+const Count = ({ n }) => (n > 0 ? <span className="shrink-0 rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] font-semibold leading-none tabular-nums text-white">{n > 99 ? "99+" : n}</span> : null)
+
 /**
  * The module switcher at the top of every admin sidebar: one row of tabs with the open module in white, and Global
  * (the Master panel) below. Which tabs exist, and where they go, is decided by each sidebar.
@@ -37,6 +40,7 @@ export default function AdminModuleTabs({ modules, master }) {
               >
                 {!crowded && <Icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />}
                 <span className="truncate">{tab.label}</span>
+                <Count n={tab.count} />
               </button>
             )
           })}
@@ -54,6 +58,7 @@ export default function AdminModuleTabs({ modules, master }) {
         >
           <Globe aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
           Global
+          <Count n={master.count} />
         </button>
       )}
     </div>

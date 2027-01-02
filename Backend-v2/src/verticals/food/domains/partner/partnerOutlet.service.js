@@ -7,6 +7,7 @@ import { FoodOutlet } from '../restaurants/outlet.model.js';
 import { FoodZone, FoodServiceRadiusSettings } from '../admin/pricingConfig.models.js';
 import { validateServiceRadius } from '../restaurants/serviceRadius.js';
 import { images as defaultImages } from './images.js';
+import { coverAfterPhotos } from '../../../../core/files/coverPhoto.js';
 import { parseWith, PHONE } from './partner.validators.js';
 import { normalizeTimings, summariseTimings } from './partnerAccount.service.js';
 import { tellAdmins } from '../admin/lib/adminNotice.js';
@@ -189,7 +190,11 @@ export const createPartnerOutletDetails = ({ Outlet = FoodOutlet, Restaurant = F
         if (set.isVeg !== undefined) proj.pureVegRestaurant = set.isVeg;
         if (set.estimatedDeliveryTimeMinutes !== undefined) { proj.estimatedDeliveryTime = `${set.estimatedDeliveryTimeMinutes} mins`; proj.estimatedDeliveryTimeMinutes = set.estimatedDeliveryTimeMinutes; }
         if (set.menuImages !== undefined) proj.menuImages = set.menuImages;
-        if (set.images !== undefined) proj.galleryImages = set.images;
+        if (set.images !== undefined) {
+            proj.galleryImages = set.images;
+            const cover = coverAfterPhotos(set.images, r);
+            if (cover !== undefined) proj.coverImage = cover;
+        }
         if (set.deliveryRadiusKm !== undefined) proj.serviceRadiusKm = set.deliveryRadiusKm;
         if (set.zoneId !== undefined) proj.zoneId = set.zoneId;
         if (set.location) {
