@@ -19,7 +19,7 @@ import { API_BASE_URL } from "@food/api/config"
 import { toast } from "sonner"
 import jsPDF from "jspdf"
 import autoTable from "jspdf-autotable"
-import { EditBadge, EditDiff } from "@food/components/admin/EditDiff"
+import { ChangedFields, EditBadge, ViewChanges } from "@food/components/admin/EditDiff"
 import { confirmDialog } from "@/core/components/confirm/confirmDialog"
 import { isQuickCommerceAdminPath } from "@food/utils/quickCommerceStoreType"
 import { IMAGE_SIZES } from "@food/constants/imageSizes"
@@ -550,7 +550,7 @@ export default function Category() {
                           {category?.isEdit && (
                             <div className="max-w-[260px]">
                               <EditBadge noun="category" />
-                              <EditDiff edits={category.edits} />
+                              <ChangedFields edits={category.edits} className="mt-1" />
                             </div>
                           )}
                           {category?.rejectionReason && (
@@ -587,6 +587,17 @@ export default function Category() {
                             )}
                           </div>
                           <div className="flex items-center justify-end gap-1">
+                            {category?.isEdit && (
+                              <ViewChanges
+                                compact
+                                title={category.name}
+                                subtitle={creatorName}
+                                noun="category"
+                                edits={category.edits}
+                                onApprove={() => handleApprove(category.id)}
+                                onReject={isRestaurantCategory ? () => handleReject(category) : undefined}
+                              />
+                            )}
                             <button
                               onClick={() => handleEdit(category)}
                               className="rounded-lg p-2 text-blue-600 hover:bg-blue-50"

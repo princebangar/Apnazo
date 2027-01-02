@@ -5,6 +5,7 @@ import { toast } from "sonner"
 import { Card } from "@food/components/ui/card"
 import { adminAPI } from "@food/api"
 import { confirmDialog } from "@/core/components/confirm/confirmDialog"
+import { ChangedFields, ViewChanges } from "@food/components/admin/EditDiff"
 
 /*
  * Outlet detail change requests from restaurants (name, address, photos...). The outlet keeps
@@ -20,39 +21,6 @@ const STATUSES = [
 
 const when = (d) =>
   d ? new Date(d).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : ""
-
-function Thumbs({ urls, tone }) {
-  if (!urls.length) return <span className="text-slate-400">—</span>
-  return (
-    <div className="flex flex-wrap gap-2">
-      {urls.map((url) => (
-        <a key={url} href={url} target="_blank" rel="noreferrer" title={tone === "removed" ? "Removed" : "Added"}>
-          <img
-            src={url}
-            alt=""
-            className={`h-14 w-20 rounded-md border object-cover ${tone === "removed" ? "border-red-300 opacity-60" : "border-green-400"}`}
-          />
-        </a>
-      ))}
-    </div>
-  )
-}
-
-function Before({ field }) {
-  if (field.kind === "images") {
-    const after = field.after || []
-    return <Thumbs urls={(field.before || []).filter((u) => !after.includes(u))} tone="removed" />
-  }
-  return <span className="break-all">{field.before || "—"}</span>
-}
-
-function After({ field }) {
-  if (field.kind === "images") {
-    const before = field.before || []
-    return <Thumbs urls={(field.after || []).filter((u) => !before.includes(u))} tone="added" />
-  }
-  return <span className="break-all">{field.after || "—"}</span>
-}
 
 export default function OutletReviews() {
   // The Quick Commerce panel shows the same page for its stores.
@@ -165,8 +133,8 @@ export default function OutletReviews() {
         <div className="space-y-4">
           {rows.map((row) => {
             const fields = row.review?.fields || []
-            // History rows only know which fields changed, not their values.
-            const history = row.review?.status !== "pending"
+            // Rows already decided only know which fields changed, not their values: nothing to open.
+            const edits = row.review?.status === "pending" ? fields : []
             return (
               <Card key={row.id} className="border border-slate-200 shadow-sm">
                 <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -174,7 +142,7 @@ export default function OutletReviews() {
                     <div className="flex flex-wrap items-center gap-2">
                       <h2 className="font-semibold text-slate-900">{row.name || "Unnamed restaurant"}</h2>
                       {row.outletStatus && (
-                        <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">Restaurant {row.outletStatus}</span>
+                        <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">{store ? "Store" : "Restaurant"} {row.outletStatus}</span>
                       )}
                     </div>
                     <p className="mt-0.5 text-xs text-slate-500">
@@ -186,8 +154,18 @@ export default function OutletReviews() {
                       <p className="mt-1 text-xs text-red-700">Reason: {row.review.rejectionReason}</p>
                     )}
                   </div>
+                  <div className="flex shrink-0 flex-wrap gap-2">
+                    <ViewChanges
+                      title={row.name}
+                      subtitle={row.review?.requestedAt ? `Sent ${when(row.review.requestedAt)}` : ""}
+                      noun={thing}
+                      edits={edits}
+                      busy={busyId === row.id}
+                      onApprove={row.review?.status === "pending" ? () => approve(row) : undefined}
+                      onReject={row.review?.status === "pending" ? () => { setRejecting(row); setReason("") } : undefined}
+                    />
                   {row.review?.status === "pending" && (
-                    <div className="flex shrink-0 gap-2">
+                    <>
                       <button
                         type="button"
                         onClick={() => { setRejecting(row); setReason("") }}
@@ -204,35 +182,11 @@ export default function OutletReviews() {
                       >
                         {busyId === row.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />} Approve
                       </button>
-                    </div>
+                    </>
                   )}
-                </div>
-                {history ? (
-                  <p className="px-4 py-3 text-sm text-slate-700">
-                    Changed: {fields.length ? fields.map((f) => f.label || f.key).join(", ") : "—"}
-                  </p>
-                ) : (
-                  <div className="overflow-x-auto">
-                    <table className="min-w-full text-sm">
-                      <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
-                        <tr>
-                          <th className="px-4 py-2">Detail</th>
-                          <th className="px-4 py-2">Live now</th>
-                          <th className="px-4 py-2">Requested</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100">
-                        {fields.map((f) => (
-                          <tr key={f.key} className="align-top">
-                            <td className="whitespace-nowrap px-4 py-2.5 font-medium text-slate-800">{f.label || f.key}</td>
-                            <td className="px-4 py-2.5 text-slate-500"><Before field={f} /></td>
-                            <td className="px-4 py-2.5 font-semibold text-slate-900"><After field={f} /></td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
                   </div>
-                )}
+                </div>
+                <div className="px-4 py-3"><ChangedFields edits={fields} className="text-sm" /></div>
               </Card>
             )
           })}

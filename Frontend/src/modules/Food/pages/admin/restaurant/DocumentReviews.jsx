@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { CheckCircle2, FileText, Loader2, RefreshCw, XCircle } from "lucide-react"
+import { CheckCircle2, Loader2, RefreshCw, XCircle } from "lucide-react"
 import { toast } from "sonner"
 import { Card } from "@food/components/ui/card"
 import { adminAPI } from "@food/api"
 import { confirmDialog } from "@/core/components/confirm/confirmDialog"
+import { ChangedFields, ViewChanges } from "@food/components/admin/EditDiff"
 
 /*
  * Document change requests from restaurants (PAN, GST, FSSAI). The restaurant keeps taking
@@ -23,7 +24,7 @@ const isDate = (f) => f.endsWith("Expiry")
 const show = (field, value) => {
   if (value === true) return "Yes"
   if (value === false) return "No"
-  if (value == null || value === "") return "—"
+  if (value == null || value === "") return ""
   if (isDate(field)) {
     const d = new Date(value)
     return Number.isNaN(d.getTime()) ? String(value) : d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })
@@ -33,21 +34,6 @@ const show = (field, value) => {
 
 const when = (d) =>
   d ? new Date(d).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : ""
-
-function Value({ field, value }) {
-  if (isImage(field)) {
-    return value ? (
-      <a href={value} target="_blank" rel="noreferrer">
-        <img src={value} alt="" className="h-16 w-24 rounded-md border border-slate-200 object-cover" />
-      </a>
-    ) : (
-      <span className="inline-flex h-16 w-24 items-center justify-center rounded-md border border-dashed border-slate-300 text-slate-400">
-        <FileText className="h-5 w-5" />
-      </span>
-    )
-  }
-  return <span className="break-all">{show(field, value)}</span>
-}
 
 /** `outletsOnly`: the Outlet Documents page, which shows just the outlets under a restaurant. */
 export default function DocumentReviews({ outletsOnly = false } = {}) {
@@ -160,7 +146,13 @@ export default function DocumentReviews({ outletsOnly = false } = {}) {
           {rows.map((row) => {
             const changes = row.review?.changes || {}
             const previous = row.review?.previous || {}
-            const fields = Object.keys(changes)
+            const edits = Object.keys(changes).map((f) => ({
+              key: f,
+              label: row.labels?.[f] || f,
+              kind: isImage(f) ? "images" : "text",
+              before: isImage(f) ? previous[f] : show(f, previous[f]),
+              after: isImage(f) ? changes[f] : show(f, changes[f]),
+            }))
             return (
               <Card key={row.id} className="border border-slate-200 shadow-sm">
                 <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -180,8 +172,18 @@ export default function DocumentReviews({ outletsOnly = false } = {}) {
                       <p className="mt-1 text-xs text-red-700">Reason: {row.review.rejectionReason}</p>
                     )}
                   </div>
+                  <div className="flex shrink-0 flex-wrap gap-2">
+                    <ViewChanges
+                      title={row.name}
+                      subtitle={row.review?.requestedAt ? `Sent ${when(row.review.requestedAt)}` : ""}
+                      noun={"restaurant"}
+                      edits={edits}
+                      busy={busyId === row.id}
+                      onApprove={row.review?.status === "pending" ? () => approve(row) : undefined}
+                      onReject={row.review?.status === "pending" ? () => { setRejecting(row); setReason("") } : undefined}
+                    />
                   {row.review?.status === "pending" && (
-                    <div className="flex shrink-0 gap-2">
+                    <>
                       <button
                         type="button"
                         onClick={() => { setRejecting(row); setReason("") }}
@@ -198,29 +200,11 @@ export default function DocumentReviews({ outletsOnly = false } = {}) {
                       >
                         {busyId === row.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />} Approve
                       </button>
-                    </div>
+                    </>
                   )}
+                  </div>
                 </div>
-                <div className="overflow-x-auto">
-                  <table className="min-w-full text-sm">
-                    <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
-                      <tr>
-                        <th className="px-4 py-2">Document</th>
-                        <th className="px-4 py-2">{row.review?.status === "approved" ? "Was on file" : "On file now"}</th>
-                        <th className="px-4 py-2">Requested</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {fields.map((f) => (
-                        <tr key={f} className="align-top">
-                          <td className="whitespace-nowrap px-4 py-2.5 font-medium text-slate-800">{row.labels?.[f] || f}</td>
-                          <td className="px-4 py-2.5 text-slate-500"><Value field={f} value={previous[f]} /></td>
-                          <td className="px-4 py-2.5 font-semibold text-slate-900"><Value field={f} value={changes[f]} /></td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                <div className="px-4 py-3"><ChangedFields edits={edits} className="text-sm" /></div>
               </Card>
             )
           })}

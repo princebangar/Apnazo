@@ -7,6 +7,7 @@ import { need, zoneScope } from '../../../../core/identity/adminGuard.js';
 import { recordAudit } from '../../../../core/audit/audit.js';
 import { FoodCategory } from '../menu/category.model.js';
 import { approveStaged, rejectStaged, foodEdits, categoryEdits, photosOf } from '../menu/pendingEdit.js';
+import { addonEdits, namesForEdits } from '../../../../core/approvals/itemEdits.js';
 import { tellOwner } from './lib/ownerNotice.js';
 import { LandingSettings } from '../../../../core/content/cms.models.js';
 import { readStore99, store99PriceOf } from '../menu/store99.js';
@@ -22,6 +23,7 @@ import { ok, parse, oid, isId, qs, qBool, pageOf, metaOf, searchRe, pick } from 
 import { createPriceAdjustments } from './priceAdjustment.service.js';
 import { dropDishReferences } from '../partner/partnerMenu.service.js';
 import { usableBrandId, activeBrandsById } from '../menu/itemBrands.js';
+import { FoodItemBrand } from '../menu/itemBrand.model.js';
 
 const text = (max = 200) => z.string().trim().max(max);
 const id = z.string().refine(isId, 'Invalid id');
@@ -283,11 +285,7 @@ export const createMenuAdminRouter = () => {
         });
     };
 
-    const addonEdits = (live, next) => [['name', 'Name', (x) => x.name || ''], ['price', 'Price', (x) => `₹${Number(x.price) || 0}`], ['description', 'Description', (x) => x.description || '']]
-        .map(([key, label, at]) => ({ key, label, kind: 'text', before: at(live), after: at(next) })).filter((e) => e.before !== e.after)
-        .concat((live.image || '') !== (next.image || '') ? [{ key: 'image', label: 'Photo', kind: 'images', before: live.image ? [live.image] : [], after: next.image ? [next.image] : [] }] : []);
-
-    const queueRow = (f, restaurantName, entityType = 'food') => entityType === 'addon'
+    const queueRow = (f, restaurantName, entityType = 'food', nameOf = undefined) => entityType === 'addon'
         ? {
             id: String(f._id), _id: f._id, entityType, name: (f.draft || f.published)?.name || '', itemName: (f.draft || f.published)?.name || '', price: (f.draft || f.published)?.price ?? 0,
             description: (f.draft || f.published)?.description || '', image: (f.draft || f.published)?.image || '', images: (f.draft || f.published)?.images || [],
@@ -305,7 +303,7 @@ export const createMenuAdminRouter = () => {
                 id: String(f._id), _id: f._id, entityType, name: g.name, itemName: g.name, price: g.price, basePrice: g.basePrice ?? g.price, description: g.description || '', image: g.image || '',
                 images: photosOf(g), category: g.categoryName || '', foodType: g.foodType, restaurantRef: String(f.restaurantId), restaurantId: String(f.restaurantId), restaurantName,
                 approvalStatus: waiting ? 'pending' : f.approvalStatus, requestedAt: waiting ? f.pendingEdit.submittedAt : f.requestedAt || f.createdAt, isActionable: waiting || f.approvalStatus === 'pending', rejectionReason: f.rejectionReason || '',
-                isEdit: waiting, liveStatus: waiting ? 'approved' : undefined, edits: waiting ? foodEdits(f, f.pendingEdit) : [],
+                isEdit: waiting, liveStatus: waiting ? 'approved' : undefined, edits: waiting ? foodEdits(f, f.pendingEdit, nameOf) : [],
                 packagingCharge: g.packagingCharge?.isEnabled ? { amount: g.packagingCharge.amount || 0, unitsPerCharge: g.packagingCharge.unitsPerCharge || 1, billed: false } : null,
             };
         })();
@@ -325,9 +323,9 @@ export const createMenuAdminRouter = () => {
         ]);
         const config = normalizePackagingConfig(fee);
         const all = [...rows.map((x) => [x, 'food']), ...addons.map((x) => [x, 'addon'])];
-        const named = await withRestaurantNames(all.map(([x]) => x));
+        const [named, nameOf] = await Promise.all([withRestaurantNames(all.map(([x]) => x)), namesForEdits(rows, { Addon: FoodAddon, Brand: FoodItemBrand })]);
         const requests = all.map(([x, kind], i) => {
-            const row = queueRow(x, named[i].restaurantName, kind);
+            const row = queueRow(x, named[i].restaurantName, kind, nameOf);
             return row.packagingCharge ? { ...row, packagingCharge: { ...row.packagingCharge, billed: config.isEnabled && config.mode === 'RESTAURANT' } } : row;
         });
         ok(res, { requests, total: total + addonTotal, page, limit, hasMore: skip + rows.length < total, packagingMode: config.mode });
@@ -379,12 +377,12 @@ export const createMenuAdminRouter = () => {
         const filter = await foodFilter(req, base);
         const [rows, total] = await Promise.all([FoodItem.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(), FoodItem.countDocuments(filter)]);
         const named = await withRestaurantNames(rows);
-        const states = await comboStates(rows, now);
+        const [states, nameOf] = await Promise.all([comboStates(rows, now), namesForEdits(rows, { Addon: FoodAddon, Brand: FoodItemBrand })]);
         const combos = named.map((f) => ({
             id: f.id, name: f.name, image: f.image || '', description: f.description || '', restaurant: f.restaurant, restaurantName: f.restaurantName,
             components: (f.comboComponents || []).map((c) => ({ name: c.nameSnapshot, variantName: c.variantNameSnapshot || '', quantity: c.quantity, listUnitPrice: c.listUnitPrice })),
             price: f.price, originalTotal: f.formulationStrikePrice || 0, saving: Math.max(0, (f.formulationStrikePrice || 0) - f.price),
-            approvalStatus: f.pendingEdit?.status === 'pending' ? 'pending' : f.approvalStatus, isEdit: f.pendingEdit?.status === 'pending', edits: f.pendingEdit?.status === 'pending' ? foodEdits(f, f.pendingEdit) : [],
+            approvalStatus: f.pendingEdit?.status === 'pending' ? 'pending' : f.approvalStatus, isEdit: f.pendingEdit?.status === 'pending', edits: f.pendingEdit?.status === 'pending' ? foodEdits(f, f.pendingEdit, nameOf) : [],
             isActive: f.isActive !== false, startDate: f.comboStartDate || null, endDate: f.comboEndDate || null,
             stock: f.comboStock ?? null, state: states.get(String(f._id)) || null, createdAt: f.createdAt,
         }));

@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from "react"
 import { useNavigate } from "react-router-dom"
 import { MapPin, Plus, Search, Pencil, Trash2, Eye, Map, Bike, Hexagon, Circle, Layers, CheckCircle2, PauseCircle, AlertCircle, X, Loader2, Clock, User } from "lucide-react"
+import { ChangedFields, ViewChanges } from "@food/components/admin/EditDiff"
 import { toast } from "sonner"
 import { adminAPI } from "@food/api"
 import { currentAdminBase } from "@food/components/admin/AdminSidebar"
@@ -378,22 +379,25 @@ export default function ZoneSetup() {
                     </div>
                   ) : null}
 
-                  {zone.isEdit && Array.isArray(zone.edits) && zone.edits.length > 0 && (
-                    <ul className="mb-3 space-y-1 rounded-xl border border-amber-100 bg-amber-50/50 p-3 text-xs text-slate-700">
-                      {zone.edits.map((e) => (
-                        <li key={e.key}>
-                          <span className="font-semibold">{e.label}:</span> {String(e.before ?? "—")} <span className="text-slate-400">→</span> {String(e.after ?? "—")}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
+                  {zone.isEdit && <ChangedFields edits={zone.edits} className="mb-3" />}
 
                   {zone.approvalStatus === "rejected" && zone.rejectionReason && (
                     <p className="mb-3 rounded-xl bg-rose-50 p-3 text-xs text-rose-700">Reason: {zone.rejectionReason}</p>
                   )}
 
                   {(zone.approvalStatus === "pending" || zone.isEdit) && (
-                    <div className="mb-3 flex gap-2">
+                    <div className="mb-3 flex flex-wrap gap-2">
+                      {zone.isEdit && (
+                        <ViewChanges
+                          className="w-full rounded-xl"
+                          title={zone.name}
+                          noun="zone"
+                          edits={zone.edits}
+                          busy={deciding === id}
+                          onApprove={() => handleApprove(zone)}
+                          onReject={() => { setRejectReason(""); setRejectZoneRow(zone) }}
+                        />
+                      )}
                       <button
                         onClick={() => handleApprove(zone)}
                         disabled={deciding === id}

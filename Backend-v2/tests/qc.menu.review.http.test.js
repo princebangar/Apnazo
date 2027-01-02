@@ -170,6 +170,35 @@ describe('QC menu: an edit of a live product or category waits for the admin whi
         });
     });
 
+    describe('what the admin reads before approving', () => {
+        const rowOf = async (id) => (await admin('GET', '/foods/pending-approvals')).body.data.requests.find((x) => x.id === String(id));
+        const extra = async (name, price) => {
+            const made = (await mine('POST', '/item-extras', { name, price })).body.data.addon;
+            await admin('PATCH', `/item-extras/${made.id}/approve`, {});
+            return made;
+        };
+
+        test('a change to a live add-on comes with the old price next to the new one; a new add-on has nothing to compare', async () => {
+            const wrap = await extra('Gift wrap', 30);
+            await mine('PATCH', `/item-extras/${wrap.id}`, { price: 45 });
+            const row = await rowOf(wrap.id);
+            assert.ok(row.isEdit);
+            assert.deepEqual(row.edits.map((x) => [x.key, x.before, x.after]), [['price', '₹30', '₹45']]);
+            const fresh = (await mine('POST', '/item-extras', { name: 'Ice pack', price: 5 })).body.data.addon;
+            const second = await rowOf(fresh.id);
+            assert.deepEqual([second.isEdit, second.edits], [false, []]);
+        });
+
+        test('add-ons swapped one for another are named, not counted', async () => {
+            const [one, two] = [await extra('Gift wrap', 30), await extra('Ice pack', 5)];
+            const rice = await makeItem(a._id, { name: 'Rice', price: 100, basePrice: 100, approvalStatus: 'approved', foodType: 'Veg', addonIds: [one.id] });
+            const r = await mine('PATCH', `/foods/${rice._id}`, { addonIds: [two.id] });
+            assert.equal(r.status, 200, r.text);
+            const line = (await rowOf(rice._id)).edits.find((x) => x.key === 'addonIds');
+            assert.deepEqual([line.before, line.after], ['Gift wrap', 'Ice pack']);
+        });
+    });
+
     describe('the seller is told what the admin decided', () => {
         const inbox = async (rid = a._id) => (await Notification.find({ recipientType: 'RESTAURANT', recipientId: rid }).sort({ createdAt: 1 }).lean()).map((n) => [n.title, n.message]);
 

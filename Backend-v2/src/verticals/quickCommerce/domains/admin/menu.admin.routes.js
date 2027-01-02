@@ -7,6 +7,7 @@ import { need, zoneScope } from '../../../../core/identity/adminGuard.js';
 import { recordAudit } from '../../../../core/audit/audit.js';
 import { QCCategory } from '../menu/category.model.js';
 import { approveStaged, rejectStaged, foodEdits, categoryEdits, photosOf } from '../menu/pendingEdit.js';
+import { addonEdits, namesForEdits } from '../../../../core/approvals/itemEdits.js';
 import { tellOwner } from './lib/ownerNotice.js';
 import { QCItem } from '../menu/food.model.js';
 import { QCAddon } from '../menu/addon.model.js';
@@ -304,12 +305,15 @@ export const createMenuAdminRouter = () => {
         });
     };
 
-    const queueRow = (f, restaurantName, entityType = 'food') => entityType === 'addon'
+    const queueRow = (f, restaurantName, entityType = 'food', nameOf = undefined) => entityType === 'addon'
         ? {
             id: String(f._id), _id: f._id, entityType, name: (f.draft || f.published)?.name || '', itemName: (f.draft || f.published)?.name || '', price: (f.draft || f.published)?.price ?? 0,
             description: (f.draft || f.published)?.description || '', image: (f.draft || f.published)?.image || '', images: (f.draft || f.published)?.images || [],
             category: '', foodType: '', restaurantRef: String(f.restaurantId), restaurantId: String(f.restaurantId), restaurantName,
             approvalStatus: f.approvalStatus, requestedAt: f.requestedAt || f.createdAt, isActionable: f.approvalStatus === 'pending', rejectionReason: f.rejectionReason || '',
+            // An approved add-on whose change waits: customers are charged the published version until this is approved.
+            isEdit: !!f.published && f.approvalStatus === 'pending', liveStatus: f.published ? 'approved' : undefined,
+            edits: f.approvalStatus === 'pending' ? addonEdits(f.published, f.draft) : [],
         }
         : (() => {
             // A change waiting on a live product: the row shows the new values, flagged as an edit with each field next to what is live.
@@ -319,7 +323,7 @@ export const createMenuAdminRouter = () => {
                 id: String(f._id), _id: f._id, entityType, name: g.name, itemName: g.name, price: g.price, basePrice: g.basePrice ?? g.price, description: g.description || '', image: g.image || '',
                 images: photosOf(g), category: g.categoryName || '', foodType: g.foodType, restaurantRef: String(f.restaurantId), restaurantId: String(f.restaurantId), restaurantName,
                 approvalStatus: waiting ? 'pending' : f.approvalStatus, requestedAt: waiting ? f.pendingEdit.submittedAt : f.requestedAt || f.createdAt, isActionable: waiting || f.approvalStatus === 'pending', rejectionReason: f.rejectionReason || '',
-                isEdit: waiting, liveStatus: waiting ? 'approved' : undefined, edits: waiting ? foodEdits(f, f.pendingEdit) : [],
+                isEdit: waiting, liveStatus: waiting ? 'approved' : undefined, edits: waiting ? foodEdits(f, f.pendingEdit, nameOf) : [],
                 packagingCharge: g.packagingCharge?.isEnabled ? { amount: g.packagingCharge.amount || 0, unitsPerCharge: g.packagingCharge.unitsPerCharge || 1, billed: false } : null,
             };
         })();
@@ -339,9 +343,9 @@ export const createMenuAdminRouter = () => {
         ]);
         const config = normalizePackagingConfig(fee);
         const all = [...rows.map((x) => [x, 'food']), ...addons.map((x) => [x, 'addon'])];
-        const named = await withRestaurantNames(all.map(([x]) => x));
+        const [named, nameOf] = await Promise.all([withRestaurantNames(all.map(([x]) => x)), namesForEdits(rows, { Addon: QCAddon })]);
         const requests = all.map(([x, kind], i) => {
-            const row = queueRow(x, named[i].restaurantName, kind);
+            const row = queueRow(x, named[i].restaurantName, kind, nameOf);
             return row.packagingCharge ? { ...row, packagingCharge: { ...row.packagingCharge, billed: config.isEnabled && config.mode === 'RESTAURANT' } } : row;
         });
         ok(res, { requests, total: total + addonTotal, page, limit, hasMore: skip + rows.length < total, packagingMode: config.mode });

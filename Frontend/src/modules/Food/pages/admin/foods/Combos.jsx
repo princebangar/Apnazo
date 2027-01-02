@@ -3,7 +3,7 @@ import { CheckCircle2, ChevronDown, ChevronRight, Loader2, Power, RefreshCw, Sea
 import { toast } from "sonner"
 import { Card } from "@food/components/ui/card"
 import { adminAPI } from "@food/api"
-import { EditBadge, EditDiff } from "@food/components/admin/EditDiff"
+import { ChangedFields, EditBadge, ViewChanges } from "@food/components/admin/EditDiff"
 import { confirmDialog } from "@/core/components/confirm/confirmDialog"
 
 /*
@@ -198,7 +198,7 @@ export default function Combos() {
                             {c.isEdit && (
                               <div className="mt-0.5">
                                 <EditBadge noun="combo" />
-                                <EditDiff edits={c.edits} />
+                                <ChangedFields edits={c.edits} className="mt-0.5 max-w-[240px]" />
                               </div>
                             )}
                           </div>
@@ -227,6 +227,18 @@ export default function Combos() {
                       <td className="whitespace-nowrap px-4 py-2 text-slate-500">{day(c.createdAt)}</td>
                       <td className="px-4 py-2">
                         <div className="flex justify-end gap-2">
+                          {c.isEdit && (
+                            <ViewChanges
+                              compact
+                              title={c.name}
+                              subtitle={c.restaurant?.name || ""}
+                              noun="combo"
+                              edits={c.edits}
+                              busy={busy}
+                              onApprove={() => approve(c)}
+                              onReject={() => { setRejecting(c); setReason("") }}
+                            />
+                          )}
                           {c.approvalStatus === "pending" && (
                             <>
                               <button type="button" disabled={busy} onClick={() => { setRejecting(c); setReason("") }} className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-3 py-1.5 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"><XCircle className="h-4 w-4" /> Reject</button>

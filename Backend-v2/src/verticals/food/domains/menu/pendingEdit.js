@@ -9,6 +9,8 @@
  *   category  waits: name, picture, type, veg scope, parent.   at once: on / off, order.
  * A new dish or category, and one that was rejected, is not live yet, so it is simply edited in place (see approvalStatus).
  */
+import { addonText, sizesText } from '../../../../core/approvals/itemEdits.js';
+
 export const FOOD_INSTANT = new Set(['isAvailable', 'isActive', 'isRecommended', 'availabilitySchedule', 'availableDays', 'mealTimes', 'stockResumeAt', 'freeDelivery', 'suggestedItemIds']);
 export const CATEGORY_STAGED = new Set(['name', 'image', 'type', 'foodTypeScope', 'parentId']);
 
@@ -93,22 +95,24 @@ export const rejectStaged = (Model, id, reason) => Model.findOneAndUpdate(
 
 // ------------------------------------------------------------------ what the admin sees: each waiting field next to what is live
 const FOOD_LABELS = {
-    name: 'Name', description: 'Description', image: 'Photo', images: 'Photos', foodType: 'Veg / non-veg', categoryName: 'Category', price: 'Price (charged)', basePrice: null, discountPercent: 'Discount %',
+    name: 'Name', description: 'Description', image: 'Photo', images: 'Photos', foodType: 'Veg / non-veg', categoryName: 'Category', price: 'Price (charged)', basePrice: 'Price before discount', discountPercent: 'Discount %',
     variants: 'Sizes', variantsEnabled: 'Sold by size', addonIds: 'Add-ons', packagingCharge: 'Packaging charge', minOrderQuantity: 'Minimum order', maxOrderQuantity: 'Maximum order',
-    preparationTime: 'Preparation time', priceIncludesGst: 'Price includes GST', categoryId: null,
+    preparationTime: 'Preparation time', itemBrandId: 'Brand', priceIncludesGst: 'Price includes GST', categoryId: null,
     comboComponents: 'Included dishes', showIn99Store: '99 Store', store99Price: '99 Store price',
 };
 const CATEGORY_LABELS = { name: 'Name', image: 'Photo', type: 'Type', foodTypeScope: 'Veg / non-veg', parentId: 'Sub-category of' };
 const money = (n) => (n == null ? '' : `₹${Number(n)}`);
-const fmtFood = (k, o) => {
+const fmtFood = (k, o, other, nameOf) => {
     switch (k) {
-        case 'variants': return (o.variants || []).map((v) => `${v.name} ${money(v.price)}`).join(', ');
+        case 'variants': return sizesText(o.variants, other.variants, nameOf);
         case 'comboComponents': return (o.comboComponents || []).map((c) => `${c.nameSnapshot || c.name || 'Dish'}${c.variantNameSnapshot ? ` (${c.variantNameSnapshot})` : ''}${(c.quantity || 1) > 1 ? ` x${c.quantity}` : ''}`).join(' + ');
         case 'showIn99Store': return o.showIn99Store ? 'On' : 'Off';
         case 'store99Price': return o.store99Price == null ? '' : money(o.store99Price);
-        case 'addonIds': return o.addonIds?.length ? `${o.addonIds.length} add-on${o.addonIds.length === 1 ? '' : 's'}` : 'None';
+        case 'addonIds': return addonText(o.addonIds, nameOf);
         case 'packagingCharge': return o.packagingCharge?.isEnabled ? `${money(o.packagingCharge.amount)} per ${o.packagingCharge.unitsPerCharge || 1}` : 'None';
+        case 'itemBrandId': return o.itemBrandId ? nameOf(o.itemBrandId) || 'Removed brand' : 'None';
         case 'price': return money(o.price);
+        case 'basePrice': return money(o.basePrice ?? o.price);
         case 'variantsEnabled': case 'priceIncludesGst': return o[k] ? 'Yes' : 'No';
         case 'discountPercent': return `${o.discountPercent || 0}%`;
         default: return o[k] == null ? '' : String(o[k]);
@@ -119,16 +123,17 @@ const fmtFood = (k, o) => {
 export const photosOf = (o) => (Array.isArray(o?.images) && o.images.length ? o.images : o?.image ? [o.image] : []);
 
 /** Fields of a waiting dish change as { key, label, kind, before, after }, `before` from the live dish and `after` from the waiting values. */
-export const foodEdits = (live, pe) => {
+export const foodEdits = (live, pe, nameOf = () => '') => {
     const after = { ...live, ...(pe?.changes || {}) };
     const keys = Object.keys(pe?.changes || {});
     const wanted = new Set(keys.filter((k) => FOOD_LABELS[k] !== undefined && FOOD_LABELS[k] !== null));
     if (wanted.has('images')) wanted.delete('image'); // the cover is the first of the photos: one line in the review, not two
-    if (keys.includes('basePrice') && !wanted.has('price')) wanted.add('price');
+    // The price before the discount is its own line only when there is a discount; otherwise it is the price the customer pays.
+    if (wanted.has('basePrice') && !(live.discountPercent > 0 || after.discountPercent > 0)) { wanted.delete('basePrice'); wanted.add('price'); }
     return [...wanted].map((k) => ({
         key: k, label: FOOD_LABELS[k], kind: k === 'image' || k === 'images' ? 'images' : 'text',
-        before: k === 'image' ? (live.image ? [live.image] : []) : k === 'images' ? photosOf(live) : fmtFood(k, live),
-        after: k === 'image' ? (after.image ? [after.image] : []) : k === 'images' ? photosOf(after) : fmtFood(k, after),
+        before: k === 'image' ? (live.image ? [live.image] : []) : k === 'images' ? photosOf(live) : fmtFood(k, live, after, nameOf),
+        after: k === 'image' ? (after.image ? [after.image] : []) : k === 'images' ? photosOf(after) : fmtFood(k, after, live, nameOf),
     }));
 };
 

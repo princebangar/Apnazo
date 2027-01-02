@@ -12,7 +12,7 @@ import {
 } from "@food/components/ui/dialog"
 import { adminAPI } from "@food/api"
 import { toast } from "sonner"
-import { EditBadge, EditDiff } from "@food/components/admin/EditDiff"
+import { ChangedFields, EditBadge, EditDiff } from "@food/components/admin/EditDiff"
 import { confirmDialog } from "@/core/components/confirm/confirmDialog"
 const debugLog = (...args) => {}
 const debugWarn = (...args) => {}
@@ -535,7 +535,7 @@ export default function FoodApproval() {
                             {request.isEdit && (
                               <div className="mt-1 font-normal">
                                 <EditBadge noun={request.entityType === 'addon' ? 'add-on' : 'dish'} />
-                                <EditDiff edits={request.edits} />
+                                <ChangedFields edits={request.edits} className="mt-0.5 max-w-[260px]" />
                               </div>
                             )}
                           </td>
@@ -578,7 +578,7 @@ export default function FoodApproval() {
                                 onClick={() => handleViewDetails(request)}
                                 className="inline-flex h-7 w-7 items-center justify-center rounded-md text-white transition-colors"
                                 style={{ backgroundColor: "#006fbd" }}
-                                title="View Details"
+                                title={request.isEdit ? "See changes" : "View Details"}
                               >
                                 <Eye className="w-4 h-4" />
                               </button>
@@ -645,9 +645,11 @@ export default function FoodApproval() {
                 <div className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-4">
                   <EditBadge noun={selectedRequest.entityType === 'addon' ? 'add-on' : 'dish'} />
                   <p className="mt-1 text-xs text-gray-600">The current version stays live and keeps selling until you approve these changes.</p>
-                  <EditDiff edits={selectedRequest.edits} />
+                  <div className="mt-3"><EditDiff edits={selectedRequest.edits} /></div>
                 </div>
               )}
+
+              {selectedRequest.isEdit && <h3 className="text-sm font-bold text-gray-900">How it will look after approval</h3>}
 
               {/* Item Info */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
