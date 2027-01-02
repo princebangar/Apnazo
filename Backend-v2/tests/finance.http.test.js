@@ -162,6 +162,7 @@ describe('finance: bills, GST, TDS, transactions, profit and loss (real app, rea
         const w = await app.call('POST', '/food/restaurant/withdraw', { token: rtoken, body: { amount: 378 } });
         assert.equal(w.body.data.withdrawal.tds, 0);
         assert.equal((await fin('/tds')).rows[0].reason, 'Declaration approved');
+        assert.equal((await fin('/declarations')).rows[0].sentAt, list.rows[0].sentAt, 'approving does not move the day it was sent');
         assert.equal((await upload('/food/restaurant/tds/declaration', rtoken)).status, 409, 'already approved this year');
         // a store without a PAN cannot use one, whoever uploads
         assert.equal((await upload('/qc/restaurant/tds/declaration', stoken)).status, 400);

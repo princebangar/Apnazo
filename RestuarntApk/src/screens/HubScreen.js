@@ -235,7 +235,7 @@ export default function HubScreen({ onNavigate }) {
         <View style={[styles.divider, { backgroundColor: colors.border }]} />
         <HubMenuItem
           icon={Boxes}
-          title={qc ? 'Stock & Products' : 'Item Inventory & Stock (86)'}
+          title={qc ? 'Stock & Products' : 'Item Inventory & Stock'}
           sub={qc ? 'Mark products in/out of stock instantly' : 'Mark items in/out of stock instantly'}
           onPress={() => onNavigate('inventory')}
           colors={colors}

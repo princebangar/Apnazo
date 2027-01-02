@@ -27,7 +27,7 @@ export const createTdsPartnerRouter = ({ limiters, storage = fileStorage }) => {
         const [tds, d] = await Promise.all([tdsSummary(ownerId), TdsDeclaration.findOne({ ownerId: new mongoose.Types.ObjectId(String(ownerId)), fy }).lean()]);
         return {
             ...tds, fy, fyLabel: fyLabel(fy),
-            declaration: d ? { status: d.status, reason: d.rejectionReason || '', sentAt: d.updatedAt, link: storage.signedUrl(d.documentFile) } : null,
+            declaration: d ? { status: d.status, reason: d.rejectionReason || '', sentAt: d.sentAt || d.createdAt, link: storage.signedUrl(d.documentFile) } : null,
         };
     };
     r.get('/tds', asyncHandler(async (req, res) => res.status(200).json({ success: true, message: 'TDS fetched', data: await view(req.user.userId) })));

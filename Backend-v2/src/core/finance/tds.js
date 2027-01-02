@@ -54,6 +54,7 @@ const declarationSchema = new mongoose.Schema(
         status: { type: String, enum: Object.values(DECLARATION_STATUS), default: 'pending', index: true },
         uploadedBy: { type: String, enum: ['seller', 'admin'], default: 'seller' },
         rejectionReason: { type: String, default: '' },
+        sentAt: { type: Date, default: null }, // updatedAt moves when the admin decides, so the day it was sent is kept apart
         reviewedAt: { type: Date, default: null },
         reviewedBy: { type: String, default: '' },
     },
@@ -163,7 +164,7 @@ export const submitDeclaration = async ({ ownerId, documentFile, by, reviewer = 
     if (!pan) throw ApiError.badRequest('Add a valid PAN number first: a declaration cannot be used without one.', { code: 'PAN_REQUIRED' });
     const approved = by === 'admin';
     const set = {
-        vertical: found.vertical.key, pan, documentFile, uploadedBy: by, rejectionReason: '',
+        vertical: found.vertical.key, pan, documentFile, uploadedBy: by, rejectionReason: '', sentAt: now,
         status: approved ? 'approved' : 'pending', reviewedAt: approved ? now : null, reviewedBy: approved ? reviewer : '',
     };
     try {

@@ -73,7 +73,7 @@ export default function RestaurantWithdraws() {
       setLoadingWithdrawalSetting(true)
       const response = await adminAPI.getRestaurantWithdrawalSetting()
       const data = response?.data?.data || response?.data || {}
-      const nextAmount = data.minimumWithdrawalAmount
+      const nextAmount = data.setting?.minimumAmount
       setMinimumWithdrawalAmount(
         nextAmount !== undefined && nextAmount !== null ? String(nextAmount) : "0"
       )
@@ -97,20 +97,17 @@ export default function RestaurantWithdraws() {
     }
 
     const parsedAmount = Number(minimumWithdrawalAmount)
-    if (!Number.isInteger(parsedAmount) || parsedAmount < 0) {
-      toast.error("Minimum withdrawal amount must be a whole number greater than or equal to 0")
+    if (!Number.isInteger(parsedAmount) || parsedAmount < 1) {
+      toast.error("Minimum withdrawal amount must be a whole number, at least 1")
       return
     }
 
     try {
       setSavingWithdrawalSetting(true)
       const response = await adminAPI.updateRestaurantWithdrawalSetting({
-        minimumWithdrawalAmount: parsedAmount,
+        minimumAmount: parsedAmount,
       })
-      const savedAmount =
-        response?.data?.data?.minimumWithdrawalAmount ??
-        response?.data?.minimumWithdrawalAmount ??
-        parsedAmount
+      const savedAmount = response?.data?.data?.setting?.minimumAmount ?? parsedAmount
       setMinimumWithdrawalAmount(String(savedAmount))
       toast.success("Restaurant withdrawal limit updated successfully")
     } catch (error) {

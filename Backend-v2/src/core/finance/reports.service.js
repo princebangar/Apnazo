@@ -373,7 +373,7 @@ export const declarationList = async ({ status = '', links }) => {
     const out = [];
     for (const d of rows) {
         const found = await findSeller(d.ownerId);
-        out.push({ id: String(d._id), sellerId: String(d.ownerId), seller: nameOf(found?.seller), service: found?.vertical.label || '', pan: d.pan, fy: d.fy, fyLabel: fyLabel(d.fy), status: d.status, uploadedBy: d.uploadedBy, reason: d.rejectionReason, sentAt: d.updatedAt, reviewedAt: d.reviewedAt, link: links(d.documentFile) });
+        out.push({ id: String(d._id), sellerId: String(d.ownerId), seller: nameOf(found?.seller), service: found?.vertical.label || '', pan: d.pan, fy: d.fy, fyLabel: fyLabel(d.fy), status: d.status, uploadedBy: d.uploadedBy, reason: d.rejectionReason, sentAt: d.sentAt || d.createdAt, reviewedAt: d.reviewedAt, link: links(d.documentFile) });
     }
     return out;
 };
